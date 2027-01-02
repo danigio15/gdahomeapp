@@ -49,6 +49,7 @@ import {
   senzaParentesi,
   temperatureDellAuto,
   saluteDellaBatteria,
+  saluteStimabile,
 } from "../core/auto-termica.js";
 import { chiediAlPonte, ilPonteCE } from "./i-dispositivi-dal-ponte-section.js";
 import {
@@ -1120,7 +1121,18 @@ function cartaDelleTemperature(lettura) {
  * testa, la salute si legge anche come barra, come l'energia di oggi. */
 function cartaDellaSalute(lettura) {
   const salute = saluteDellaBatteria(lettura);
-  if (!salute.length) return "";
+  /* Niente ancora, ma l'auto manda i volt del pacco: la stima sta arrivando.
+   * La carta nasce lo stesso, con una riga che dice di aspettare le ricariche,
+   * e si riempie da sola appena i tre numeri ci sono. Se invece l'auto non dà
+   * nemmeno la tensione, la salute non si potra' stimare e la carta non nasce. */
+  if (!salute.length) {
+    if (!saluteStimabile(lettura)) return "";
+    return `<section class="dm-auto-carta" data-carta="salute" data-stato="attesa">
+      ${testaDellaCarta("batteria", t("Salute batteria", "Battery health"))}
+      <div class="dm-auto-salute dm-auto-salute-vuota" aria-hidden="true"><span></span></div>
+      <p class="dm-auto-attesa">${esc(t("La stima parte dopo qualche ricarica.", "The estimate starts after a few charges."))}</p>
+    </section>`;
+  }
   const nomi = {
     capacita: t("Capacità", "Capacity"),
     salute: t("Salute", "Health"),
@@ -1665,6 +1677,10 @@ function installStyles() {
       background:var(--surface-2,#eef2f6)}
     #page-ev .dm-auto-salute>span{min-width:6px;flex-basis:0;border-radius:999px;
       background:linear-gradient(90deg,#16a34a,#22c55e)}
+    /* In attesa: la barra resta spenta, una traccia appena segnata, e sotto la
+     * riga che dice di aspettare le ricariche. */
+    #page-ev .dm-auto-salute-vuota>span{flex-grow:0;min-width:0}
+    #page-ev .dm-auto-attesa{margin:2px 0 0;font-size:12px;color:var(--text-dim,#64748b)}
     #page-ev .dm-auto-legenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
     #page-ev .dm-auto-voce{
       display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;row-gap:2px;

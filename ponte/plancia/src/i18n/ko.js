@@ -11,6 +11,8 @@
  */
 
 export default Object.freeze({
+  "Battery voltage (V)": "배터리 전압 (V)",
+  "The estimate starts after a few charges.": "몇 번 충전한 뒤에 추정이 시작됩니다.",
   "Battery health": "배터리 상태",
   "Battery health (estimate, %)": "배터리 상태 (추정, %)",
   "Battery internal resistance (mΩ)": "배터리 내부 저항 (mΩ)",

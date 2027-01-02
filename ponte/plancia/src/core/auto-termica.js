@@ -193,6 +193,17 @@ export const CASELLE_DELL_AUTO = Object.freeze([
     it: "Resistenza interna della batteria (mΩ)",
     en: "Battery internal resistance (mΩ)",
   }),
+  /* La tensione del pacco: serve solo a sapere che l'auto manda i volt, e
+   * quindi che la salute si potra' stimare. Sta nel blocco «Batteria», non
+   * fra le righe, e non si disegna come tessera a se'. */
+  Object.freeze({
+    ref: "dm.ev_tensione_batteria",
+    campo: "tensioneBatteria",
+    tipo: "misura",
+    glifo: "🔋",
+    it: "Tensione della batteria (V)",
+    en: "Battery voltage (V)",
+  }),
   Object.freeze({
     ref: "dm.ev_temperatura_batteria",
     campo: "temperaturaBatteria",
@@ -1015,6 +1026,16 @@ export function saluteDellaBatteria(lettura = {}) {
   return fuori;
 }
 
+/**
+ * Se la salute si potra' stimare su quest'auto: vero quando il pacco manda la
+ * sua tensione (volt), perche' da volt e ampere GdAAuto ricava la stima. Serve
+ * a far nascere il blocco «in attesa» anche prima che ci siano abbastanza
+ * ricariche — cosi' chi ha l'auto giusta vede che il dato sta arrivando.
+ */
+export function saluteStimabile(lettura = {}) {
+  return typeof valoreDi(lettura, "tensioneBatteria") === "number";
+}
+
 /* ── le gomme: com'e' la pressione ────────────────────────────────────── */
 
 /* Quanti bar fa un'unita' di pressione. */
@@ -1109,6 +1130,7 @@ export const RIFERIMENTI_IN_BLOCCO = Object.freeze(
     ...PARTI_DELL_ENERGIA.map((voce) => voce.ref),
     ...TEMPERATURE_DELL_AUTO.map((voce) => voce.ref),
     ...SALUTE_DELLA_BATTERIA.map((voce) => voce.ref),
+    "dm.ev_tensione_batteria",
     "dm.ev_km_7_giorni",
     "dm.ev_energia_7_giorni",
     "dm.ev_consumo_medio",

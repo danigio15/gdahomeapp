@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-E42LANO5.js";
+} from "../../chunk-6H6ETYTL.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-5E4W47HO.js";
+} from "../../chunk-HFDTOUES.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-I5DZ342B.js";
+} from "../../chunk-HM6Z7CFN.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-DU2VAJLA.js";
+} from "../../chunk-O5U453GX.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,10 +847,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-HYD4JNY7.js";
+} from "../../chunk-EAAMDG2K.js";
 import {
   pivotKey
-} from "../../chunk-M2XEUVVQ.js";
+} from "../../chunk-CSJKDCRP.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -15340,6 +15340,17 @@ var CASELLE_DELL_AUTO = Object.freeze([
     it: "Resistenza interna della batteria (mΩ)",
     en: "Battery internal resistance (mΩ)"
   }),
+  /* La tensione del pacco: serve solo a sapere che l'auto manda i volt, e
+   * quindi che la salute si potra' stimare. Sta nel blocco «Batteria», non
+   * fra le righe, e non si disegna come tessera a se'. */
+  Object.freeze({
+    ref: "dm.ev_tensione_batteria",
+    campo: "tensioneBatteria",
+    tipo: "misura",
+    glifo: "🔋",
+    it: "Tensione della batteria (V)",
+    en: "Battery voltage (V)"
+  }),
   Object.freeze({
     ref: "dm.ev_temperatura_batteria",
     campo: "temperaturaBatteria",
@@ -15964,6 +15975,9 @@ function saluteDellaBatteria(lettura4 = {}) {
   }
   return fuori;
 }
+function saluteStimabile(lettura4 = {}) {
+  return typeof valoreDi(lettura4, "tensioneBatteria") === "number";
+}
 function inBar(valore3, unita3) {
   const nome = pulito16(unita3).toLowerCase();
   if (!nome || nome === "bar") return valore3;
@@ -16016,6 +16030,7 @@ var RIFERIMENTI_IN_BLOCCO = Object.freeze(
     ...PARTI_DELL_ENERGIA.map((voce3) => voce3.ref),
     ...TEMPERATURE_DELL_AUTO.map((voce3) => voce3.ref),
     ...SALUTE_DELLA_BATTERIA.map((voce3) => voce3.ref),
+    "dm.ev_tensione_batteria",
     "dm.ev_km_7_giorni",
     "dm.ev_energia_7_giorni",
     "dm.ev_consumo_medio",
@@ -18031,7 +18046,14 @@ function cartaDelleTemperature(lettura4) {
 }
 function cartaDellaSalute(lettura4) {
   const salute2 = saluteDellaBatteria(lettura4);
-  if (!salute2.length) return "";
+  if (!salute2.length) {
+    if (!saluteStimabile(lettura4)) return "";
+    return `<section class="dm-auto-carta" data-carta="salute" data-stato="attesa">
+      ${testaDellaCarta("batteria", t("Salute batteria", "Battery health"))}
+      <div class="dm-auto-salute dm-auto-salute-vuota" aria-hidden="true"><span></span></div>
+      <p class="dm-auto-attesa">${esc(t("La stima parte dopo qualche ricarica.", "The estimate starts after a few charges."))}</p>
+    </section>`;
+  }
   const nomi = {
     capacita: t("Capacità", "Capacity"),
     salute: t("Salute", "Health"),
@@ -18448,6 +18470,10 @@ function installStyles5() {
       background:var(--surface-2,#eef2f6)}
     #page-ev .dm-auto-salute>span{min-width:6px;flex-basis:0;border-radius:999px;
       background:linear-gradient(90deg,#16a34a,#22c55e)}
+    /* In attesa: la barra resta spenta, una traccia appena segnata, e sotto la
+     * riga che dice di aspettare le ricariche. */
+    #page-ev .dm-auto-salute-vuota>span{flex-grow:0;min-width:0}
+    #page-ev .dm-auto-attesa{margin:2px 0 0;font-size:12px;color:var(--text-dim,#64748b)}
     #page-ev .dm-auto-legenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
     #page-ev .dm-auto-voce{
       display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;row-gap:2px;
@@ -108089,6 +108115,10 @@ var CHIAVI_DI_GDAAUTO = Object.freeze([
   ["capacita_stimata", "dm.ev_capacita_stimata"],
   ["salute_batteria", "dm.ev_salute_batteria"],
   ["resistenza_batteria", "dm.ev_resistenza_batteria"],
+  /* La tensione del pacco: non si mostra da sola, ma dice che l'auto manda i
+   * volt del pacco, e quindi che la salute si potra' stimare. Col pacco che
+   * parla ma la stima non ancora pronta, la card nasce lo stesso, in attesa. */
+  ["tensione_batteria", "dm.ev_tensione_batteria"],
   ["consumo_medio", "dm.ev_consumo_medio"],
   ["temperatura_esterna", "dm.ev_temperatura_esterna"],
   ["temperatura_batteria", "dm.ev_temperatura_batteria"],

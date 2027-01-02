@@ -11,6 +11,8 @@
  */
 
 export default Object.freeze({
+  "Battery voltage (V)": "Напряжение батареи (В)",
+  "The estimate starts after a few charges.": "Оценка начнётся после нескольких зарядок.",
   "Battery health": "Состояние батареи",
   "Battery health (estimate, %)": "Состояние батареи (оценка, %)",
   "Battery internal resistance (mΩ)": "Внутреннее сопротивление батареи (мОм)",
