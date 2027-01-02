@@ -1,4 +1,4 @@
-/* «Integrazioni»: la prima pagina del Config.
+/* «Integrazioni»: la finestra da cui si collega la casa.
  *
  * «Nella parte iniziale del config metterei una nuova sezione chiamata
  * integrazioni. Dove lì mettere l'auto, che in realtà ha anche le moto,
@@ -13,8 +13,13 @@
  * il giro è lo stesso. Il giorno che una marca passa dalla seconda alla prima
  * questa pagina non cambia.
  *
- * Cosa NON fa: non sceglie cosa si vede nella plancia. Una volta collegata
- * una cosa, «Scegli cosa mostrare» porta nella sua scheda.
+ * «Integrazioni non lo volevo in configura entità, ma fuori»: non è una
+ * scheda dell'editor. È una finestra sua, che si apre dalla pagina
+ * Configurazione (`la-pagina-configurazione-section.js`), accanto a
+ * «Configura Entità» e non dentro.
+ *
+ * E quello che si collega va da solo nella plancia: la finestra dice cosa sono
+ * i dispositivi arrivati e dove li ha messi (`dalla-integrazione-section.js`).
  */
 import {
   FAMIGLIE,
@@ -29,6 +34,13 @@ import {
 } from "../core/integrazioni-del-config.js";
 import { creaLaMemoriaDeiLoghi } from "../core/loghi-degli-aggiornamenti.js";
 import { DOVE_SI_COMPRA } from "./automazioni-section.js";
+import {
+  STILI_DELL_ESITO,
+  esitoMarkup,
+  mettiNellaPlancia,
+  rileggiLEsito,
+  scegliDove,
+} from "./dalla-integrazione-section.js";
 import { apriLaProcedura } from "./procedura-guidata-section.js";
 import {
   activeLocale,
@@ -37,7 +49,6 @@ import {
   doc,
   esc,
   installStyle,
-  onEditorRedraw,
   root,
   t,
 } from "./shared.js";
@@ -58,9 +69,11 @@ const state = (root[KEY] ||= {
   quante: 0,
   inVolo: "",
   avviso: null,
+  /* Cosa è arrivato dall'integrazione appena collegata, e dove è finito. */
+  esito: null,
 });
 
-export const INTEGRAZIONI_TAB = "integrazioni";
+const FINESTRA = "dm-int-finestra";
 
 const B = "dm-int";
 const ASPETTA = 20_000;
@@ -73,7 +86,9 @@ export function quandoCambianoLeIntegrazioni(chi) {
   ascoltano.add(chi);
 }
 
-const schedaAccesa = () => clean(doc?.querySelector?.(".ed-tab.active")?.dataset?.tab);
+const finestra = () => doc?.getElementById?.(FINESTRA) || null;
+const aperta = () => Boolean(finestra()?.classList?.contains("show"));
+const corpo = () => finestra()?.querySelector?.("[data-dm-int-pagina]") || null;
 const lingua = () => clean(activeLocale()) || "it";
 const conN = (frase, n) => frase.replace("{n}", String(n));
 
@@ -289,7 +304,7 @@ function cambiato() {
       chi();
     } catch (_errore) {}
   }
-  ensureIntegrazioniEditor();
+  disegna();
 }
 
 async function leggi({ subito = false } = {}) {
@@ -312,8 +327,7 @@ async function leggi({ subito = false } = {}) {
     state.quando = Date.now();
     cambiato();
   }
-  if (!state.catalogo && !state.senza && schedaAccesa() === INTEGRAZIONI_TAB)
-    void leggiIlCatalogo();
+  if (!state.catalogo && !state.senza && aperta()) void leggiIlCatalogo();
 }
 
 let catalogoInVolo = false;
@@ -400,27 +414,42 @@ function tessera(una, dentro = {}) {
           dentro.marche,
         )
       : t("Collega", "Connect");
-  return `<button type="button" class="${B}-tessera" data-dm-cn-voce="integrazioni" data-dm-int-famiglia="${esc(una.chiave)}" style="--c:${una.colore}"${collegate ? " data-piena" : ""}>
+  return `<button type="button" class="${B}-tessera" data-dm-int-famiglia="${esc(una.chiave)}" style="--c:${una.colore}"${collegate ? " data-piena" : ""}>
     <span class="${B}-glifo" aria-hidden="true">${esc(una.glifo)}</span>
     <span class="${B}-tessera-testo"><b>${esc(nome)}</b><small>${dentro.daGuardare ? `<i class="${B}-punto" aria-label="${esc(t("Da guardare", "Needs attention"))}"></i>` : ""}${esc(sotto)}</small></span>
   </button>`;
 }
 
-/* Le famiglie principali, sulla pagina iniziale del Config. */
-export function integrazioniInPrimaPagina() {
-  installStili();
+/* In breve, per la tessera della pagina Configurazione: i segni delle famiglie
+ * principali e come stanno le cose. I conti arrivano dal ponte un momento dopo. */
+export function integrazioniInBreve() {
   void leggi();
-  const tessere = IN_PRIMA_PAGINA.map((chiave) =>
-    tessera(laFamiglia(chiave), state.stato ? dentroLaFamiglia(state.stato, chiave) : {}),
-  );
   const conti = state.stato ? iConti(state.stato) : null;
-  const tutte = conti?.collegate
-    ? conN(t("{n} collegate in tutto", "{n} connected in total"), conti.collegate)
-    : t("Cerca per marca", "Search by brand");
-  return `<div class="${B}-griglia">${tessere.join("")}<button type="button" class="${B}-tessera ${B}-tutte" data-dm-cn-voce="integrazioni" data-dm-int-famiglia="" style="--c:#0284c7">
-    <span class="${B}-glifo" aria-hidden="true">🔎</span>
-    <span class="${B}-tessera-testo"><b>${esc(t("Tutte le integrazioni", "All integrations"))}</b><small>${esc(tutte)}</small></span>
-  </button></div>`;
+  const righe = [];
+  if (conti?.collegate)
+    righe.push({
+      testo: conN(
+        conti.collegate === 1
+          ? t("{n} collegata", "{n} connected")
+          : t("{n} collegate", "{n} connected"),
+        conti.collegate,
+      ),
+      tono: "bene",
+    });
+  if (conti?.daGuardare)
+    righe.push({
+      testo: conN(t("{n} da guardare", "{n} to check"), conti.daGuardare),
+      tono: "attesa",
+    });
+  if (conti?.trovate)
+    righe.push({
+      testo: conN(t("{n} trovate in rete", "{n} found on the network"), conti.trovate),
+      tono: "nuove",
+    });
+  return {
+    famiglie: IN_PRIMA_PAGINA.map((chiave) => laFamiglia(chiave).glifo),
+    righe,
+  };
 }
 
 function riepilogo() {
@@ -477,7 +506,7 @@ const trovate = (elenco) =>
 
 function voceMarkup(voce) {
   const [parola, tono] = parolaDelloStato(voce);
-  const aperta = state.aperta === voce.id;
+  const spiegata = state.aperta === voce.id;
   const cose = [];
   if (voce.integrazione !== voce.titolo) cose.push(voce.integrazione);
   if (voce.dispositivi)
@@ -491,16 +520,20 @@ function voceMarkup(voce) {
     );
   const azione = (cosa, testo, classe = "") =>
     `<button type="button" class="${B}-tasto ${classe}" data-dm-int-voce="${esc(voce.id)}" data-cosa="${cosa}"${state.inVolo === voce.id ? " disabled" : ""}>${esc(testo)}</button>`;
-  return `<div class="${B}-voce"${aperta ? " data-aperta" : ""}>
-    <button type="button" class="${B}-voce-testa" data-dm-int-apri="${esc(voce.id)}" aria-expanded="${aperta}">
+  return `<div class="${B}-voce"${spiegata ? " data-aperta" : ""}>
+    <button type="button" class="${B}-voce-testa" data-dm-int-apri="${esc(voce.id)}" aria-expanded="${spiegata}">
       ${voce.nostra ? insegna(voce.famiglia) : logo(voce.integrazione, voce.dominio)}
       <span class="${B}-riga-testo"><b>${esc(voce.titolo)}</b><small>${esc(cose.join(" · "))}</small></span>
       ${voce.nostra ? NOSTRA() : ""}
       ${parola ? `<span class="${B}-stato" data-tono="${tono}">${esc(parola)}</span>` : ""}
     </button>
     ${
-      aperta
+      spiegata
         ? `<div class="${B}-voce-dentro">${voce.perche && vaGuardata(voce) ? `<p>${esc(voce.perche)}</p>` : ""}<div class="${B}-tasti">${
+            voce.disattivata || voce.famiglia === "servizi"
+              ? ""
+              : azione("plancia", t("Metti nella plancia", "Put in the dashboard"), `${B}-pieno`)
+          }${
             voce.opzioni ? azione("opzioni", t("Opzioni", "Options")) : ""
           }${voce.ricaricabile && !voce.disattivata ? azione("ricarica", t("Ricarica", "Reload")) : ""}${azione("elimina", t("Scollega", "Disconnect"), `${B}-rosso`)}</div></div>`
         : ""
@@ -680,6 +713,7 @@ function vista() {
     );
   if (state.senza) return nessuna(state.senza);
   if (!state.stato) return nessuna(t("Un momento…", "One moment…"));
+  if (state.esito) return esitoMarkup(state.esito);
   if (clean(state.cerca)) return vistaCerca();
   return state.famiglia ? vistaFamiglia(state.famiglia) : vistaTutto();
 }
@@ -689,34 +723,75 @@ function vista() {
 function pagina() {
   const f = state.famiglia ? laFamiglia(state.famiglia) : null;
   const [nome, scopo] = f ? testiDellaFamiglia(f.chiave) : ["", ""];
-  const cerca = state.senza
-    ? ""
-    : `<input type="search" class="ed-input ${B}-cerca" data-dm-int-cerca value="${esc(state.cerca)}" autocomplete="off"
+  const cerca =
+    state.senza || state.esito
+      ? ""
+      : `<input type="search" class="${B}-cerca" data-dm-int-cerca value="${esc(state.cerca)}" autocomplete="off"
       placeholder="${esc(t("Cerca una marca o una cosa…", "Search a brand or a thing…"))}" aria-label="${esc(t("Cerca una marca o una cosa…", "Search a brand or a thing…"))}">`;
   return `<div class="${B}">${
-    f
+    f && !state.esito
       ? `<button type="button" class="${B}-indietro" data-dm-int-famiglia="">← ${esc(t("Tutte le integrazioni", "All integrations"))}</button>
     <div class="${B}-testa" style="--c:${f.colore}"><span class="${B}-glifo" aria-hidden="true">${esc(f.glifo)}</span><div><b>${esc(nome)}</b><small>${esc(scopo)}</small></div></div>`
       : ""
   }${cerca}<div data-dm-int-corpo></div></div>`;
 }
 
-export function ensureIntegrazioniEditor() {
-  const body = doc?.getElementById("ed-body");
-  if (!body) return false;
-  if (schedaAccesa() !== INTEGRAZIONI_TAB) {
-    body.removeAttribute("data-dm-int-dentro");
-    return false;
-  }
+/* La finestra, a tutta pagina: in alto il nome e la X, sotto la pagina che
+ * scorre. `modal-wrapper` con `show` è il segno che l'app e la plancia già
+ * conoscono: il tasto Indietro di Android la chiude come le altre. */
+function creaLaFinestra() {
+  if (finestra() || !doc?.body) return finestra();
+  const nuova = doc.createElement("div");
+  nuova.id = FINESTRA;
+  nuova.className = "modal-wrapper";
+  nuova.innerHTML = `<div class="${B}-guscio" role="dialog" aria-modal="true" aria-labelledby="${B}-nome">
+    <div class="${B}-cima"><img src="./logo.png" alt="" width="44" height="44">
+      <div><b id="${B}-nome"></b><small></small></div>
+      <button type="button" class="${B}-chiudi" data-dm-int-chiudi>✕</button></div>
+    <div class="${B}-scorre"><div data-dm-int-pagina></div></div>
+  </div>`;
+  doc.body.append(nuova);
+  return nuova;
+}
+
+/** Apre la finestra; con una famiglia, già dentro quella. */
+export function apriLeIntegrazioni(famiglia = "") {
+  const qui = creaLaFinestra();
+  if (!qui) return;
+  /* Chi è andato a vedere una scheda e torna ritrova l'esito dov'era. */
+  const esito = famiglia ? null : state.esito;
+  apriLaFamiglia(clean(famiglia));
+  state.esito = esito;
+  qui.querySelector(`#${B}-nome`).textContent = t("Integrazioni", "Integrations");
+  qui.querySelector(`.${B}-cima small`).textContent = t(
+    "Collega la casa: auto, antifurto, inverter, elettrodomestici e il resto.",
+    "Connect the house: cars, alarm, inverters, appliances and the rest.",
+  );
+  qui.querySelector("[data-dm-int-chiudi]").setAttribute("aria-label", t("Chiudi", "Close"));
+  qui.classList.add("show");
+  disegna();
+  inCima();
+  qui.querySelector("[data-dm-int-chiudi]").focus?.({ preventScroll: true });
+}
+
+export function chiudiLeIntegrazioni() {
+  finestra()?.classList.remove("show");
+}
+
+function inCima() {
+  const scorre = finestra()?.querySelector?.(`.${B}-scorre`);
+  if (scorre) scorre.scrollTop = 0;
+}
+
+function disegna() {
+  const body = corpo();
+  if (!body || !aperta()) return false;
   void leggi();
   if (state.stato && !state.catalogo) void leggiIlCatalogo();
-  const quale = `${lingua()}|${state.famiglia}|${state.senza}`;
-  /* Dentro una famiglia la testata è la sua: due titoli uno sull'altro no. */
-  body.toggleAttribute("data-dm-int-dentro", Boolean(state.famiglia));
-  if (body.dataset.dmIntegrazioni !== quale || !body.querySelector("[data-dm-int-corpo]")) {
-    body.dataset.dmIntegrazioni = quale;
+  const quale = `${lingua()}|${state.famiglia}|${state.senza}|${Boolean(state.esito)}`;
+  if (body.dataset.quale !== quale || !body.querySelector("[data-dm-int-corpo]")) {
+    body.dataset.quale = quale;
     body.innerHTML = pagina();
-    body.dataset.renderer = "integrazioni";
   }
   const dentro = body.querySelector("[data-dm-int-corpo]");
   const markup = avvisoMarkup() + vista();
@@ -732,7 +807,7 @@ export function ensureIntegrazioniEditor() {
 function dice(testo, { tono = "", scheda = "" } = {}) {
   state.avviso = testo ? { testo, tono, scheda } : null;
   cambiato();
-  if (testo) doc?.querySelector?.(`#ed-body .${B}-avviso`)?.scrollIntoView?.({ block: "nearest" });
+  if (testo) corpo()?.querySelector?.(`.${B}-avviso`)?.scrollIntoView?.({ block: "nearest" });
 }
 
 const nonVa = (errore) => {
@@ -763,12 +838,42 @@ function conferma({ icona = "🔗", titolo: testa, messaggio, si }, poi) {
   if (!root.confirm || root.confirm(messaggio)) poi();
 }
 
-function collegata(nome, famiglia) {
-  dice(t("«{nome}» è collegata.", "“{nome}” is connected.").replace("{nome}", nome), {
+/* Mette nella plancia quello che questa voce ha portato, e lo racconta. Con
+ * `subito` la voce era già collegata: i suoi dispositivi ci sono già. */
+async function nellaPlancia(voce, nome, famiglia, { subito = false } = {}) {
+  const esito = { voce, nome, famiglia, righe: null };
+  state.esito = esito;
+  state.avviso = null;
+  cambiato();
+  inCima();
+  try {
+    Object.assign(esito, await mettiNellaPlancia(voce, { nome, famiglia, subito }));
+  } catch (errore) {
+    const messaggio = clean(errore?.message);
+    esito.errore =
+      messaggio === "timeout"
+        ? t("Home Assistant non ha risposto in tempo.", "Home Assistant did not answer in time.")
+        : messaggio || t("Non ha funzionato.", "That did not work.");
+  }
+  await leggi({ subito: true });
+  cambiato();
+}
+
+/* Collegata: da qui fa tutto lei. La voce la dice la procedura; se non la
+ * dice, è quella che prima non c'era. */
+async function collegata(passo, nome, famiglia) {
+  const comeSiChiama = clean(passo?.titolo) || nome;
+  const prima = new Set((state.stato?.voci || []).map((v) => v.id));
+  let voce = clean(passo?.voce);
+  if (!voce) {
+    await leggi({ subito: true });
+    voce = (state.stato?.voci || []).find((v) => !prima.has(v.id))?.id || "";
+  }
+  if (voce) return nellaPlancia(voce, comeSiChiama, famiglia);
+  dice(t("«{nome}» è collegata.", "“{nome}” is connected.").replace("{nome}", comeSiChiama), {
     tono: "bene",
     scheda: laFamiglia(famiglia)?.scheda || "",
   });
-  void leggi({ subito: true });
 }
 
 async function inVolo(chi, lavoro) {
@@ -798,7 +903,8 @@ function usaLaNostra(chiave, marca, cosa = "") {
       prefisso: porta,
       nome,
       risposte: marca ? { marca, marchio_scelto: marca } : null,
-      quandoFinisce: (passo) => collegata(clean(passo?.titolo) || nome, una.famiglia),
+      chiudeDaSola: true,
+      quandoFinisce: (passo) => void collegata(passo, nome, una.famiglia),
     });
     return;
   }
@@ -851,6 +957,10 @@ function usaLaNostra(chiave, marca, cosa = "") {
 function usaLaVoce(id, cosa) {
   const voce = (state.stato?.voci || []).find((v) => v.id === id);
   if (!voce) return;
+  if (cosa === "plancia") {
+    void nellaPlancia(voce.id, voce.titolo, voce.famiglia, { subito: true });
+    return;
+  }
   if (!voce.nostra && !state.stato.premium) {
     nonVa({ code: "premium-richiesto" });
     return;
@@ -897,35 +1007,49 @@ function apriLaFamiglia(chiave) {
   state.quante = 0;
   state.aperta = "";
   state.avviso = null;
+  state.esito = null;
 }
 
-/* Prima degli altri: toccata una famiglia sulla pagina iniziale, quale si sa
- * già quando il Config apre la scheda. */
-function primaDelClic(evento) {
-  const tocco = evento.target?.closest?.("#editor-modal [data-dm-int-famiglia]");
-  if (!tocco) return;
-  apriLaFamiglia(clean(tocco.dataset.dmIntFamiglia));
-  if (schedaAccesa() === INTEGRAZIONI_TAB && doc.querySelector(`#ed-body .${B}`)) {
-    root.setTimeout?.(() => {
-      ensureIntegrazioniEditor();
-      const body = doc.getElementById("ed-body");
-      if (body) body.scrollTop = 0;
-      if (tocco.closest("#ed-body")) body?.scrollIntoView?.({ block: "start" });
-    }, 0);
-  }
+/* «Scegli cosa mostrare»: la scheda sta in «Configura Entità», quindi si
+ * chiude qui e si apre di là. La scheda si chiede nello stesso giro
+ * dell'apertura: così il Config sa che la vuole chi ha aperto. */
+function vaiAllaScheda(dove) {
+  const [scheda, parte = ""] = clean(dove).split(":");
+  chiudiLeIntegrazioni();
+  root.apriConfigEntita?.();
+  root.editorSwitch?.(scheda);
+  if (!parte) return;
+  root.setTimeout?.(() => {
+    [...doc.querySelectorAll(`.ed-tab[data-tab="${scheda}"]`)]
+      .find((una) => clean(una.dataset.dmVista) === parte)
+      ?.click();
+  }, 300);
 }
 
 function onClick(evento) {
-  const in_ = (selettore) => evento.target?.closest?.(`#ed-body ${selettore}`);
+  if (state.esito && evento.target?.closest?.("[data-dm-dove-salva]"))
+    root.setTimeout?.(() => rileggiLEsito(state.esito) && cambiato(), 60);
+  const in_ = (selettore) => evento.target?.closest?.(`#${FINESTRA} ${selettore}`);
   let tocco;
-  if ((tocco = in_("[data-dm-int-scheda]"))) {
+  if (in_("[data-dm-int-chiudi]")) chiudiLeIntegrazioni();
+  else if ((tocco = in_("[data-dm-int-famiglia]"))) {
+    apriLaFamiglia(clean(tocco.dataset.dmIntFamiglia));
+    disegna();
+    inCima();
+  } else if ((tocco = in_("[data-dm-int-scheda]"))) {
     state.avviso = null;
-    const [scheda, parte] = clean(tocco.dataset.dmIntScheda).split(":");
-    const linguetta = [...doc.querySelectorAll(`.ed-tab[data-tab="${scheda}"]`)].find(
-      (una) => clean(una.dataset.dmVista) === clean(parte),
-    );
-    if (linguetta) linguetta.click();
-    else root.editorSwitch?.(scheda);
+    vaiAllaScheda(tocco.dataset.dmIntScheda);
+  } else if ((tocco = in_("[data-dm-int-dove]"))) {
+    scegliDove(state.esito?.righe?.[Number(tocco.dataset.dmIntDove)]);
+  } else if ((tocco = in_("[data-dm-int-esito]"))) {
+    const { voce, nome, famiglia } = state.esito || {};
+    if (tocco.dataset.dmIntEsito === "ancora" && voce)
+      void nellaPlancia(voce, nome, famiglia, { subito: true });
+    else {
+      state.esito = null;
+      cambiato();
+      inCima();
+    }
   } else if ((tocco = in_("[data-dm-int-apri]"))) {
     const id = clean(tocco.dataset.dmIntApri);
     state.aperta = state.aperta === id ? "" : id;
@@ -957,35 +1081,29 @@ function onClick(evento) {
       ...(flow ? { flow_id: flow } : { handler: dominio }),
       prefisso: "ponte/collega",
       nome,
-      quandoFinisce: (passo) => collegata(clean(passo?.titolo) || nome, famiglia),
+      chiudeDaSola: true,
+      quandoFinisce: (passo) => void collegata(passo, nome, famiglia),
     });
   }
 }
 
 function onInput(evento) {
-  const casella = evento.target?.closest?.("#ed-body [data-dm-int-cerca]");
+  const casella = evento.target?.closest?.(`#${FINESTRA} [data-dm-int-cerca]`);
   if (!casella) return;
   state.cerca = casella.value || "";
   state.quante = 0;
-  ensureIntegrazioniEditor();
+  disegna();
 }
 
-/* La linguetta, davanti a tutte. */
-export function ensureIntegrazioniTab() {
-  const linguette = doc?.querySelector(".ed-tab")?.parentElement;
-  if (!linguette || linguette.querySelector(`.ed-tab[data-tab="${INTEGRAZIONI_TAB}"]`))
-    return false;
-  const linguetta = doc.createElement("button");
-  linguetta.className = "ed-tab";
-  linguetta.dataset.tab = INTEGRAZIONI_TAB;
-  linguetta.textContent = `🔗 ${t("Integrazioni", "Integrations")}`;
-  linguetta.addEventListener("click", () => root.editorSwitch?.(INTEGRAZIONI_TAB));
-  linguette.append(linguetta);
-  return true;
+function onTasto(evento) {
+  /* Con una domanda o una procedura aperta sopra, Esc è di quella. */
+  if (evento.key !== "Escape" || !aperta()) return;
+  if (doc.querySelector("#confirm-modal.show,#pg-foglio")) return;
+  chiudiLeIntegrazioni();
 }
 
 function installStili() {
-  const Q = "#editor-modal";
+  const Q = `#${FINESTRA}`;
   installStyle(
     `${B}-style`,
     `
@@ -1003,9 +1121,20 @@ function installStili() {
       font-size:12.5px!important;font-weight:600!important;line-height:1.3;color:var(--text-dim,#64748b)!important}
     ${Q} .${B}-tessera[data-piena] small{color:#047857!important}
     ${Q} .${B}-punto{width:8px;height:8px;border-radius:50%;background:#f59e0b;flex:0 0 auto}
-    ${Q} #ed-body[data-dm-int-dentro]>.dm-cn-testa{display:none!important}
+    html body ${Q}.modal-wrapper{z-index:9990;padding:var(--dm-cima-libera,0px) 0 0!important;align-items:stretch;justify-content:stretch;background:var(--bg-sculpted,#f4f6fb)}
+    ${Q} .${B}-guscio{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;height:calc(100dvh - var(--dm-cima-libera,0px));color:var(--text,#0f172a)}
+    ${Q} .${B}-cima{flex:0 0 auto;display:flex;align-items:center;gap:14px;box-sizing:border-box;
+      padding:max(12px,env(safe-area-inset-top,0px)) max(16px,calc((100% - 1120px) / 2)) 12px;background:var(--card-bg,#fff);border-bottom:1px solid var(--card-border,#e2e8f0)}
+    ${Q} .${B}-cima img{flex:0 0 auto;border-radius:12px;object-fit:contain}
+    ${Q} .${B}-cima>div{flex:1 1 auto;min-width:0}
+    ${Q} .${B}-cima b{display:block;font-size:21px;font-weight:900;letter-spacing:-.02em;line-height:1.15}
+    ${Q} .${B}-cima small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--text-dim,#64748b)}
+    ${Q} .${B}-chiudi{all:unset;cursor:pointer;flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:17px;background:var(--surface-2,#f1f5f9);color:var(--text,#0f172a)}
+    ${Q} .${B}-chiudi:focus-visible{outline:3px solid color-mix(in srgb,var(--primary-color,#0ea5e9) 45%,transparent);outline-offset:2px}
+    ${Q} .${B}-scorre{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;
+      padding:18px max(16px,calc((100% - 1120px) / 2)) calc(28px + var(--dm-fondo-di-sistema,env(safe-area-inset-bottom,0px)))}
     ${Q} .${B}{display:block;max-width:1120px}
-    ${Q} .${B}-cerca{width:100%;box-sizing:border-box;min-height:48px;border-radius:14px!important;font-size:16px!important;margin:0 0 16px!important}
+    ${Q} .${B}-cerca{width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--card-border,#e2e8f0);background:var(--card-bg,#fff);color:var(--text,#0f172a);font:inherit;font-size:16px;margin:0 0 16px}
     ${Q} .${B}-riepilogo{padding:16px 18px;border-radius:20px;margin-bottom:6px;border:1px solid var(--card-border,#dbe7f3);
       background:linear-gradient(135deg,color-mix(in srgb,#0ea5e9 11%,var(--card-bg,#fff)),var(--card-bg,#fff) 70%)}
     ${Q} .${B}-numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -1078,7 +1207,6 @@ function installStili() {
     html[data-theme="dark"] ${Q} .${B}-premium{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.4);color:#fde68a}
     html[data-theme="dark"] ${Q} .${B}-premium small{color:#fcd34d!important}
     html[data-theme="dark"] ${Q} .${B}-voce-dentro p{color:#fcd34d}
-    @media (min-width:1000px){${Q} .dm-cn-inizio .${B}-griglia{grid-template-columns:repeat(4,minmax(0,1fr))}}
     @media (max-width:760px){
       ${Q} .${B}-griglia{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       ${Q} .${B}-tessera{flex-direction:column;align-items:flex-start;gap:9px;padding:12px}
@@ -1088,7 +1216,7 @@ function installStili() {
       ${Q} .${B}-numero b{font-size:25px}
       ${Q} .${B}-voce-testa .${B}-nostra{display:none}
     }
-    `,
+    ${STILI_DELL_ESITO(Q)}`,
   );
 }
 
@@ -1096,15 +1224,7 @@ export function installIntegrazioniSection() {
   if (!doc || state.installed) return;
   state.installed = true;
   installStili();
-  doc.addEventListener("click", primaDelClic, true);
   doc.addEventListener("click", onClick);
   doc.addEventListener("input", onInput);
-  const giro = () =>
-    root.queueMicrotask?.(() => {
-      ensureIntegrazioniTab();
-      ensureIntegrazioniEditor();
-    });
-  onEditorRedraw("__dmIntegrazioni", giro);
-  root.addEventListener?.("dashboardmodern:legacy-ready", giro);
-  giro();
+  doc.addEventListener("keydown", onTasto);
 }

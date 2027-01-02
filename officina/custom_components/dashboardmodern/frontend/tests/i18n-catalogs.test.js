@@ -540,6 +540,8 @@ const LOCALE_IDENTITIES = {
     /* La zona della centrale Tecnoalarm: «Zone» e' la stessa parola (e «open» il contatto aperto). */
     "Zone",
     "open",
+    /* Il contatore (luce, acqua, gas) collegato da «Integrazioni». */
+    "Meter",
     /* Lo sport: parole che in questa lingua si scrivono come in inglese
      * («d» per i giorni, «Pts» per i punti in classifica). */
     "Team",

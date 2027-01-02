@@ -321,6 +321,15 @@ async function tutteLeZone(b, voce) {
   }
 }
 
+/** La centrale appena collegata dalla finestra delle Integrazioni: la stessa
+ * strada del blocco qui sopra. Di una nostra le zone le dice il ponte; di una
+ * di Home Assistant arrivano da chi chiama. Torna «area» o «centrale». */
+export async function mettiLaCentrale({ dominio, voce, entita, nome, zone = [] }) {
+  const chiave = CHIAVI.find((una) => BLOCCHI[una].handler === clean(dominio));
+  const nostra = chiave && voce ? await aspettaLaCentrale(blocco(chiave), clean(voce)) : null;
+  return state.quandoCollegata?.(nostra || { entita, zone, nome, voce });
+}
+
 async function collegata(b, passo) {
   const voce = clean(passo?.voce);
   dice(

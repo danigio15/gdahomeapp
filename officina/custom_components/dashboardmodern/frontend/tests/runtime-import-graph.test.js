@@ -1834,8 +1834,13 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // `sections/integrazioni-section.js` (la scheda «Integrazioni», la prima del
   // Config) e `core/salute-dell-accumulo.js` (la salute e la capacita' reale
   // della batteria di casa).
+  // 632 con `sections/la-pagina-configurazione-section.js`: la pagina
+  // Configurazione rifatta, con le Integrazioni fuori da «Configura Entità».
+  // 634 con `core/dalla-integrazione-alla-plancia.js` e
+  // `sections/dalla-integrazione-section.js`: quello che si collega va da solo
+  // nella plancia.
   assert.ok(
-    relative.length <= 631,
+    relative.length <= 634,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

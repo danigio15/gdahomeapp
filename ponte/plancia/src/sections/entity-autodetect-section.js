@@ -469,7 +469,7 @@ const ENERGY_SLOT_PATHS = new Map(
   Object.entries(ENERGY_SLOT_MAP).map(([path, slot]) => [slot, path.split(".")]),
 );
 
-async function writeEnergyAssignments(assignments) {
+export async function writeEnergyAssignments(assignments) {
   const energy = assignments.filter((item) => ENERGY_SLOT_PATHS.has(item.ref));
   if (!energy.length) return assignments;
   const store = dashboardStore();
@@ -499,6 +499,28 @@ async function writeEnergyAssignments(assignments) {
   if (store?.replaceSection) await store.replaceSection("energy", model);
   else writeJson("cd_energy_model", model);
   return rest;
+}
+
+/** Le caselle dell'Energia ancora vuote che queste entità sanno riempire: le
+ * stesse regole del 🪄, ristrette a un'integrazione sola. */
+export function caselleDellEnergia(entita = []) {
+  const live = allStates();
+  const overrides = currentOverrides();
+  const index = buildEntityIndex(
+    entita.map((voce) => ({
+      id: voce.entity_id,
+      name: clean(live?.[voce.entity_id]?.attributes?.friendly_name) || clean(voce.name),
+      dc: live?.[voce.entity_id]?.attributes?.device_class || voce.device_class || "",
+      unit: live?.[voce.entity_id]?.attributes?.unit_of_measurement || voce.unit || "",
+      sc: live?.[voce.entity_id]?.attributes?.state_class || voce.state_class || "",
+      state: live?.[voce.entity_id]?.state,
+    })),
+  );
+  const plans = slotPlans().filter(
+    (plan) => ENERGY_SLOT_PATHS.has(plan.ref) && !clean(overrides[plan.ref]),
+  );
+  const taken = new Set(Object.values(overrides).filter((value) => clean(value).includes(".")));
+  return detectSlots(index.records, plans, { taken }).assignments;
 }
 
 function writeJson(key, value) {

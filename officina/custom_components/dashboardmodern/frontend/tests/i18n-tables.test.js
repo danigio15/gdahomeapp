@@ -95,6 +95,10 @@ const REACHED_OTHERWISE = new Set([
    * ogni tappa: sta in `src/core/guida-del-config.js` (`PERCORSO`), anche lui
    * fra i cataloghi importati e con le righe `{ it, en }`. */
   "guida-del-config-section.js",
+  /* E l'esito di un collegamento dice in quale sezione sta il dispositivo: i
+   * nomi sono quelli di `src/core/lelenco-delle-sezioni.js`, che l'estrattore
+   * importa. */
+  "dalla-integrazione-section.js",
 ]);
 
 /* L'elenco si legge dal sorgente, non si importa: l'estrattore riscrive i file

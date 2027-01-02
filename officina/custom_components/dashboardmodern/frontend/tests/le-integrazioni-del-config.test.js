@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { AREE, VOCI } from "../src/core/config-nuovo.js";
-import { SCHEDE, primaScheda } from "../src/core/alberatura-del-config.js";
+import { SCHEDE } from "../src/core/alberatura-del-config.js";
 import {
   FAMIGLIE,
   IN_PRIMA_PAGINA,
@@ -67,13 +67,15 @@ const CATALOGO = {
   ],
 };
 
-test("le Integrazioni sono la prima cosa del Config, ma il Config parte da dove partiva", () => {
-  assert.equal(AREE[0].chiave, "integrazioni");
-  assert.equal(VOCI[0].chiave, "integrazioni");
-  assert.ok(SCHEDE.integrazioni);
-  assert.equal(primaScheda(["integrazioni", "sez1", "visib"]), "visib");
-  assert.equal(primaScheda(["integrazioni"]), "integrazioni");
-  assert.equal(primaScheda([]), "");
+test("le Integrazioni non stanno fra le schede di «Configura Entità»: hanno la loro finestra", () => {
+  assert.ok(!AREE.some((area) => area.chiave === "integrazioni"));
+  assert.ok(!VOCI.some((voce) => voce.schede.includes("integrazioni")));
+  assert.ok(!SCHEDE.integrazioni);
+  const pagina = readFileSync(
+    new URL("../src/sections/la-pagina-configurazione-section.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(pagina, /apriLeIntegrazioni\(\)/);
 });
 
 test("ogni famiglia porta a una scheda che esiste", () => {

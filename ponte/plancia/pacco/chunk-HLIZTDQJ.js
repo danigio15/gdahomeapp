@@ -45,7 +45,6 @@ import {
   persistEnergyField,
   pickVehicle,
   prezzoMedioDelleFasce,
-  primaScheda,
   resolveRate,
   setKioskMode,
   sumEnergy,
@@ -55,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-H2ZHPVV3.js";
+} from "./chunk-DCINKVDJ.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -95,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-M2A72ITG.js";
+} from "./chunk-BYCIFNFR.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -935,7 +934,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-356RN5ED.js").then(
+  indiceInArrivo = import("./source-index-32VX64CH.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -20223,7 +20222,7 @@ function partiDallaPlancia() {
   const dentro2 = fila();
   if (!dentro2) return false;
   const bottoni = linguette(dentro2).map((nodo) => clean(nodo.dataset.tab)).filter(Boolean);
-  const prima = primaScheda(bottoni);
+  const prima = famiglieConSchede(bottoni)[0]?.schede?.[0];
   if (!prima || schedaAttiva() === prima) return false;
   try {
     root.editorSwitch?.(prima);
@@ -47013,6 +47012,12 @@ ${MURO} .mu-pill .mu-chip{--c:38px}
 ${MURO} .mu-pill b{font-size:20px;font-weight:800;display:block;line-height:1}
 ${MURO} .mu-pill .mu-et{font-size:10.5px}
 ${MURO} .mu-g6{--mu-col:3;--mu-righe:2;--mu-gap:16px;--mu-alto:150px;display:grid;grid-template-columns:repeat(var(--mu-col),minmax(0,1fr));grid-template-rows:repeat(var(--mu-righe),minmax(0,1fr));gap:var(--mu-gap);min-height:0}
+/* La riga delle letture sotto la testa non c'e' sempre: una stanza di soli
+ * interruttori e serrande non ha niente da riassumere. Senza, i riquadri
+ * salivano nella riga di mezzo, alta quanto il contenuto: e il contenuto non
+ * ha un'altezza sua (\`container-type:size\`), quindi trenta punti l'uno e
+ * mezza pagina vuota. Subito dopo la testa la griglia prende tutto il resto. */
+${MURO} .mu-pagina>.mu-testa+.mu-g6{grid-row:2/-1}
 ${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var(--mu-gap) * (var(--mu-righe) - 1)) / var(--mu-righe));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 /* La griglia che scorre si ferma sempre a una riga intera: una riga tagliata
    a meta' sotto la testa sembrava un margine sbagliato. */
@@ -49154,6 +49159,7 @@ export {
   dichiaraDipinta,
   installI18nSection,
   installThemeFoundationSection,
+  TAVOLOZZE,
   installTavolozzeSection,
   installIconeLeggibiliSection,
   hasCompleteHomeFlow,
@@ -49333,6 +49339,7 @@ export {
   LUCE_CHE_APRE,
   normalizzaCitofoni,
   normalizzaCassette,
+  normalizzaIngresso,
   arriviDaRicordare,
   lettureDellIngresso,
   riassuntoDellIngresso,
@@ -49467,6 +49474,7 @@ export {
   letturaDeumidificatore,
   obiettivoVicino,
   comandoDeumidificatore,
+  caselleProposte,
   completaDeumidificatore,
   QUICK_CLIMATE_KEY,
   QUICK_CLIMATE_UNITS_KEY,

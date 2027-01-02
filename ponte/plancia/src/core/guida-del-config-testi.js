@@ -2121,41 +2121,6 @@ export const GUIDE = Object.freeze({
       "Aiutanti, automazioni e script non compaiono: non hanno un apparecchio dietro.",
       "Quando un dispositivo smette di rispondere, in Home compare anche la sua tessera. ---"
     ]
-  },
-  "integrazioni": {
-    "titolo": "Integrazioni",
-    "scopo": "È la prima voce del Config: da qui si collega tutto quello che c'è in casa, per famiglia. Auto e moto, centrali antifurto, inverter e batterie, elettrodomestici, clima, luci, telecamere e il resto.",
-    "campi": [
-      "<b>Le famiglie</b>, con quante cose hai già collegato in ognuna e quante marche puoi collegare.",
-      "<b>La casella di ricerca</b>: scrivi la marca («Siemens») o la cosa («lavatrice»).",
-      "<b>«Trovate in rete»</b>: quello che Home Assistant ha già visto in casa e aspetta solo una conferma.",
-      "<b>«Da guardare»</b> e <b>«Da sistemare»</b>: quello che non risponde, o che chiede di rientrare con l'account.",
-      "<b>Il segno «GdAHome»</b>: le integrazioni scritte da noi, che viaggiano nell'add-on e si aggiornano con lui. Le altre sono di Home Assistant."
-    ],
-    "passi": [
-      {
-        "testo": "Tocca la famiglia, per esempio «Inverter e batterie».",
-        "html": "Tocca la famiglia, per esempio «Inverter e batterie»."
-      },
-      {
-        "testo": "Tocca la marca e rispondi alle domande: l'indirizzo in rete, o l'account.",
-        "html": "Tocca la marca e rispondi alle domande: l'indirizzo in rete, o l'account."
-      },
-      {
-        "testo": "La prima volta che usi un'integrazione col segno «GdAHome» premi «Aggiungi», poi «Riavvia Home Assistant»: serve una volta sola.",
-        "html": "La prima volta che usi un'integrazione col segno «GdAHome» premi <b>«Aggiungi»</b>, poi <b>«Riavvia Home Assistant»</b>: serve una volta sola."
-      },
-      {
-        "testo": "Finito, premi «Scegli cosa mostrare»: ti porta nella sezione giusta per decidere cosa vedere nella plancia.",
-        "html": "Finito, premi <b>«Scegli cosa mostrare»</b>: ti porta nella sezione giusta per decidere cosa vedere nella plancia."
-      }
-    ],
-    "consigli": [
-      "<b>«in casa»</b> vuol dire che si parla col dispositivo senza internet; <b>«via internet»</b> che si passa dai server del produttore.",
-      "Tocca una cosa collegata per ricaricarla, cambiarne le opzioni o scollegarla.",
-      "Le integrazioni «GdAHome» sono libere. Collegare le altre marche da qui è di GdAHome Premium: cercarle e guardarle no.",
-      "Questa sezione la usa solo chi amministra Home Assistant. ---"
-    ]
   }
 });
 
