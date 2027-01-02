@@ -3204,8 +3204,12 @@
     var nota = trova("plance-premium");
     if (soloBase) {
       nota.textContent = due(
-        "Con GdAHome Base la plancia è una, la principale. Con Premium, fino a otto.",
-        "With GdAHome Base there is one dashboard, the main one. With Premium, up to eight.",
+        "Con GdAHome Base la plancia è una, la principale. Con Premium, fino a " +
+          PLANCE_AL_MASSIMO +
+          ".",
+        "With GdAHome Base there is one dashboard, the main one. With Premium, up to " +
+          PLANCE_AL_MASSIMO +
+          ".",
       );
       nota.hidden = false;
       return;
