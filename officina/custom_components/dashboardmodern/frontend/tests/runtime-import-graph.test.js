@@ -1830,8 +1830,12 @@ test("production graph is single-owner, acyclic and contains no facade pass-thro
   // di serie.
   // 628 con `core/moto-catalog.js` e `core/mantenitore.js` (2.0.50): le
   // marche e i modelli delle moto, e il mantenitore di carica sulla presa.
+  // 631 con `core/integrazioni-del-config.js` e
+  // `sections/integrazioni-section.js` (la scheda «Integrazioni», la prima del
+  // Config) e `core/salute-dell-accumulo.js` (la salute e la capacita' reale
+  // della batteria di casa).
   assert.ok(
-    relative.length <= 628,
+    relative.length <= 631,
     `production graph unexpectedly grew to ${relative.length} modules`,
   );
   assertAcyclic(edges);

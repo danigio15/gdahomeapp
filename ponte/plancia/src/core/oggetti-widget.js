@@ -442,6 +442,19 @@ const OGGETTI = Object.freeze({
     <path d="M7.7 24.3 24.3 7.7" stroke="#fff" stroke-opacity=".92" stroke-width="4.4" stroke-linecap="round"/>
     <path d="M7.7 24.3 24.3 7.7" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>`,
 
+  /* Le Integrazioni: due anelli di catena agganciati, uno per la casa e uno
+   * per quello che ci si collega. */
+  integrazioni: `<defs>
+      <linearGradient id="dmoLegaA" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#0369a1"/></linearGradient>
+      <linearGradient id="dmoLegaB" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
+    ${OMBRA(16, 28, 8.4)}
+    <g fill="none" stroke-width="3.6">
+      <rect x="4.6" y="12.6" width="14.6" height="8.6" rx="4.3" transform="rotate(-42 11.9 16.9)" stroke="url(#dmoLegaA)"/>
+      <rect x="12.8" y="9" width="14.6" height="8.6" rx="4.3" transform="rotate(-42 20.1 13.3)" stroke="url(#dmoLegaB)"/></g>
+    <path d="M7.5 20.2 11 16.4M21 9.6l3-2.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.1" stroke-linecap="round"/>`,
+
   /* «Se cade internet»: il mondo, e sotto la scatola del modem con le sue
    * spie. Non il segnale sbarrato — quello e' di chi non risponde — ma la
    * cosa che si guarda: la casa attaccata alla rete. */

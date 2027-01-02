@@ -71,6 +71,7 @@ const NO_SAVE_TABS = new Set([
   "rileva",
   "backup",
   "scollegati",
+  "integrazioni",
   "automazioni",
 ]);
 

@@ -26,7 +26,9 @@ import {
   accumuloConfigurato,
   accumuloDiCasa,
   comeStaLAccumulo,
+  pacchiDellAccumulo,
 } from "../core/l-accumulo-di-casa.js";
+import { rigaCompleta, saluteDelPacco } from "../core/salute-dell-accumulo.js";
 import { forcellaMarkup } from "./pool-irrigation-scene-section.js";
 import { allStates, esc, formatNumber, readJson, t } from "./shared.js";
 import { nomeDaHomeAssistant } from "./editor-slots-section.js";
@@ -52,6 +54,23 @@ export function ciSonoPacchi() {
   return accumuloConfigurato(configurazione());
 }
 
+/* I pacchi dichiarati, con la salute, la capacità e i cicli che il BMS
+ * pubblica e che nessuno ha scritto nella riga. La ricerca passa su tutti gli
+ * stati di casa: si rifà ogni quarto d'ora, o quando la configurazione cambia. */
+const ACCANTO_OGNI = 15 * 60000;
+const accanto = { firma: "", quando: 0, righe: [] };
+export function righeComplete(states = allStates(), adesso = Date.now()) {
+  const righe = pacchiDellAccumulo(configurazione());
+  const firma = JSON.stringify(righe);
+  const quanti = Object.keys(states || {}).length;
+  if (accanto.firma !== `${firma}@${quanti}` || adesso - accanto.quando > ACCANTO_OGNI) {
+    accanto.firma = `${firma}@${quanti}`;
+    accanto.quando = adesso;
+    accanto.righe = righe.map((riga) => rigaCompleta(riga, states));
+  }
+  return accanto.righe;
+}
+
 /**
  * Come sta l'accumulo adesso: i pacchi letti e il giudizio di tutti insieme.
  * `dentro` toglie i pacchi che la tessera in Home non vuole; `casa` sono le
@@ -59,7 +78,7 @@ export function ciSonoPacchi() {
  * dove arriva la carica.
  */
 export function vistaDellAccumulo(states = allStates(), { dentro, casa = {} } = {}) {
-  const pacchi = accumuloDiCasa(states, configurazione(), (entity) =>
+  const pacchi = accumuloDiCasa(states, { righe: righeComplete(states) }, (entity) =>
     nomeDaHomeAssistant(entity, states),
   ).filter((pacco) => typeof dentro !== "function" || dentro(pacco.entity));
   if (!pacchi.length) return null;
@@ -258,8 +277,6 @@ function gradi(valore, unita) {
  * pubblica non ci sono, invece di esserci con un trattino. */
 function datiDelPacco(pacco) {
   const dati = [];
-  if (pacco.soh !== null)
-    dati.push(["soh", "SoH", `${cifre(pacco.soh, 0)}%`, t("salute", "health")]);
   if (pacco.tensione !== null)
     dati.push(["tensione", t("Tensione", "Voltage"), `${cifre(pacco.tensione, 2)}${SPAZIO}V`, ""]);
   if (pacco.corrente !== null)
@@ -373,6 +390,98 @@ function deltaMarkup(pacco) {
   });
 }
 
+/* La salute e la capacità reale (`core/salute-dell-accumulo.js`): del BMS se
+ * le pubblica, altrimenti misurate nelle scariche degli ultimi due mesi. Il
+ * blocco c'è sempre: quando manca qualcosa dice cosa. */
+function capacitaInParole(kwh, ah) {
+  return [
+    kwh !== null ? `${cifre(kwh, 1)}${SPAZIO}kWh` : "",
+    ah !== null ? `${cifre(ah, 0)}${SPAZIO}Ah` : "",
+  ].filter(Boolean);
+}
+
+function giudizioDellaSalute(salute) {
+  if (salute >= 90) return ["ottima", t("ottima", "excellent")];
+  if (salute >= 80) return ["buona", t("buona", "good")];
+  if (salute >= 70) return ["calo", t("in calo", "declining")];
+  return ["bassa", t("da tenere d'occhio", "keep an eye on it")];
+}
+
+function saluteMarkup(pacco, misura, lettura) {
+  if (pacco.muto) return "";
+  const s = saluteDelPacco(pacco, misura);
+  const [tono, parola] = s.salute === null ? ["", ""] : giudizioDellaSalute(s.salute);
+  const reale = capacitaInParole(s.kwh, s.ah);
+  const targa = capacitaInParole(s.targaKwh, s.targaAh);
+  const daBms = t("dal BMS", "from the BMS");
+  const stima = t("stima", "estimate");
+  const senza =
+    s.manca === "non-torna"
+      ? t("la capacità di targa non torna", "the rated capacity looks wrong")
+      : s.manca === "targa"
+        ? t("manca la capacità di targa", "rated capacity missing")
+        : lettura;
+  const casella = (chiave, nome, valore, sotto) =>
+    `<div class="dm-accu-dato" data-dm-accu-dato="${chiave}"><span>${esc(nome)}</span><b>${esc(valore)}</b><small>${esc(sotto)}</small></div>`;
+  const note = {
+    targa: t(
+      "Manca la capacità scritta sull'etichetta della batteria: la salute è quella reale divisa per quella di targa.",
+      "The capacity printed on the battery label is missing: health is the real one divided by the rated one.",
+    ),
+    "non-torna": t(
+      "La capacità di targa indicata è troppo lontana da quella misurata: controlla il numero e l'unità (Ah o kWh).",
+      "The rated capacity given is too far from the measured one: check the number and the unit (Ah or kWh).",
+    ),
+    scariche:
+      lettura === LETTURA().misuro
+        ? ""
+        : t(
+            "Si misura da sola: serve una scarica di qualche ora, con la potenza registrata da Home Assistant.",
+            "It measures itself: it needs one discharge lasting a few hours, with the power recorded by Home Assistant.",
+          ),
+  };
+  const nota =
+    note[s.manca] ||
+    (s.capacitaDa === "misura" && s.scariche
+      ? s.scariche === 1
+        ? t(
+            "Misurata su 1 scarica degli ultimi 60 giorni.",
+            "Measured on 1 discharge in the last 60 days.",
+          )
+        : t(
+            `Misurata su ${s.scariche} scariche degli ultimi 60 giorni.`,
+            `Measured on ${s.scariche} discharges in the last 60 days.`,
+          )
+      : "");
+  return `<div class="dm-accu-salute" data-dm-accu-salute data-tono="${tono}">
+    <div class="dm-accu-sez">${esc(t("Salute della batteria", "Battery health"))}</div>
+    ${s.salute === null ? "" : `<span class="dm-accu-salute-barra" style="--pct:${percento(s.salute)}"><i></i></span>`}
+    <div class="dm-accu-dati">
+      ${casella(
+        "soh",
+        t("Salute", "Health"),
+        s.salute === null ? "—" : `${cifre(s.salute, 0)}%`,
+        s.salute === null ? senza : `${parola} · ${s.saluteDa === "bms" ? daBms : stima}`,
+      )}
+      ${casella(
+        "capacita-reale",
+        t("Capacità reale", "Real capacity"),
+        reale[0] || "—",
+        reale.length
+          ? [reale[1], s.capacitaDa === "bms" ? daBms : stima].filter(Boolean).join(" · ")
+          : lettura,
+      )}
+      ${targa.length ? casella("capacita-targa", t("Capacità di targa", "Rated capacity"), targa[0], targa[1] || t("da nuova", "when new")) : ""}
+    </div>
+    ${nota ? `<small class="dm-accu-nota">${esc(nota)}</small>` : ""}
+  </div>`;
+}
+
+/** A che punto è la misura, in due parole. */
+export const LETTURA = () => ({
+  misuro: t("sto misurando…", "measuring…"),
+  attesa: t("in attesa di una scarica", "waiting for a discharge"),
+  });
 function pastigliaDelPacco(pacco) {
   if (pacco.muto)
     return `<span class="dm-pool-badge">${esc(t("Non risponde", "Not answering"))}</span>`;
@@ -381,7 +490,7 @@ function pastigliaDelPacco(pacco) {
   return `<span class="dm-pool-badge" data-on="${pacco.verso === "carica"}" data-verso="${esc(pacco.verso || "")}">${esc(versoInParole(pacco.verso))}</span>`;
 }
 
-function paccoMarkup(pacco) {
+function paccoMarkup(pacco, misure, lettura) {
   const marca = [
     tipoInParole(pacco.tipo),
     pacco.celle.length ? quanteCelle(pacco.celle.length) : "",
@@ -400,6 +509,7 @@ function paccoMarkup(pacco) {
       </div>
       <div class="dm-accu-dati">${datiDelPacco(pacco)}</div>
     </div>
+    ${saluteMarkup(pacco, misure?.[pacco.entity] || null, lettura)}
     ${celleMarkup(pacco)}
     ${deltaMarkup(pacco)}
   </article>`;
@@ -411,11 +521,14 @@ function vuotoMarkup() {
   </div>`;
 }
 
-/** La linguetta intera, da quello che si sa adesso. */
-export function paginaDellAccumulo(vista) {
+/** La linguetta intera, da quello che si sa adesso. `misure` è la capacità
+ * misurata di ogni pacco, per entità; `misurando` finché il Recorder non ha
+ * risposto. */
+export function paginaDellAccumulo(vista, { misure = null, misurando = false } = {}) {
   if (!vista) return vuotoMarkup();
+  const lettura = misurando ? LETTURA().misuro : LETTURA().attesa;
   return `${testaMarkup(testaDellAccumulo(vista))}
-    <div class="dm-pool-cards dm-accu-pacchi">${vista.pacchi.map(paccoMarkup).join("")}</div>`;
+    <div class="dm-pool-cards dm-accu-pacchi">${vista.pacchi.map((pacco) => paccoMarkup(pacco, misure, lettura)).join("")}</div>`;
 }
 
 /* ── la tessera in Home ───────────────────────────────────────────────── */

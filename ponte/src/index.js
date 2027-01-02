@@ -83,6 +83,7 @@ import { invito } from "./invito.js";
 import { StoricoDelClima } from "./storico-del-clima.js";
 import { TelefoniAlTramite } from "./telefoni-al-tramite.js";
 import { Automazioni } from "./automazioni.js";
+import { Collega } from "./collega.js";
 import { Integrazioni } from "./integrazioni.js";
 import { Aiutanti } from "./aiutanti.js";
 import { Go2rtc } from "./go2rtc.js";
@@ -848,6 +849,14 @@ export async function alzaIlPonte(opzioni = leggiLeOpzioni()) {
   if (opzioni.integrazioniDaSole) gdaauto.seguiLAddon();
   else gdaauto.aggiornaSeNostra();
   commissioni.gdaauto = gdaauto;
+  /* «Integrazioni», in cima al Config: le nostre qui sopra e quelle di Home
+   * Assistant, per famiglia (`ponte/collega/*`). */
+  commissioni.collega = new Collega({
+    casa,
+    integrazioni,
+    nostre: { gdaauto, gdanav, tecnoalarm, antifurto, audio },
+    registro,
+  });
   /* «Deve viaggiare nell'add-on, non aggiornamento separato.» Quelle che chi
    * amministra ha fatto prendere in carico all'add-on restano nostre anche se
    * HACS le riscrive o le toglie: si guarda ogni minuto, ed e' un'occhiata a

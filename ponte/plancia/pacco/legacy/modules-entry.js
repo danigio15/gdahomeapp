@@ -9,7 +9,7 @@ import {
   profiles,
   renderPreseEditor,
   salvaAuto
-} from "../chunk-OM3ZVBZ6.js";
+} from "../chunk-FJEEX36C.js";
 import {
   DATI_DEI_MODULI,
   EVCC_DEI_MODULI,
@@ -17,7 +17,7 @@ import {
   hydrateCanonicalRuntime,
   impiantoAperto,
   store
-} from "../chunk-DWZDV7BK.js";
+} from "../chunk-OUZBBF7E.js";
 import {
   DashboardStore,
   VISIBILITY_SECTION,
@@ -29,7 +29,7 @@ import {
   renderDeviceCard,
   renderEnergyEditor,
   sectionForEditorSlot
-} from "../chunk-24CEUYL4.js";
+} from "../chunk-ROACLS2A.js";
 import {
   CAR_BRANDS,
   MEZZO_DI_CASA_KEY,
@@ -62,14 +62,14 @@ import {
   stessoModello,
   tipoMotore,
   vehicleIndex
-} from "../chunk-D5WZGJPG.js";
+} from "../chunk-WPKJOT5S.js";
 import {
   BUILD_INFO,
   ENERGY_SLOT_MAP,
   SECTION_KEYS,
   reportEntityForDevice,
   reportIconForDevice
-} from "../chunk-G2BJ2JUB.js";
+} from "../chunk-V73JVC2M.js";
 import "../chunk-ZN3SALEE.js";
 import "../chunk-MTAVBKSZ.js";
 import {
@@ -1780,7 +1780,8 @@ var TAB_ICONS = Object.freeze({
   /* Il meteo (#206): il sole dietro la nuvola, come la sua voce nella barra. */
   meteo: "🌦️",
   /* Lo sport: il pallone, come la sua voce nella barra. */
-  sport: "⚽"
+  sport: "⚽",
+  integrazioni: "🔗"
 });
 var OGGETTO_DELLA_SCHEDA = Object.freeze({
   visib: "impostazioni",
@@ -1851,7 +1852,8 @@ var OGGETTO_DELLA_SCHEDA = Object.freeze({
   media_radio: "media",
   alexa: "media",
   alexa_avvisi: "avvisi",
-  alexa_musica: "media"
+  alexa_musica: "media",
+  integrazioni: "integrazioni"
 });
 var FLOW_LOADS = Object.freeze({
   boiler: { day: "dm.energy_boiler_oggi", month: "dm.energy_boiler_mese" },

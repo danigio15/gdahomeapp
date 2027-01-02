@@ -40,8 +40,9 @@ import {
   statoDellaVoce,
   voceDellaScheda,
 } from "../core/config-nuovo.js";
-import { famiglieConSchede } from "../core/alberatura-del-config.js";
+import { primaScheda } from "../core/alberatura-del-config.js";
 import { CHIAVI_PER_SCHEDA, sezioneAccesa } from "../core/lelenco-delle-sezioni.js";
+import { integrazioniInPrimaPagina, quandoCambianoLeIntegrazioni } from "./integrazioni-section.js";
 import { rememberManualVisibility } from "./beta26-real-device-stability-section.js";
 import {
   clean,
@@ -77,6 +78,14 @@ const FUORI = "data-dm-cn-fuori";
 
 function testiDellArea(chiave) {
   switch (chiave) {
+    case "integrazioni":
+      return [
+        t("Integrazioni", "Integrations"),
+        t(
+          "Da qui si parte: collega auto, antifurto, inverter, elettrodomestici e tutto il resto.",
+          "Start here: connect cars, alarm, inverters, appliances and everything else.",
+        ),
+      ];
     case "plancia":
       return [t("La plancia", "The dashboard"), t("Cosa si vede e come: la Home, i widget, gli schermi a muro.", "What shows and how: Home, widgets, wall screens.")];
     case "energia":
@@ -100,6 +109,14 @@ function testiDellArea(chiave) {
 
 function testiDellaVoce(chiave) {
   switch (chiave) {
+    case "integrazioni":
+      return [
+        t("Integrazioni", "Integrations"),
+        t(
+          "Tutto quello che è collegato alla casa, e tutto quello che puoi collegare.",
+          "Everything connected to the house, and everything you can connect.",
+        ),
+      ];
     case "home":
       return [t("Home", "Home"), t("La prima pagina: l'ordine dei blocchi, i widget e i tasti rapidi.", "The first page: block order, widgets and quick buttons.")];
     case "automazioni":
@@ -327,7 +344,7 @@ function inizioMarkup() {
         const [nome, scopo] = testiDellArea(area.chiave);
         return `<section class="dm-cn-area" data-dm-cn-area="${esc(area.chiave)}">
           <h3><span class="dm-cn-area-glifo" aria-hidden="true">${esc(area.glifo)}</span><span><b>${esc(nome)}</b><small>${esc(scopo)}</small></span></h3>
-          <div class="dm-cn-griglia">${area.voci.map(cartaMarkup).join("")}</div>
+          ${area.chiave === "integrazioni" ? integrazioniInPrimaPagina() : `<div class="dm-cn-griglia">${area.voci.map(cartaMarkup).join("")}</div>`}
         </section>`;
       })
       .join("")}`;
@@ -627,7 +644,6 @@ const NOMI_SENZA_TITOLO = () => ({
   "ed-pl-time": t("Orario di partenza", "Start time"),
 });
 const NOMINABILI = '#ed-body div[style*="display:flex"] > :is(input[title]:not([type="checkbox"]):not([type="hidden"]),#ed-irr-room,#ed-irr-time,#ed-pl-time)';
-
 function ensureNomi() {
   const body = corpo();
   if (!body) return;
@@ -834,7 +850,7 @@ function onModifica(evento) {
  * in cui l'alberatura fa partire. Quello che arriva DOPO, nello stesso giro,
  * l'ha chiesto chi ha aperto. */
 function primaDellaPlancia() {
-  return famiglieConSchede(linguette().map((nodo) => clean(nodo.dataset.tab)))[0]?.schede?.[0] || "";
+  return primaScheda(linguette().map((nodo) => clean(nodo.dataset.tab)));
 }
 
 function avvolgiLApertura() {
@@ -1485,6 +1501,10 @@ export function installConfigNuovo() {
   doc.addEventListener("input", onModifica, true);
   doc.addEventListener("change", onModifica, true);
   onEditorRedraw("__dmConfigNuovo", giro);
+  /* La risposta del ponte arriva dopo: la pagina iniziale si ridisegna. */
+  quandoCambianoLeIntegrazioni(() => {
+    if (state.inizio) ensureInizio();
+  });
   avvolgiLApertura();
   avvolgiIlCambioDiScheda();
   avvolgiMostraLaVoce();

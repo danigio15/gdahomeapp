@@ -81,6 +81,9 @@ export function apriLaProcedura({
   nome = "",
   quandoFinisce = null,
   prefisso = "ponte/flussi",
+  /* Le risposte che si sanno gia' (la marca toccata in «Integrazioni»): si
+   * trovano scritte nel modulo che le chiede, e si possono cambiare. */
+  risposte = null,
 } = {}) {
   if (!doc?.body) return false;
   stili();
@@ -95,6 +98,7 @@ export function apriLaProcedura({
     quandoFinisce,
     prefisso: clean(prefisso) || "ponte/flussi",
     finita: false,
+    risposte: risposte || null,
   });
   disegna();
   const domanda = flow_id
@@ -129,7 +133,12 @@ function mostra(passo) {
   const scritti = stesso ? state.valori : {};
   state.passo = passo || null;
   state.campi = passo?.tipo === "form" ? campiDelPasso(passo) : [];
-  state.valori = { ...valoriDiPartenza(state.campi), ...scritti };
+  const note = Object.fromEntries(
+    state.campi
+      .filter((c) => c.opzioni?.some((o) => o.valore === state.risposte?.[c.nome]))
+      .map((c) => [c.nome, state.risposte[c.nome]]),
+  );
+  state.valori = { ...valoriDiPartenza(state.campi), ...note, ...scritti };
   if (passo?.tipo === "create_entry") {
     state.finita = true;
     try {

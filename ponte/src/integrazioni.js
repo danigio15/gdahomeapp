@@ -61,6 +61,7 @@ const DOMINIO_BUONO = /^[a-z0-9_]{1,64}$/;
 /* Quanto puo' pesare una risposta a una domanda: un modulo, non un file. */
 const RISPOSTA_AL_PIU = 32 * 1024;
 
+import { tutteLeIntegrazioni } from "./famiglie-delle-integrazioni.js";
 import { conLAreaDelPadre } from "./aree-dei-dispositivi.js";
 
 export const COMANDI_DELLE_INTEGRAZIONI = Object.freeze([
@@ -208,14 +209,17 @@ export class Integrazioni {
   }
 
   /* I nomi delle integrazioni, nella lingua di chi guarda. */
-  async _nomi(lingua = "it") {
+  async _nomi(lingua = "it", descrizioni = null) {
     const nomi = {};
     try {
-      const d = await this.casa.chiedi({ type: "integration/descriptions" });
+      const d = descrizioni || (await this.casa.chiedi({ type: "integration/descriptions" }));
       for (const parte of [d?.core, d?.custom])
         for (const gruppo of [parte?.integration, parte?.helper])
-          for (const [dominio, cosa] of Object.entries(gruppo || {}))
+          for (const [dominio, cosa] of Object.entries(gruppo || {})) {
             if (cosa?.name) nomi[dominio] = cosa.name;
+            for (const [dentro, sua] of Object.entries(cosa?.integrations || {}))
+              if (sua?.name) nomi[dentro] = sua.name;
+          }
     } catch (_errore) {
       /* Senza descrizioni restano i domini. */
     }
@@ -285,20 +289,18 @@ export class Integrazioni {
       ),
     );
     const nomi = await this._nomi(lingua);
-    const tutte = [];
-    for (const parte of [d?.core, d?.custom]) {
-      for (const [dominio, cosa] of Object.entries(parte?.integration || {})) {
-        if (!DOMINIO_BUONO.test(dominio) || cosa?.config_flow !== true) continue;
-        tutte.push({
-          dominio,
-          nome: pulito(nomi[dominio]) || pulito(cosa?.name) || dominio,
-          tipo: pulito(cosa?.integration_type) || "hub",
-          cloud: /cloud/.test(pulito(cosa?.iot_class)),
-          installata: installate.has(dominio),
-          personalizzata: parte === d?.custom,
-        });
-      }
-    }
+    /* Anche quelle dentro il gruppo di una marca grande (`philips` → `hue`):
+     * guardando solo il primo piano non si trovavano. */
+    const tutte = tutteLeIntegrazioni(d)
+      .filter((i) => !i.alias)
+      .map((i) => ({
+        dominio: i.dominio,
+        nome: pulito(nomi[i.dominio]) || i.nome,
+        tipo: i.tipo,
+        cloud: i.via === "internet",
+        installata: installate.has(i.dominio),
+        personalizzata: i.personalizzata,
+      }));
     tutte.sort((a, b) => a.nome.localeCompare(b.nome));
     return { integrazioni: tutte };
   }

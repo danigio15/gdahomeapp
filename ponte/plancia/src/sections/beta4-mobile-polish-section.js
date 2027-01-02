@@ -62,6 +62,7 @@ const TAB_ICONS = Object.freeze({
   meteo: "🌦️",
   /* Lo sport: il pallone, come la sua voce nella barra. */
   sport: "⚽",
+  integrazioni: "🔗",
 });
 
 /* Quale disegno di casa porta ogni scheda della configurazione.
@@ -142,6 +143,7 @@ const OGGETTO_DELLA_SCHEDA = Object.freeze({
   alexa: "media",
   alexa_avvisi: "avvisi",
   alexa_musica: "media",
+  integrazioni: "integrazioni",
 });
 
 const FLOW_LOADS = Object.freeze({
