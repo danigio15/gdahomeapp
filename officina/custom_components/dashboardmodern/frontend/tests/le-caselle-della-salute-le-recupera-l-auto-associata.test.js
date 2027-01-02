@@ -14,6 +14,7 @@ import test from "node:test";
 import {
   CASELLE_RECUPERABILI,
   caselleDaRecuperare,
+  mancanoDelleStime,
 } from "../src/core/auto-device-binding.js";
 
 /* Un dispositivo GdAAuto finto: la temperatura era gia' mappata all'associazione
@@ -105,4 +106,12 @@ test("senza niente in mappa non c'e' un'auto da riconoscere", () => {
 test("entita' di un'altra integrazione non sono di GdAAuto", () => {
   const nonGdaauto = DISPOSITIVO.map((voce) => ({ ...voce, platform: "altra" }));
   assert.deepEqual(caselleDaRecuperare(OV_VECCHIA, nonGdaauto), {});
+});
+
+test("coi volt del pacco ma senza le stime l'elenco e' vecchio, e si rilegge", () => {
+  assert.equal(mancanoDelleStime(DISPOSITIVO), false);
+  assert.equal(mancanoDelleStime(DISPOSITIVO.slice(0, 2)), true);
+  /* Un'auto che i volt non li manda le stime non le avra' mai: non si insiste. */
+  assert.equal(mancanoDelleStime(DISPOSITIVO.slice(0, 1)), false);
+  assert.equal(mancanoDelleStime(null), false);
 });

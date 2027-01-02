@@ -51,11 +51,13 @@ import {
   saluteDellaBatteria,
   saluteStimabile,
 } from "../core/auto-termica.js";
-import { caselleDaRecuperare } from "../core/auto-device-binding.js";
+import { caselleDaRecuperare, mancanoDelleStime } from "../core/auto-device-binding.js";
 import { chiediAlPonte, ilPonteCE } from "./i-dispositivi-dal-ponte-section.js";
 import {
   dispositiviDelCatalogo,
   entitaDelDispositivo,
+  EVENTO_CATALOGO,
+  rileggiLeEntita,
 } from "./appliance-integration-section.js";
 import {
   CAPACITA_DI_CASA_KEY,
@@ -82,6 +84,7 @@ import {
   bozzaAperta,
   editedVehicle,
   liveState,
+  mostraLeCaselleRecuperate,
   profiles,
   salvaAuto,
   vehicleBatteryEntity,
@@ -118,48 +121,57 @@ const eDispositivoGdaauto = (device) =>
 /* L'auto gia' associata raccoglie da se' le caselle della salute nate dopo.
  *
  * L'aggancio scrive la mappa una volta, all'associazione, e li' resta: una
- * chiave arrivata dopo — la tensione del pacco e' della 2.0.55 — non entra in
- * un'auto associata prima, e aggiornare l'add-on non rifa' l'aggancio. Cosi' il
- * blocco «Salute batteria» non si vedeva su chi aveva l'auto da tempo.
+ * chiave arrivata dopo non entra in un'auto associata prima, e aggiornare
+ * l'add-on non rifa' l'aggancio.
  *
- * Questa passata scrive nelle mappature globali — la stessa strada di chi
- * sceglie l'entita' a mano — le caselle della salute che il dispositivo
- * pubblica e la mappa non ha, e chiede un ridisegno. Non tocca niente di gia'
- * scritto, e recupera solo l'auto in uso, quella le cui entita' sono gia' nelle
- * mappature. E' idempotente e a buon mercato — catalogo ed entita' stanno in
- * memoria, e a casella piena non scrive piu' — cosi' gira a ogni disegno senza
- * una guardia che lascerebbe fuori la seconda auto quando si cambia vettura. Se
- * il catalogo e' freddo lo chiede e riprova al disegno dopo. */
+ * Si scrive in tutti e due i posti, perche' li leggono in due: la pagina
+ * disegna dalla mappa di casa, e i campi del Config si riempiono dal PROFILO
+ * dell'auto. Finche' si scriveva solo nella prima, nel Config i campi
+ * restavano su «Scegli entita'», e con due auto la mappa rifatta dal profilo
+ * si portava via anche quella. Non tocca niente di gia' scritto, e a casella
+ * piena non scrive piu'. */
 function recuperaLeCaselleNuove() {
   if (!root) return;
   const dispositivi = dispositiviDelCatalogo();
   if (!Array.isArray(dispositivi) || !dispositivi.length) return; // catalogo freddo
-  const gdaauto = dispositivi.filter(eDispositivoGdaauto);
-  if (!gdaauto.length) return; // nessun dispositivo GdAAuto: niente da fare
-  const prossime = { ...(readJson("cd_entity_overrides", {}) || {}) };
-  let cambiato = false;
-  for (const dispositivo of gdaauto) {
+  for (const dispositivo of dispositivi.filter(eDispositivoGdaauto)) {
     const entita = entitaDelDispositivo(dispositivo?.id);
-    if (!entita) continue; // entita' in arrivo: si riprova al prossimo disegno
-    for (const [ref, id] of Object.entries(caselleDaRecuperare(prossime, entita))) {
-      prossime[ref] = id;
-      cambiato = true;
-    }
+    if (!entita) continue; // entita' in arrivo: si riprova quando si annunciano
+    /* L'elenco letto prima che Home Assistant ripartisse non ha le entita'
+     * nate con la versione nuova dell'integrazione: si rilegge, ogni tanto. */
+    if (mancanoDelleStime(entita)) rileggiLeEntita(dispositivo.id);
+    recuperaNelProfilo(entita);
+    recuperaInCasa(entita);
   }
-  if (!cambiato) return;
-  writeJsonIfChanged("cd_entity_overrides", prossime);
+}
+
+function recuperaInCasa(entita) {
+  const casa = readJson("cd_entity_overrides", {}) || {};
+  const nuove = caselleDaRecuperare(casa, entita);
+  if (!Object.keys(nuove).length) return;
+  writeJsonIfChanged("cd_entity_overrides", { ...casa, ...nuove });
   if (root.ENTITY_OVERRIDES && typeof root.ENTITY_OVERRIDES === "object")
-    for (const ref of Object.keys(prossime)) root.ENTITY_OVERRIDES[ref] = prossime[ref];
-  /* Ridisegno differito: la casella e' gia' nelle mappature globali, quindi il
-   * giro di disegno in corso la legge; questo serve quando le entita' sono
-   * arrivate dopo, fuori da un disegno. Differito per non rientrare nel disegno
-   * da dentro il disegno. */
-  if (typeof root.setTimeout === "function")
-    root.setTimeout(() => {
-      try {
-        root.render?.();
-      } catch (_errore) {}
-    }, 0);
+    Object.assign(root.ENTITY_OVERRIDES, nuove);
+  /* Ridisegno differito, per non rientrare nel disegno da dentro il disegno. */
+  root.setTimeout?.(() => {
+    try {
+      root.render?.();
+    } catch (_errore) {}
+  }, 0);
+}
+
+function recuperaNelProfilo(entita) {
+  const elenco = profiles();
+  for (const auto of elenco) {
+    const mappa = auto.ov || auto.overrides || {};
+    const nuove = caselleDaRecuperare(mappa, entita);
+    if (!Object.keys(nuove).length) continue;
+    const prossimo = updateVehicle(elenco, auto[VEHICLE_KEY_FIELD], { ov: { ...mappa, ...nuove } });
+    if (prossimo === elenco) return;
+    salvaAuto(prossimo);
+    mostraLeCaselleRecuperate(auto[VEHICLE_KEY_FIELD], nuove);
+    return; // un dispositivo e' di un'auto sola
+  }
 }
 
 const state = (root[KEY] ||= {
@@ -2081,6 +2093,14 @@ export function installAutoTermica() {
   root.addEventListener?.("dashboardmodern:state-changed", () => {
     if (evVisible()) schedule();
     else state.dietro = true;
+  });
+  /* Il catalogo dei dispositivi e le loro entita' arrivano dopo il primo
+   * disegno, e chi sta nel Config la pagina dell'Auto non l'apre nemmeno: le
+   * caselle si recuperano appena ci sono, qualunque pagina si guardi. */
+  root.addEventListener?.(EVENTO_CATALOGO, () => {
+    try {
+      recuperaLeCaselleNuove();
+    } catch (_errore) {}
   });
   rinominaLaLinguettaDellAuto();
   ensureTendinaMotore();

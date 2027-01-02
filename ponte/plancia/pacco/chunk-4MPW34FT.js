@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-JVQIVQ4K.js";
+} from "./chunk-SEAFLGJP.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-7H7RWJTH.js";
+} from "./chunk-53VCBTH3.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-FUCB7HCI.js";
+} from "./chunk-TJQRQ6ZF.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5571,6 +5571,18 @@ function caricaCampiDaProfilo(auto) {
     (ref) => eDellaWallbox(ref) ? clean(casa[ref]) : clean(mappa[ref])
   );
   return true;
+}
+function mostraLeCaselleRecuperate(uid, caselle = {}) {
+  const contenitore = doc?.getElementById("ed-body");
+  const aperta2 = contenitore && editedVehicle();
+  if (!aperta2 || uidDi(aperta2) !== uid) return 0;
+  const vuoti = new Set(
+    [...contenitore.querySelectorAll('input.ed-slot-in[data-ref^="dm.ev_"]')].filter((campo) => !clean(campo.value)).map((campo) => clean(campo.dataset.ref))
+  );
+  return scriviNeiCampi(
+    contenitore,
+    (ref) => vuoti.has(ref) && caselle[ref] ? caselle[ref] : null
+  );
 }
 function evEditorBody() {
   const body = doc?.getElementById("ed-body");
@@ -15921,6 +15933,7 @@ export {
   mettiLaCasellaDiCasa,
   apriLaCasellaNelConfig,
   mostraLeCaselleDellaColonnina,
+  mostraLeCaselleRecuperate,
   bozzaAperta,
   editedVehicle,
   profiles,

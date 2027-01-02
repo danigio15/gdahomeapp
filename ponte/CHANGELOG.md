@@ -14,6 +14,13 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.58
+
+- **Auto: la «Salute batteria» adesso c'è davvero, in «Stato auto».** Il blocco era stato aggiunto solo alla pagina Auto di prima, e chi usa la pagina nuova — cioè quasi tutti — non poteva vederlo, qualunque cosa fosse configurata. Ora la pagina nuova lo mostra: capacità, salute e resistenza, ognuna col suo storico al tocco, e «La stima parte dopo qualche ricarica» finché i numeri non ci sono.
+- **Auto: Capacità stimata, Salute e Resistenza interna si compilano da sole nel Config.** Le tre entità nascevano soltanto insieme al primo numero, quindi non c'era niente da scegliere. Ora ci sono da subito per le auto che mandano volt e ampere della batteria, e un'auto già associata le aggancia da sola, senza rifare niente. Anche con più auto.
+- **Auto: la resistenza interna non usciva mai.** Il calcolo voleva due letture più vicine di quanto l'auto venga letta. Ora bastano le letture normali.
+- I numeri arrivano dalle ricariche: per capacità e salute ne servono abbastanza da sommare almeno 30 punti di batteria, ognuna di almeno 10 punti e con la batteria non fredda. Valgono le ricariche fatte da quando l'auto è collegata.
+
 ## 2.0.57
 
 - **A colpo d'occhio, i cerchi dell'energia aprono lo storico.** Nel riquadro Fotovoltaico, toccando un cerchio — Solare, Rete, Batteria o Casa — si apre l'andamento di quel dato, come già succede nella plancia grande. Vale in tutte e tre le viste: nell'Istantanea la potenza del momento, nel Giornaliero e nel Mensile il conto del giorno o del mese. Prima i cerchi non rispondevano al tocco.

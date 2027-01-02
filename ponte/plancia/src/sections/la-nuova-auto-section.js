@@ -30,6 +30,8 @@ import {
   letturaTermica,
   linkDellaMappa,
   posizioneScritta,
+  saluteDellaBatteria,
+  saluteStimabile,
   temperatureDellAuto,
 } from "../core/auto-termica.js";
 import { evccPresence } from "../core/ev-console.js";
@@ -1222,6 +1224,40 @@ const NOMI_DELLE_RUOTE = {
   postDx: () => t("Post. dx", "Rear R"),
 };
 
+/* La salute della batteria: capacita', salute e resistenza stimate da GdAAuto.
+ * Con i soli volt del pacco la stima deve ancora arrivare, e la carta lo dice;
+ * senza nemmeno quelli non arrivera' mai, e la carta non c'e'. */
+function cartaDellaSalute(l) {
+  const salute = saluteDellaBatteria(l.dati);
+  if (!salute.length && !saluteStimabile(l.dati)) return "";
+  const nomi = {
+    capacita: t("Capacità", "Capacity"),
+    salute: t("Salute", "Health"),
+    resistenza: t("Resistenza", "Resistance"),
+  };
+  const quanto = salute.find((voce) => voce.chi === "salute")?.valore;
+  const barra = Number.isFinite(quanto)
+    ? `<div class="dm-auto-salute" aria-hidden="true"><span style="flex-grow:${(Math.max(0, Math.min(100, quanto)) / 100).toFixed(4)}"></span></div>`
+    : "";
+  const tessere = salute
+    .map(({ chi, ref, valore, unita }) =>
+      tesseraStorica(
+        l,
+        ref,
+        nomi[chi],
+        `${formatNumber(valore, chi === "resistenza" || Number.isInteger(valore) ? 0 : 1)}<small>${esc(unita)}</small>`,
+      ),
+    )
+    .join("");
+  return `<section class="dm-na-carta" data-na-carta="salute">
+      <h3 class="dm-na-titolo"><span>🔋</span>${esc(t("Salute batteria", "Battery health"))}</h3>
+      ${
+        salute.length
+          ? `<div class="dm-na-totali dm-na-totali-due">${tessere}</div>${barra}`
+          : `<p class="dm-na-vuoto">${esc(t("La stima parte dopo qualche ricarica.", "The estimate starts after a few charges."))}</p>`
+      }</section>`;
+}
+
 function pannelloStato(l) {
   const d = l.dati;
   const gomme = comeStannoLeGomme(d, l.moto ? FORCELLA_DELLE_GOMME_DI_MOTO : undefined);
@@ -1317,8 +1353,16 @@ function pannelloStato(l) {
     ? `<section class="dm-na-carta dm-na-extra"><h3 class="dm-na-titolo"><span>🔔</span>${esc(t("In questo momento", "Right now"))}</h3><div class="dm-na-pills">${extra.pillole.join("")}</div></section>`
     : "";
   const mantenitore = cartaDelMantenitore(l);
+  const salute = cartaDellaSalute(l);
   const vuoto =
-    !mantenitore && !cartaGomme && !aperture && !temperature && !altri && !accesi && !extra.altri;
+    !mantenitore &&
+    !cartaGomme &&
+    !aperture &&
+    !salute &&
+    !temperature &&
+    !altri &&
+    !accesi &&
+    !extra.altri;
   if (vuoto)
     return `<section class="dm-na-carta"><p class="dm-na-vuoto">${esc(
       l.moto
@@ -1335,6 +1379,7 @@ function pannelloStato(l) {
     ${mantenitore}
     ${cartaGomme}
     ${aperture ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🔐</span>${esc(t("Aperture", "Openings"))}</h3><div class="dm-na-voci">${aperture}</div></section>` : ""}
+    ${salute}
     ${temperature ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🌡️</span>${esc(t("Temperature", "Temperatures"))}</h3><div class="dm-na-totali dm-na-totali-due">${temperature}</div></section>` : ""}
     ${altri ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🧾</span>${esc(l.moto ? t("La moto", "The motorcycle") : t("L'auto", "The car"))}</h3>${altri}</section>` : ""}
     ${accesi}

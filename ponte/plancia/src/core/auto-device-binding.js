@@ -783,6 +783,16 @@ export const CASELLE_RECUPERABILI = Object.freeze([
 
 const DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) => CASELLE_RECUPERABILI.includes(ref));
 
+/** Se fra le entita' di un'auto di GdAAuto coi volt del pacco manca una stima. */
+export function mancanoDelleStime(entita) {
+  const chiavi = new Set(
+    (Array.isArray(entita) ? entita : [])
+      .filter(eDiGdaauto)
+      .map((voce) => clean(voce.translation_key)),
+  );
+  return chiavi.has("tensione_batteria") && DA_RECUPERARE.some(([nome]) => !chiavi.has(nome));
+}
+
 export function caselleDaRecuperare(ov, entita) {
   const mappa = ov && typeof ov === "object" ? ov : {};
   const righe = (Array.isArray(entita) ? entita : []).filter(

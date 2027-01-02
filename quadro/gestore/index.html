@@ -6440,6 +6440,31 @@
         overflow-wrap: anywhere;
       }
 
+      /* Le righe a mano: una di fianco all'altra le caselle, e in fondo il
+         tasto per toglierla. Su uno schermo stretto il nome prende la riga sua. */
+      .ricevuta-voce.a-mano {
+        grid-template-columns: minmax(0, 1fr) 4.8rem 6.4rem auto;
+      }
+
+      .riga-in-piu {
+        justify-self: start;
+      }
+
+      .ricevuta-voce.a-mano > .tasto {
+        font-size: 1.25rem;
+        line-height: 1;
+      }
+
+      @media (max-width: 560px) {
+        .ricevuta-voce.a-mano {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        }
+
+        .ricevuta-voce.a-mano > label:first-child {
+          grid-column: 1 / -1;
+        }
+      }
+
       .ricevuta-voce > b small {
         display: block;
         color: var(--ink-3);
@@ -12108,6 +12133,8 @@
         "giorno-storto": "La data non va bene",
         "quantita-storta": "Una quantità non è un numero: correggila",
         "prezzo-storto": "Un prezzo non è un numero: correggilo",
+        "riga-a-meta": "Una riga a mano è a metà: servono il nome e il prezzo",
+        "troppe-righe": "Le righe sono troppe: al massimo venti",
         "ritenuta-storta": "La ritenuta va da 0 a 100",
         "case-storte": "L'elenco delle case non va bene: ricarica la pagina",
         "mancano-i-tuoi-dati": "Prima scrivi i tuoi dati anagrafici: vanno sulla ricevuta",
@@ -12310,6 +12337,11 @@
         return 0;
       }
 
+      /* Le righe scritte a mano: quante se ne vogliono, fino a quelle che il
+       * quadro accetta in una ricevuta (venti, con le tre di sempre). */
+      const A_MANO_AL_MASSIMO = 17;
+      const unaRigaAMano = () => ({ descrizione: "", quanti: "1", prezzo: "" });
+
       /* Una ricevuta nuova per lui, gia' scritta per meta': il numero che viene
        * dopo, oggi, quante utenze e quante licenze ha in questo momento. */
       function laBozzaNuova(uno) {
@@ -12331,7 +12363,7 @@
             prezzo: inCasella(lUltimoPrezzo("licenze")),
           },
           ore: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("ore")) },
-          altro: { descrizione: "", quanti: "1", prezzo: inCasella(0) },
+          altro: [unaRigaAMano()],
         };
         const bozza = {
           di: uno.chi,
@@ -12358,16 +12390,19 @@
           utenze: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("utenze")) },
           licenze: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("licenze")) },
           ore: { quanti: "0", prezzo: inCasella(lUltimoPrezzo("ore")) },
-          altro: { descrizione: "", quanti: "1", prezzo: inCasella(0) },
+          altro: [unaRigaAMano()],
         };
+        const aMano = [];
         for (const voce of ricevuta.voci || []) {
           if (!voci[voce.cosa]) continue;
-          voci[voce.cosa] = {
-            ...(voce.cosa === "altro" ? { descrizione: voce.descrizione || "" } : {}),
+          const riga = {
             quanti: quanteDette(voce.quanti).replace(/\./g, ""),
             prezzo: inCasella(voce.prezzo),
           };
+          if (voce.cosa === "altro") aMano.push({ descrizione: voce.descrizione || "", ...riga });
+          else voci[voce.cosa] = riga;
         }
+        if (aMano.length) voci.altro = aMano;
         return {
           di: ricevuta.di,
           id: ricevuta.id,
@@ -12410,16 +12445,13 @@
           if (!quanti) continue;
           fuori.push({ cosa, descrizione: "", quanti, prezzo: iCentesimi(riga.prezzo) });
         }
-        const altro = bozza.voci.altro;
-        const descrizione = String(altro.descrizione || "").trim();
-        const quantiAltro = leQuante(altro.quanti);
-        if (descrizione && iCentesimi(altro.prezzo) && quantiAltro)
-          fuori.push({
-            cosa: "altro",
-            descrizione,
-            quanti: quantiAltro,
-            prezzo: iCentesimi(altro.prezzo),
-          });
+        for (const riga of bozza.voci.altro) {
+          const descrizione = String(riga.descrizione || "").trim();
+          const quanti = leQuante(riga.quanti);
+          const prezzo = iCentesimi(riga.prezzo);
+          if (descrizione && prezzo && quanti)
+            fuori.push({ cosa: "altro", descrizione, quanti, prezzo });
+        }
         return fuori;
       }
 
@@ -12430,13 +12462,20 @@
        * sbagliata diventare quella di serie. */
       function cosaNonVa(bozza) {
         const storto = (numero) => !Number.isFinite(numero) || numero < 0;
-        for (const [cosa] of [...LE_COSE, ["altro"]]) {
-          const riga = bozza.voci[cosa];
+        for (const riga of [...LE_COSE.map(([cosa]) => bozza.voci[cosa]), ...bozza.voci.altro]) {
           const quanti = leQuante(riga.quanti);
           if (storto(quanti)) return "quantita-storta";
           /* Il prezzo di una riga a zero non va da nessuna parte. */
           if (quanti && storto(iCentesimi(riga.prezzo))) return "prezzo-storto";
         }
+        /* Una riga a mano col nome e senza prezzo, o col prezzo e senza nome,
+         * non sparisce in silenzio: si dice. */
+        for (const riga of bozza.voci.altro)
+          if (
+            leQuante(riga.quanti) &&
+            Boolean(String(riga.descrizione || "").trim()) !== Boolean(iCentesimi(riga.prezzo))
+          )
+            return "riga-a-meta";
         const ritenuta = leQuante(bozza.ritenuta);
         if (storto(ritenuta) || ritenuta > 100) return "ritenuta-storta";
         return "";
@@ -12514,6 +12553,19 @@
             </label>
           </div>
           ${/* già HTML */ cosa === "utenze" ? leSpunte("case") : cosa === "licenze" ? leSpunte("premium") : ""}`;
+        const laRigaAMano = (riga, i, tutte) => `
+          <div class="ricevuta-voce a-mano">
+            <label>Riga a mano${tutte.length > 1 ? ` ${testo(i + 1)}` : ""}
+              <input type="text" data-rb="voci.altro.${testo(i)}.descrizione" value="${testo(riga.descrizione)}" maxlength="160" placeholder="per esempio: sopralluogo" autocomplete="off" />
+            </label>
+            <label>Quante
+              <input type="text" inputmode="decimal" data-rb="voci.altro.${testo(i)}.quanti" value="${testo(riga.quanti)}" autocomplete="off" />
+            </label>
+            <label>Prezzo l'una, €
+              <input type="text" inputmode="decimal" data-rb="voci.altro.${testo(i)}.prezzo" value="${testo(riga.prezzo)}" placeholder="0,00" autocomplete="off" />
+            </label>
+            ${tutte.length > 1 ? `<button type="button" class="tasto piccolo male" data-ricevuta-riga-via="${testo(i)}" aria-label="Togli la riga ${testo(i + 1)}" title="Togli la riga">×</button>` : ""}
+          </div>`;
         return `
           <div class="modulo" data-ricevuta-modulo>
             <h4>${bozza.id ? `Correggi la ricevuta n. ${testo(bozza.numero)}` : "Nuova ricevuta"}</h4>
@@ -12526,19 +12578,14 @@
               </label>
             </div>
             ${LE_COSE.map(laVoce).join("")}
-            <div class="ricevuta-voce">
-              <label>Altro, a parole
-                <input type="text" data-rb="voci.altro.descrizione" value="${testo(bozza.voci.altro.descrizione)}" maxlength="160" placeholder="per esempio: sopralluogo" autocomplete="off" />
-              </label>
-              <label>Quante
-                <input type="text" inputmode="decimal" data-rb="voci.altro.quanti" value="${testo(bozza.voci.altro.quanti)}" autocomplete="off" />
-              </label>
-              <label>Prezzo, €
-                <input type="text" inputmode="decimal" data-rb="voci.altro.prezzo" value="${testo(bozza.voci.altro.prezzo)}" autocomplete="off" />
-              </label>
-            </div>
+            ${/* già HTML */ bozza.voci.altro.map(laRigaAMano).join("")}
+            ${
+              bozza.voci.altro.length < A_MANO_AL_MASSIMO
+                ? `<button type="button" class="tasto piccolo riga-in-piu" data-ricevuta-riga-piu>+ Aggiungi riga</button>`
+                : ""
+            }
             <label>Descrizione della prestazione, come va sulla carta
-              <textarea data-rb="descrizione" maxlength="800">${testo(bozza.descrizione)}</textarea>
+              <textarea data-rb="descrizione" maxlength="2000">${testo(bozza.descrizione)}</textarea>
             </label>
             <div class="due">
               <label>Ritenuta d'acconto, %
@@ -13363,6 +13410,24 @@
           RICEVUTA_BOZZA = null;
           disegna();
         });
+        ognuno("[data-ricevuta-riga-piu]", () => {
+          const righe = RICEVUTA_BOZZA?.voci.altro;
+          if (!righe || righe.length >= A_MANO_AL_MASSIMO) return;
+          righe.push(unaRigaAMano());
+          disegna();
+          dove
+            .querySelector(`[data-rb="voci.altro.${righe.length - 1}.descrizione"]`)
+            ?.focus({ preventScroll: false });
+        });
+        ognuno("[data-ricevuta-riga-via]", (tasto) => {
+          const bozza = RICEVUTA_BOZZA;
+          if (!bozza) return;
+          bozza.voci.altro.splice(Number(tasto.dataset.ricevutaRigaVia), 1);
+          if (!bozza.voci.altro.length) bozza.voci.altro.push(unaRigaAMano());
+          if (!bozza.descrizioneSua)
+            bozza.descrizione = laDescrizioneProposta(leVociDellaBozza(bozza));
+          disegna();
+        });
         ognuno("[data-ricevuta-salva]", (tasto) => salvaLaRicevuta(tasto));
         ognuno("[data-ricevuta-apri]", (tasto) => apriLaCarta(tasto.dataset.ricevutaApri));
         ognuno("[data-ricevuta-pdf]", async (tasto) => {
@@ -13508,8 +13573,9 @@
             /* gia' fatto sopra: restano da rifare descrizione e conti */
           } else if (campo === "pagata") bozza.pagata = chi.checked;
           else if (campo.startsWith("voci.")) {
-            const [, cosa, quale] = campo.split(".");
-            if (bozza.voci[cosa]) bozza.voci[cosa][quale] = chi.value;
+            const [, cosa, ...resto] = campo.split(".");
+            const riga = cosa === "altro" ? bozza.voci.altro[resto[0]] : bozza.voci[cosa];
+            if (riga) riga[resto.at(-1)] = chi.value;
           } else bozza[campo] = chi.value;
           if (campo === "descrizione") bozza.descrizioneSua = true;
           const modulo = chi.closest("[data-ricevuta-modulo]");
