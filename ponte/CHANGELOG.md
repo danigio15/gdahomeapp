@@ -17,6 +17,7 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 ## 2.0.57
 
 - **A colpo d'occhio, i cerchi dell'energia aprono lo storico.** Nel riquadro Fotovoltaico, toccando un cerchio — Solare, Rete, Batteria o Casa — si apre l'andamento di quel dato, come già succede nella plancia grande. Vale in tutte e tre le viste: nell'Istantanea la potenza del momento, nel Giornaliero e nel Mensile il conto del giorno o del mese. Prima i cerchi non rispondevano al tocco.
+- **Auto: la salute della batteria si vede anche sulle auto collegate da prima.** Il blocco «Salute batteria» legge la tensione del pacco e le stime che ne derivano. Queste letture sono arrivate dopo, e un'auto collegata prima non le aveva agganciate: aggiornare non bastava a farle comparire. Ora la pagina Auto le ritrova da sé al primo caricamento, senza dover rifare l'abbinamento. Le mappature scelte a mano non si toccano.
 
 ## 2.0.56
 

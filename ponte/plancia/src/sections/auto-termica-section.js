@@ -51,7 +51,12 @@ import {
   saluteDellaBatteria,
   saluteStimabile,
 } from "../core/auto-termica.js";
+import { caselleDaRecuperare } from "../core/auto-device-binding.js";
 import { chiediAlPonte, ilPonteCE } from "./i-dispositivi-dal-ponte-section.js";
+import {
+  dispositiviDelCatalogo,
+  entitaDelDispositivo,
+} from "./appliance-integration-section.js";
 import {
   CAPACITA_DI_CASA_KEY,
   MEZZO_DI_CASA_KEY,
@@ -103,6 +108,60 @@ import {
 } from "./shared.js";
 
 const KEY = "__DASHBOARDMODERN_AUTO_TERMICA__";
+
+/* Un dispositivo del catalogo e' di GdAAuto. */
+const eDispositivoGdaauto = (device) =>
+  clean(device?.integration).toLowerCase() === "gdaauto" ||
+  (Array.isArray(device?.integrations) &&
+    device.integrations.some((dominio) => clean(dominio).toLowerCase() === "gdaauto"));
+
+/* L'auto gia' associata raccoglie da se' le caselle della salute nate dopo.
+ *
+ * L'aggancio scrive la mappa una volta, all'associazione, e li' resta: una
+ * chiave arrivata dopo — la tensione del pacco e' della 2.0.55 — non entra in
+ * un'auto associata prima, e aggiornare l'add-on non rifa' l'aggancio. Cosi' il
+ * blocco «Salute batteria» non si vedeva su chi aveva l'auto da tempo.
+ *
+ * Questa passata scrive nelle mappature globali — la stessa strada di chi
+ * sceglie l'entita' a mano — le caselle della salute che il dispositivo
+ * pubblica e la mappa non ha, e chiede un ridisegno. Non tocca niente di gia'
+ * scritto, e recupera solo l'auto in uso, quella le cui entita' sono gia' nelle
+ * mappature. E' idempotente e a buon mercato — catalogo ed entita' stanno in
+ * memoria, e a casella piena non scrive piu' — cosi' gira a ogni disegno senza
+ * una guardia che lascerebbe fuori la seconda auto quando si cambia vettura. Se
+ * il catalogo e' freddo lo chiede e riprova al disegno dopo. */
+function recuperaLeCaselleNuove() {
+  if (!root) return;
+  const dispositivi = dispositiviDelCatalogo();
+  if (!Array.isArray(dispositivi) || !dispositivi.length) return; // catalogo freddo
+  const gdaauto = dispositivi.filter(eDispositivoGdaauto);
+  if (!gdaauto.length) return; // nessun dispositivo GdAAuto: niente da fare
+  const prossime = { ...(readJson("cd_entity_overrides", {}) || {}) };
+  let cambiato = false;
+  for (const dispositivo of gdaauto) {
+    const entita = entitaDelDispositivo(dispositivo?.id);
+    if (!entita) continue; // entita' in arrivo: si riprova al prossimo disegno
+    for (const [ref, id] of Object.entries(caselleDaRecuperare(prossime, entita))) {
+      prossime[ref] = id;
+      cambiato = true;
+    }
+  }
+  if (!cambiato) return;
+  writeJsonIfChanged("cd_entity_overrides", prossime);
+  if (root.ENTITY_OVERRIDES && typeof root.ENTITY_OVERRIDES === "object")
+    for (const ref of Object.keys(prossime)) root.ENTITY_OVERRIDES[ref] = prossime[ref];
+  /* Ridisegno differito: la casella e' gia' nelle mappature globali, quindi il
+   * giro di disegno in corso la legge; questo serve quando le entita' sono
+   * arrivate dopo, fuori da un disegno. Differito per non rientrare nel disegno
+   * da dentro il disegno. */
+  if (typeof root.setTimeout === "function")
+    root.setTimeout(() => {
+      try {
+        root.render?.();
+      } catch (_errore) {}
+    }, 0);
+}
+
 const state = (root[KEY] ||= {
   installed: false,
   frame: 0,
@@ -1418,6 +1477,12 @@ function dipingi() {
   const carica = Number(allStates()?.[clean(vehicleBatteryEntity(auto || {}))]?.state);
   page.dataset.dmBatteria = String(Number.isFinite(carica));
   let blocco = page.querySelector(":scope .dm-termica");
+  /* Un'auto associata prima che una casella esistesse — la tensione del pacco e'
+   * della 2.0.55 — la raccoglie adesso dal suo dispositivo, senza riassociare:
+   * cosi' il blocco «Salute batteria» si vede anche a chi ha l'auto da tempo. */
+  try {
+    recuperaLeCaselleNuove();
+  } catch (_errore) {}
   const lettura = letturaTermica(auto?.ov || auto?.overrides || {}, allStates(), root.resolveEntity);
   const mezzo = mezzoInPagina();
   /* Le gomme non sono del motore.

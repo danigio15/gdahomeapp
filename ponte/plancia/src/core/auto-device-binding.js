@@ -746,3 +746,65 @@ export function motoreDalleCaselle(mappa = {}) {
   if (serbatoio) return "termica";
   return "";
 }
+
+/**
+ * Le caselle del contratto che un'auto gia' agganciata non ha ancora.
+ *
+ * L'aggancio scrive la mappa una volta sola, quando si associa l'auto, e da
+ * li' resta ferma nel profilo. Una chiave nata dopo — la tensione del pacco e'
+ * arrivata con la 2.0.55 — non entra da se' in un'auto associata prima, e
+ * aggiornare l'add-on non rifa' l'aggancio: la casella resta vuota anche se il
+ * dispositivo la pubblica. Cosi' il blocco «Salute batteria» non si vedeva su
+ * chi aveva associato l'auto prima.
+ *
+ * Questa passata, pura e senza scrivere niente, guarda le entita' di un
+ * dispositivo GdAAuto e torna SOLO le caselle del contratto che mancano alla
+ * mappa, con l'entita' giusta presa per chiave. Due prudenze: il dispositivo
+ * si considera quello dell'auto solo se una sua entita' e' gia' nella mappa
+ * (cosi' non si pesca dall'auto del vicino), e una casella gia' scritta — anche
+ * a mano — non si tocca. Chi chiama decide se mostrarla al volo o scriverla.
+ *
+ * Per prudenza si recuperano solo le caselle della salute della batteria —
+ * tensione e le tre stime — che sono le chiavi arrivate dopo e che stanno in
+ * un blocco a se', senza le priorita' intrecciate di serratura/portiere o
+ * dello stato della ricarica. Allargare questo elenco basta ad allargare il
+ * recupero, ma quelle chiavi c'erano gia' quando le auto si associavano.
+ *
+ * @param {Object<string,string>} ov la mappa attuale dell'auto (ref → entity)
+ * @param {Array<Object>} entita le righe del registro del dispositivo
+ * @returns {Object<string,string>} solo le caselle nuove, ref → entity
+ */
+export const CASELLE_RECUPERABILI = Object.freeze([
+  "dm.ev_tensione_batteria",
+  "dm.ev_capacita_stimata",
+  "dm.ev_salute_batteria",
+  "dm.ev_resistenza_batteria",
+]);
+
+const DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) =>
+  CASELLE_RECUPERABILI.includes(ref),
+);
+
+export function caselleDaRecuperare(ov, entita) {
+  const mappa = ov && typeof ov === "object" ? ov : {};
+  const righe = (Array.isArray(entita) ? entita : []).filter(
+    (voce) => eDiGdaauto(voce) && !voce?.disabled && clean(voce?.entity_id).includes("."),
+  );
+  if (!righe.length) return {};
+  const giaUsate = new Set(Object.values(mappa).map(clean).filter(Boolean));
+  /* Il dispositivo e' dell'auto solo se una sua entita' riempie gia' una
+   * casella: senza questa prova la tensione di un'altra auto finirebbe qui. */
+  if (!righe.some((voce) => giaUsate.has(clean(voce.entity_id)))) return {};
+  const perChiave = new Map();
+  for (const voce of righe) {
+    const k = clean(voce.translation_key);
+    if (k && !perChiave.has(k)) perChiave.set(k, clean(voce.entity_id));
+  }
+  const nuove = {};
+  for (const [nome, ref] of DA_RECUPERARE) {
+    if (clean(mappa[ref])) continue; // gia' mappata, anche a mano: non si tocca
+    const id = perChiave.get(nome);
+    if (id && !giaUsate.has(id)) nuove[ref] = id; // niente furti a un'altra casella
+  }
+  return nuove;
+}
