@@ -781,9 +781,7 @@ export const CASELLE_RECUPERABILI = Object.freeze([
   "dm.ev_resistenza_batteria",
 ]);
 
-const DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) =>
-  CASELLE_RECUPERABILI.includes(ref),
-);
+const DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) => CASELLE_RECUPERABILI.includes(ref));
 
 export function caselleDaRecuperare(ov, entita) {
   const mappa = ov && typeof ov === "object" ? ov : {};

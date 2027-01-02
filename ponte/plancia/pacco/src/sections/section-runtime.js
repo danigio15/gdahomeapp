@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-XEO3VWRX.js";
+} from "../../chunk-TBMPMVMA.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-H7R7UJOI.js";
+} from "../../chunk-JVQIVQ4K.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-6SJVRDXR.js";
+} from "../../chunk-W3KSEOPJ.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-NJPAQMNL.js";
+} from "../../chunk-7H7RWJTH.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,7 +847,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-JNMQNAV6.js";
+} from "../../chunk-FUCB7HCI.js";
 import {
   pivotKey
 } from "../../chunk-CSJKDCRP.js";
@@ -17743,9 +17743,7 @@ var CASELLE_RECUPERABILI = Object.freeze([
   "dm.ev_salute_batteria",
   "dm.ev_resistenza_batteria"
 ]);
-var DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(
-  ([, ref]) => CASELLE_RECUPERABILI.includes(ref)
-);
+var DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) => CASELLE_RECUPERABILI.includes(ref));
 function caselleDaRecuperare(ov, entita3) {
   const mappa2 = ov && typeof ov === "object" ? ov : {};
   const righe5 = (Array.isArray(entita3) ? entita3 : []).filter(
