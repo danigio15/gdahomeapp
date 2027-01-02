@@ -14,6 +14,11 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.57
+
+- **A colpo d'occhio, i cerchi dell'energia aprono lo storico.** Nel riquadro Fotovoltaico, toccando un cerchio — Solare, Rete, Batteria o Casa — si apre l'andamento di quel dato, come già succede nella plancia grande. Vale in tutte e tre le viste: nell'Istantanea la potenza del momento, nel Giornaliero e nel Mensile il conto del giorno o del mese. Prima i cerchi non rispondevano al tocco.
+- **Auto: la salute della batteria si vede anche sulle auto collegate da prima.** Il blocco «Salute batteria» legge la tensione del pacco e le stime che ne derivano. Queste letture sono arrivate dopo, e un'auto collegata prima non le aveva agganciate: aggiornare non bastava a farle comparire. Ora la pagina Auto le ritrova da sé al primo caricamento, senza dover rifare l'abbinamento. Le mappature scelte a mano non si toccano.
+
 ## 2.0.56
 
 - **Il blocco «Salute batteria» si vede anche con l'auto a riposo.** Bastava collegare la tensione del pacco una volta, ma il blocco pretendeva che quel dato arrivasse proprio in quel momento: con l'auto addormentata — quando il sensore dei volt risulta «non disponibile» — spariva, e sembrava che non tenesse mai i dati. Ora, se la tensione è collegata, il blocco «in attesa» resta, e i numeri si riempiono da soli dopo le ricariche.

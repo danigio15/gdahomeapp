@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-UVI7KE3I.js";
+} from "../../chunk-TBMPMVMA.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-ASP72XPQ.js";
+} from "../../chunk-JVQIVQ4K.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OCXLER6B.js";
+} from "../../chunk-W3KSEOPJ.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-IKYB7BJD.js";
+} from "../../chunk-7H7RWJTH.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,7 +847,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-3AFN3GAI.js";
+} from "../../chunk-FUCB7HCI.js";
 import {
   pivotKey
 } from "../../chunk-CSJKDCRP.js";
@@ -857,7 +857,7 @@ import {
   controllaIlModello,
   troppoPerQuestoDispositivo,
   unitaProbabili
-} from "../../chunk-73QZDZ6K.js";
+} from "../../chunk-E5E5QLHN.js";
 import {
   ATTESA_DEL_RITORNO_MS,
   CHIAVE_NOMI_CASA3D,
@@ -957,7 +957,7 @@ import {
   statoDelDispositivo,
   statoDelRiquadro,
   usaIlModello
-} from "../../chunk-KMR2HSRK.js";
+} from "../../chunk-NEIELY3P.js";
 import {
   PAUSA_DENTRO_UN_CICLO_MS,
   avvioDallaStoria,
@@ -17324,6 +17324,448 @@ function cosaFaIlMantenitore({ acceso: acceso4 = null, watt: watt5 = null } = {}
   return "vuoto";
 }
 
+// src/core/auto-device-binding.js
+var clean9 = (value) => String(value ?? "").trim();
+var CHIAVI_DI_GDAAUTO = Object.freeze([
+  ["batteria", "dm.ev_batteria_auto"],
+  ["autonomia", "dm.ev_autonomia"],
+  ["energia_residua", "dm.ev_energia_residua"],
+  ["capacita_batteria", "dm.ev_capacita_batteria"],
+  /* La salute della batteria, che GdAAuto ricava dalle ricariche: la capacita'
+   * stimata, la salute in percento e la resistenza interna del pacco. Ognuna
+   * ha la sua chiave, quindi la «capacita» nuda della card non se le prende. */
+  ["capacita_stimata", "dm.ev_capacita_stimata"],
+  ["salute_batteria", "dm.ev_salute_batteria"],
+  ["resistenza_batteria", "dm.ev_resistenza_batteria"],
+  /* La tensione del pacco: non si mostra da sola, ma dice che l'auto manda i
+   * volt del pacco, e quindi che la salute si potra' stimare. Col pacco che
+   * parla ma la stima non ancora pronta, la card nasce lo stesso, in attesa. */
+  ["tensione_batteria", "dm.ev_tensione_batteria"],
+  ["consumo_medio", "dm.ev_consumo_medio"],
+  ["temperatura_esterna", "dm.ev_temperatura_esterna"],
+  ["temperatura_batteria", "dm.ev_temperatura_batteria"],
+  ["temperatura_interna", "dm.ev_temperatura_interna"],
+  ["potenza_riscaldatore", "dm.ev_potenza_riscaldatore"],
+  ["clima_acceso", "dm.ev_clima"],
+  ["batteria_in_riscaldamento", "dm.ev_batteria_in_riscaldamento"],
+  ["velocita", "dm.ev_velocita"],
+  ["potenza", "dm.ev_potenza_istantanea"],
+  ["odometro", "dm.ev_odometro"],
+  ["autonomia_nominale", "dm.ev_autonomia_nominale"],
+  ["stato_ricarica", "dm.ev_stato_ricarica"],
+  ["in_carica", "dm.ev_stato_ricarica"],
+  ["cavo_collegato", "dm.ev_cavo_collegato"],
+  ["potenza_ricarica", "dm.ev_potenza_ricarica"],
+  ["tempo_ricarica", "dm.ev_tempo_ricarica"],
+  ["limite_ricarica", "dm.ev_target_soc"],
+  ["ricarica_rapida", "dm.ev_ricarica_rapida"],
+  ["ricarica_programmata", "dm.ev_ricarica_programmata"],
+  ["ricarica_inizio", "dm.ev_ricarica_inizio"],
+  ["ricarica_fine", "dm.ev_ricarica_fine"],
+  ["v2l", "dm.ev_v2l"],
+  ["comando_ricarica", "dm.ev_comando_ricarica"],
+  ["energia_oggi_guida", "dm.ev_energia_oggi_guida"],
+  ["energia_oggi_clima", "dm.ev_energia_oggi_clima"],
+  ["energia_oggi_altro", "dm.ev_energia_oggi_altro"],
+  ["km_7_giorni", "dm.ev_km_7_giorni"],
+  ["energia_7_giorni", "dm.ev_energia_7_giorni"],
+  ["ultima_ricarica_energia", "dm.ev_ultima_ricarica_energia"],
+  ["ultima_ricarica_tipo", "dm.ev_ultima_ricarica_tipo"],
+  ["ultima_ricarica_inizio", "dm.ev_ultima_ricarica_inizio"],
+  ["ultima_ricarica_fine", "dm.ev_ultima_ricarica_fine"],
+  ["serratura", "dm.ev_portiere"],
+  ["portiere", "dm.ev_portiere"],
+  ["bagagliaio", "dm.ev_bagagliaio"],
+  ["finestrini", "dm.ev_finestrini"],
+  ["quadro", "dm.ev_motore"],
+  ["marcia", "dm.ev_marcia"],
+  ["posizione", "dm.ev_posizione"],
+  ["pneumatici_ant_sx", "dm.ev_pneumatico_ant_sx"],
+  ["pneumatici_ant_dx", "dm.ev_pneumatico_ant_dx"],
+  ["pneumatici_post_sx", "dm.ev_pneumatico_post_sx"],
+  ["pneumatici_post_dx", "dm.ev_pneumatico_post_dx"],
+  ["pneumatici_allarme", "dm.ev_pneumatici"],
+  ["antifurto", "dm.ev_allarme"],
+  ["sentinella", "dm.ev_sentinella"],
+  ["freno_stazionamento", "dm.ev_freno_stazionamento"],
+  ["sbrinamento", "dm.ev_sbrinamento"],
+  ["in_sonno", "dm.ev_in_sonno"],
+  ["ultimo_aggiornamento", "dm.ev_ultimo_aggiornamento"],
+  ["clima", "dm.ev_comando_clima"],
+  ["carburante", "dm.ev_carburante"],
+  ["autonomia_carburante", "dm.ev_autonomia_carburante"],
+  ["autonomia_totale", "dm.ev_autonomia_totale"],
+  ["batteria_servizio", "dm.ev_batteria_servizio"]
+]);
+var PIATTAFORMA_GDAAUTO = "gdaauto";
+var eDiGdaauto = (voce3) => clean9(voce3?.platform).toLowerCase() === PIATTAFORMA_GDAAUTO && Boolean(clean9(voce3?.translation_key));
+function mezzoDalleEntita(entities = [], states = {}) {
+  const elenco10 = Array.isArray(entities) ? entities : [];
+  const moto = elenco10.some(
+    (voce3) => eDiGdaauto(voce3) && clean9(states?.[clean9(voce3.entity_id)]?.attributes?.mezzo).toLowerCase() === "moto"
+  );
+  return moto ? "moto" : "";
+}
+var PAROLE3 = Object.freeze({
+  batteria: /\b(soc|state of charge|batteria(?! di servizio| 12| ausiliari)|battery(?! voltage| 12)|hv batt|traction batt)\b/i,
+  batteriaServizio: /\b(12\s?v|aux(iliary)? batt|batteria (di )?servizio|batteria ausiliaria|starter batt|bordbatterie)\b/i,
+  carburante: /\b(fuel|carburante|benzina|gasolio|diesel|tank|serbatoio|kraftstoff|combustible|niveau de carburant)\b/i,
+  autonomia: /\b(range|autonomia|reichweite|autonomie|autonom[ií]a|dte|distance to empty)\b/i,
+  odometro: /\b(odometer|odometro|contachilometri|kilometerstand|kilometraje|totalizzatore)\b/i,
+  ultimoViaggio: /\b(last trip|ultimo viaggio|trip distance|letzte fahrt|dernier trajet)\b/i,
+  carburanteTotale: /\b(fuel (used|consumed)|carburante (consumato|totale)|verbrauch(t)?|consommation totale)\b/i,
+  ricarica: /\b(charging|charge state|stato (di )?ricarica|ladezustand|estado de carga|en charge|plug|cavo|cable)\b/i,
+  potenza: /\b(charg\w* power|potenza (di )?ricarica|ladeleistung|puissance)\b/i,
+  target: /\b(target|limite|soglia|ladeziel|objetivo|charg\w* limit)\b/i,
+  motore: /\b(engine|motore|ignition|quadro|z[üu]ndung|encendido|moteur)\b/i,
+  /* Le portiere si chiedono in due tempi: prima «e' chiusa a chiave?», che e'
+   * il riepilogo che la card vuole (bloccate/aperte), e solo dopo la singola
+   * porta. Su un'auto vera ci sono quattro `Door ...` e una `Locked`: senza
+   * questa distinzione la card raccontava lo sportello del guidatore. */
+  serratura: /\b(lock(ed)?|serratur|bloccat|verrouill|verriegel|cerrad)\b/i,
+  portiere: /\b(door|portier|porte|t[üu]r|puerta)\b/i,
+  finestrini: /\b(window|finestrin|fenster|ventana|vitre)\b/i,
+  bagagliaio: /\b(trunk|boot|bagagliaio|kofferraum|maletero|coffre|tailgate|hatch|liftgate)\b/i,
+  cofano: /\b(hood|bonnet|cofano|motorhaube|cap[óo]|capot|frunk)\b/i,
+  allarme: /\b(alarm|allarm|antifurt|alarma|alarme)\b/i,
+  olio: /\b(oil|olio|[öo]l\b|aceite|huile)\b/i,
+  esterna: /\b(outside|outdoor|external|ambient|esterna|au(ss|ß)en|exterior|ext[ée]rieur)\b/i,
+  interna: /\b(interior|inside|indoor|cabin|abitacolo|interna|innen\w*|habitacle|int[ée]rieur)\b/i,
+  pneumatici: /\b(tyre|tire|pneumatic|pneumatici|reifen|neum[áa]tic|pneu)\b/i,
+  freno: /\b(parking brake|hand ?brake|freno (di )?stazionamento|freno a mano|feststellbremse|handbremse|frein (de stationnement|à main)|freno de (mano|estacionamiento))\b/i,
+  aggiornamento: /\b(last update\w*|updated at|last (seen|report\w*|contact)|ultimo (aggiornamento|report|snapshot)|aggiornat\w*|letzte aktualisierung|derni[èe]re mise à jour|[úu]ltima actualizaci[óo]n)\b/i,
+  /* Chi parla dell'auto che manda, e chi di quello che arriva. */
+  dallAuto: /\b(veicolo|vehicle|car|auto|report\w*|fahrzeug|v[ée]hicule)\b/i,
+  ricevuto: /\b(ricevut\w*|received|snapshot|fetched|polled|empfangen|re[çc]u)\b/i,
+  /* Le autonomie che NON sono quella di adesso (#2d del resoconto): quella
+   * di omologazione, quella a carburante, quella totale di un'ibrida e quella
+   * al limite di carica. Prima arrivavano in ordine alfabetico, e «Autonomia
+   * di omologazione» batteva «Autonomia stimata» per una «d» prima della «s»:
+   * il consumo che se ne ricava usciva basso, e la pagina prometteva
+   * chilometri che l'auto non fa. Ognuna ha la sua casella. */
+  autonomiaNominale: /\b(rated|nominal\w*|omologazion\w*|wltp|epa|nedc|cltc|ideal|typical)\b/i,
+  autonomiaCarburante: /\b(fuel|carburante|benzina|gasolio|diesel|kraftstoff|combustible|petrol|gas)\b/i,
+  autonomiaTotale: /\b(total\w*|combined|combinat\w*|gesamt\w*)\b/i,
+  autonomiaAlLimite: /\b(at (the )?(charge )?limit|al limite|at target|al target)\b/i,
+  /* Quello che non e' dell'auto, anche se ne usa le parole: l'additivo dei
+   * diesel ha un «tank» e un «range» suoi (#444). */
+  adblue: /\b(adblue|urea|def)\b/i,
+  /* Un consumo, comunque lo si scriva: non e' una distanza e non e' carburante
+   * usato, anche se dice «ultimo viaggio» o «Verbrauch». */
+  consumo: /\b(consum\w*|consumption|verbrauch\w*|consommation|efficien\w*|economy)\b/i,
+  capacita: /\b(capacit\w*|capacity|kapazit\w*|capacidad)\b/i,
+  energiaResidua: /\b(energia residua|remaining energy|energy remaining|available energy|restenergie|[ée]nergie restante)\b/i,
+  rimanente: /\b(remaining|rimanent\w*|left|to full|alla fine|manca\w*|restzeit|restante)\b/i
+});
+var UNITA_DEL_CONSUMO = /^(k?wh\s?\/\s?100\s?(km|mi)|wh\s?\/\s?(km|mi)|(km|mi)\s?\/\s?kwh)$/i;
+var UNITA_DI_DISTANZA = /^(k?m|mi|ft)$/i;
+var UNITA_DI_VOLUME = /^(l|gal|ml)$/i;
+var UNITA_DI_ENERGIA = /^(k?wh|mwh)$/i;
+var UNITA_DI_TEMPO = /^(s|min|h|d)$/i;
+var RUOTE2 = Object.freeze([
+  [
+    "dm.ev_pneumatico_ant_sx",
+    /\b(front[- _]?left|ant\w*[- _]?(sx|sinistr)|vorne links|avant gauche|fl)\b/i
+  ],
+  [
+    "dm.ev_pneumatico_ant_dx",
+    /\b(front[- _]?right|ant\w*[- _]?(dx|destr)|vorne rechts|avant droit|fr)\b/i
+  ],
+  [
+    "dm.ev_pneumatico_post_sx",
+    /\b(rear[- _]?left|post\w*[- _]?(sx|sinistr)|hinten links|arri[èe]re gauche|rl)\b/i
+  ],
+  [
+    "dm.ev_pneumatico_post_dx",
+    /\b(rear[- _]?right|post\w*[- _]?(dx|destr)|hinten rechts|arri[èe]re droit|rr)\b/i
+  ]
+]);
+var SOLO_IMPOSTAZIONE = (voce3) => clean9(voce3?.category).toLowerCase() === "config";
+var dominio2 = (voce3) => clean9(voce3?.entity_id).split(".")[0];
+var parole = (voce3, states) => `${clean9(voce3?.entity_id)} ${clean9(voce3?.name)} ${clean9(
+  states?.[clean9(voce3?.entity_id)]?.attributes?.friendly_name
+)}`.replace(/_/g, " ");
+var classe = (voce3, states) => clean9(
+  voce3?.device_class || states?.[clean9(voce3?.entity_id)]?.attributes?.device_class
+).toLowerCase();
+var unita = (voce3, states) => clean9(voce3?.unit || states?.[clean9(voce3?.entity_id)]?.attributes?.unit_of_measurement);
+function legaLAutoAlDispositivo({ entities = [], states = {} } = {}) {
+  const elenco10 = (Array.isArray(entities) ? entities : []).filter(
+    (voce3) => voce3 && !voce3.disabled && clean9(voce3.entity_id).includes(".")
+  );
+  const libere = new Set(elenco10.map((voce3) => clean9(voce3.entity_id)));
+  const mappa2 = {};
+  const prendi3 = (ref, domanda2, { ancheImpostazioni = false } = {}) => {
+    if (mappa2[ref]) return false;
+    for (const voce3 of elenco10) {
+      const id = clean9(voce3.entity_id);
+      if (!libere.has(id) || !ancheImpostazioni && SOLO_IMPOSTAZIONE(voce3)) continue;
+      if (!domanda2(voce3)) continue;
+      mappa2[ref] = id;
+      libere.delete(id);
+      return true;
+    }
+    return false;
+  };
+  const chiave2 = (voce3) => clean9(voce3?.translation_key);
+  for (const [nome2, ref] of CHIAVI_DI_GDAAUTO) {
+    const sua = (voce3) => eDiGdaauto(voce3) && chiave2(voce3) === nome2;
+    prendi3(ref, (voce3) => sua(voce3) && dominio2(voce3) === "lock", { ancheImpostazioni: true });
+    prendi3(ref, sua, { ancheImpostazioni: true });
+  }
+  for (const voce3 of elenco10) if (eDiGdaauto(voce3)) libere.delete(clean9(voce3.entity_id));
+  const conClasse = (nome2) => (voce3) => classe(voce3, states) === nome2;
+  const conParola = (chiave3, dom) => (voce3) => (!dom || dominio2(voce3) === dom) && PAROLE3[chiave3].test(parole(voce3, states));
+  const percentuale4 = (voce3) => unita(voce3, states) === "%";
+  const distanza3 = (voce3) => conClasse("distance")(voce3) || UNITA_DI_DISTANZA.test(unita(voce3, states));
+  const gradi11 = (voce3) => conClasse("temperature")(voce3) || /°\s?[cf]$/i.test(unita(voce3, states));
+  const nome = (voce3) => clean9(voce3?.name);
+  prendi3("dm.ev_posizione", (voce3) => dominio2(voce3) === "device_tracker");
+  const diServizio = (voce3) => PAROLE3.batteriaServizio.test(parole(voce3, states)) || /\b(car battery level|lv batt\w*|low voltage)\b/i.test(nome(voce3));
+  prendi3("dm.ev_batteria_servizio", (voce3) => percentuale4(voce3) && diServizio(voce3));
+  prendi3(
+    "dm.ev_batteria_servizio",
+    (voce3) => (conClasse("voltage")(voce3) || /^m?v$/i.test(unita(voce3, states))) && PAROLE3.batteriaServizio.test(parole(voce3, states))
+  );
+  prendi3("dm.ev_batteria_servizio", (voce3) => {
+    const n = Number(states?.[clean9(voce3?.entity_id)]?.state);
+    return dominio2(voce3) === "sensor" && !unita(voce3, states) && /\b12\s?v\b/i.test(parole(voce3, states)) && Number.isFinite(n) && !Number.isInteger(n) && n >= 9 && n <= 16;
+  });
+  prendi3(
+    "dm.ev_batteria_auto",
+    (voce3) => conClasse("battery")(voce3) && dominio2(voce3) === "sensor" && !diServizio(voce3) && !conParola("target")(voce3)
+  );
+  prendi3(
+    "dm.ev_batteria_auto",
+    (voce3) => percentuale4(voce3) && conParola("batteria")(voce3) && !conParola("target")(voce3)
+  );
+  prendi3(
+    "dm.ev_carburante",
+    (voce3) => percentuale4(voce3) && PAROLE3.carburante.test(parole(voce3, states)) && !conParola("adblue")(voce3)
+  );
+  const unAutonomia = (voce3) => dominio2(voce3) === "sensor" && conParola("autonomia")(voce3) && !conParola("adblue")(voce3);
+  const qualificata = (voce3) => conParola("autonomiaNominale")(voce3) || conParola("autonomiaCarburante")(voce3) || conParola("autonomiaTotale")(voce3) || conParola("autonomiaAlLimite")(voce3);
+  prendi3(
+    "dm.ev_autonomia_al_limite_di_carica",
+    (voce3) => unAutonomia(voce3) && distanza3(voce3) && conParola("autonomiaAlLimite")(voce3)
+  );
+  prendi3(
+    "dm.ev_autonomia_nominale",
+    (voce3) => unAutonomia(voce3) && distanza3(voce3) && conParola("autonomiaNominale")(voce3)
+  );
+  prendi3(
+    "dm.ev_autonomia_carburante",
+    (voce3) => unAutonomia(voce3) && distanza3(voce3) && conParola("autonomiaCarburante")(voce3)
+  );
+  prendi3(
+    "dm.ev_autonomia_totale",
+    (voce3) => unAutonomia(voce3) && distanza3(voce3) && conParola("autonomiaTotale")(voce3)
+  );
+  prendi3(
+    "dm.ev_autonomia",
+    (voce3) => conClasse("distance")(voce3) && unAutonomia(voce3) && !qualificata(voce3)
+  );
+  prendi3("dm.ev_autonomia", (voce3) => unAutonomia(voce3) && !qualificata(voce3));
+  prendi3("dm.ev_odometro", conParola("odometro", "sensor"));
+  const unConsumo = (voce3) => conParola("consumo")(voce3) || UNITA_DEL_CONSUMO.test(unita(voce3, states));
+  prendi3(
+    "dm.ev_ultimo_viaggio",
+    (voce3) => conParola("ultimoViaggio", "sensor")(voce3) && !unConsumo(voce3) && (distanza3(voce3) || !unita(voce3, states))
+  );
+  prendi3(
+    "dm.ev_consumo_medio",
+    (voce3) => dominio2(voce3) === "sensor" && UNITA_DEL_CONSUMO.test(unita(voce3, states)) && !conParola("ultimoViaggio")(voce3)
+  );
+  prendi3(
+    "dm.ev_carburante_totale",
+    (voce3) => conParola("carburanteTotale", "sensor")(voce3) && !conParola("ultimoViaggio")(voce3) && (UNITA_DI_VOLUME.test(unita(voce3, states)) || !unita(voce3, states))
+  );
+  const inKwh2 = (voce3) => conClasse("energy_storage")(voce3) || UNITA_DI_ENERGIA.test(unita(voce3, states));
+  prendi3(
+    "dm.ev_capacita_batteria",
+    (voce3) => dominio2(voce3) === "sensor" && inKwh2(voce3) && conParola("capacita")(voce3)
+  );
+  prendi3(
+    "dm.ev_energia_residua",
+    (voce3) => dominio2(voce3) === "sensor" && inKwh2(voce3) && conParola("energiaResidua")(voce3)
+  );
+  const nuda = (voce3) => !/\bbatter/i.test(clean9(voce3?.name));
+  const lettera = (voce3) => eUnaLettera(states?.[clean9(voce3?.entity_id)]?.state);
+  const apertura = (voce3) => ["door", "window", "opening", "lock", "garage_door"].includes(classe(voce3, states));
+  prendi3(
+    "dm.ev_cavo_collegato",
+    (voce3) => dominio2(voce3) === "binary_sensor" && conClasse("plug")(voce3)
+  );
+  prendi3(
+    "dm.ev_cavo_collegato",
+    (voce3) => parlaDelCavo(parole(voce3, states)) && !apertura(voce3) && (dominio2(voce3) === "binary_sensor" || lettera(voce3))
+  );
+  const NON_STATI = /* @__PURE__ */ new Set([
+    "button",
+    "lock",
+    "number",
+    "input_number",
+    "select",
+    "input_select",
+    "cover",
+    "device_tracker",
+    "image",
+    "camera",
+    "event",
+    "update",
+    "text",
+    "input_text",
+    "datetime",
+    "date",
+    "time"
+  ]);
+  const CLASSI_DA_MISURA = /* @__PURE__ */ new Set([
+    "power",
+    "energy",
+    "energy_storage",
+    "duration",
+    "timestamp",
+    "date",
+    "current",
+    "voltage",
+    "battery",
+    "distance",
+    "temperature",
+    "speed",
+    "door",
+    "window",
+    "opening",
+    "lock",
+    "plug"
+  ]);
+  const ALTRO_DALLO_STATO = /\b(sched\w*|programmat\w*|timer|start\w*|inizio|end|fine|stop\w*|time|tempo|remaining|rimanent\w*|left|until|limit\w*|current|corrente|power|potenza|energy|energia|cost\w*|rate|rapid\w*|fast|speed|veloc\w*|lock\w*)\b/i;
+  const unoStato = (voce3) => conParola("ricarica")(voce3) && !NON_STATI.has(dominio2(voce3)) && !unita(voce3, states) && !CLASSI_DA_MISURA.has(classe(voce3, states)) && !ALTRO_DALLO_STATO.test(parole(voce3, states));
+  prendi3(
+    "dm.ev_stato_ricarica",
+    (voce3) => dominio2(voce3) === "binary_sensor" && conClasse("battery_charging")(voce3)
+  );
+  prendi3(
+    "dm.ev_stato_ricarica",
+    (voce3) => unoStato(voce3) && nuda(voce3) && dominio2(voce3) !== "sensor"
+  );
+  prendi3("dm.ev_stato_ricarica", (voce3) => unoStato(voce3) && nuda(voce3));
+  prendi3("dm.ev_stato_ricarica", (voce3) => unoStato(voce3) && dominio2(voce3) !== "sensor");
+  prendi3("dm.ev_stato_ricarica", (voce3) => unoStato(voce3) && dominio2(voce3) === "sensor");
+  prendi3(
+    "dm.ev_potenza_ricarica",
+    (voce3) => conClasse("power")(voce3) && conParola("potenza")(voce3)
+  );
+  prendi3("dm.ev_potenza_ricarica", conParola("potenza", "sensor"));
+  prendi3(
+    "dm.ev_tempo_ricarica",
+    (voce3) => dominio2(voce3) === "sensor" && (conClasse("duration")(voce3) || UNITA_DI_TEMPO.test(unita(voce3, states))) && /\b(charg\w*|ricaric\w*|carica|lade\w*|recharge)\b/i.test(parole(voce3, states)) && conParola("rimanente")(voce3)
+  );
+  const comandabile = (voce3) => ["select", "input_select", "number", "input_number"].includes(dominio2(voce3));
+  const parlaDiCarica = (voce3) => /\b(soc|charg\w*|carica|limit\w*|ladeziel|ladelimit)\b/i.test(parole(voce3, states));
+  const corrente = (voce3) => /^m?a$/i.test(unita(voce3, states)) || conClasse("current")(voce3) || /\b(corrente|current|ampere|amps?|strom|courant)\b/i.test(parole(voce3, states));
+  prendi3(
+    "dm.ev_target_soc",
+    (voce3) => comandabile(voce3) && conParola("target")(voce3) && !corrente(voce3) && (percentuale4(voce3) || parlaDiCarica(voce3))
+  );
+  prendi3(
+    "dm.ev_target_soc",
+    (voce3) => percentuale4(voce3) && conParola("target")(voce3) && !corrente(voce3)
+  );
+  const delCavo = (voce3) => /\b(cable|cavo|kabel|charg\w*|ricaric\w*|port|presa)\b/i.test(parole(voce3, states));
+  prendi3("dm.ev_portiere", (voce3) => dominio2(voce3) === "lock" && !delCavo(voce3));
+  prendi3("dm.ev_portiere", (voce3) => dominio2(voce3) === "lock");
+  prendi3("dm.ev_portiere", (voce3) => classe(voce3, states) === "lock");
+  prendi3("dm.ev_portiere", conParola("serratura"));
+  prendi3("dm.ev_portiere", (voce3) => classe(voce3, states) === "door");
+  prendi3("dm.ev_portiere", conParola("portiere"));
+  prendi3("dm.ev_finestrini", (voce3) => classe(voce3, states) === "window");
+  prendi3(
+    "dm.ev_finestrini",
+    (voce3) => conParola("finestrini")(voce3) && !["switch", "button"].includes(dominio2(voce3)) && !/\b(heat\w*|riscald\w*|beheiz\w*|defrost\w*|sbrin\w*|d[ée]givr\w*)\b/i.test(
+      parole(voce3, states)
+    )
+  );
+  prendi3("dm.ev_bagagliaio", conParola("bagagliaio"));
+  prendi3("dm.ev_cofano", conParola("cofano"));
+  prendi3("dm.ev_allarme", conParola("allarme"));
+  prendi3(
+    "dm.ev_motore",
+    (voce3) => conParola("motore")(voce3) && dominio2(voce3) !== "button" && !unita(voce3, states) && !gradi11(voce3)
+  );
+  prendi3("dm.ev_temperatura_olio", (voce3) => gradi11(voce3) && conParola("olio")(voce3));
+  prendi3("dm.ev_temperatura_esterna", (voce3) => gradi11(voce3) && conParola("esterna")(voce3));
+  prendi3(
+    "dm.ev_temperatura_esterna",
+    (voce3) => dominio2(voce3) === "sensor" && !unita(voce3, states) && /\b(temperatur\w*|temp)\b/i.test(parole(voce3, states)) && conParola("esterna")(voce3) && Number.isFinite(Number(states?.[clean9(voce3?.entity_id)]?.state))
+  );
+  prendi3("dm.ev_temperatura_interna", (voce3) => gradi11(voce3) && conParola("interna")(voce3));
+  prendi3(
+    "dm.ev_temperatura_batteria",
+    (voce3) => gradi11(voce3) && /\b(batter\w*|pack|hv|akku|bms|cell\w*)\b/i.test(parole(voce3, states)) && !diServizio(voce3)
+  );
+  const unaGomma = (voce3) => PAROLE3.pneumatici.test(parole(voce3, states)) && !gradi11(voce3) && !["battery", "voltage", "signal_strength"].includes(classe(voce3, states)) && !/^(%|m?v)$/i.test(unita(voce3, states)) && !/\b(temperatur\w*|temp|batter\w*)\b/i.test(parole(voce3, states));
+  for (const [ref, ruota] of RUOTE2)
+    prendi3(ref, (voce3) => unaGomma(voce3) && ruota.test(parole(voce3, states)));
+  prendi3("dm.ev_pneumatici", unaGomma);
+  prendi3(
+    "dm.ev_freno_stazionamento",
+    (voce3) => ["binary_sensor", "sensor"].includes(dominio2(voce3)) && !unita(voce3, states) && PAROLE3.freno.test(parole(voce3, states))
+  );
+  const unIstante = (voce3) => dominio2(voce3) === "sensor" && conClasse("timestamp")(voce3);
+  prendi3(
+    "dm.ev_ultimo_aggiornamento",
+    (voce3) => unIstante(voce3) && PAROLE3.aggiornamento.test(parole(voce3, states)) && PAROLE3.dallAuto.test(parole(voce3, states)) && !PAROLE3.ricevuto.test(parole(voce3, states))
+  );
+  prendi3(
+    "dm.ev_ultimo_aggiornamento",
+    (voce3) => unIstante(voce3) && PAROLE3.aggiornamento.test(parole(voce3, states)) && !PAROLE3.ricevuto.test(parole(voce3, states))
+  );
+  prendi3(
+    "dm.ev_ultimo_aggiornamento",
+    (voce3) => unIstante(voce3) && PAROLE3.aggiornamento.test(parole(voce3, states))
+  );
+  if (!mappa2["dm.ev_autonomia"] && !mappa2["dm.ev_batteria_auto"] && mappa2["dm.ev_autonomia_carburante"]) {
+    mappa2["dm.ev_autonomia"] = mappa2["dm.ev_autonomia_carburante"];
+    delete mappa2["dm.ev_autonomia_carburante"];
+  }
+  return { mappa: mappa2, tipo: motoreDalleCaselle(mappa2), mezzo: mezzoDalleEntita(elenco10, states) };
+}
+function motoreDalleCaselle(mappa2 = {}) {
+  const serbatoio = Boolean(clean9(mappa2["dm.ev_carburante"]));
+  const batteria = Boolean(clean9(mappa2["dm.ev_batteria_auto"]));
+  if (serbatoio && batteria) return "ibrida";
+  if (serbatoio) return "termica";
+  return "";
+}
+var CASELLE_RECUPERABILI = Object.freeze([
+  "dm.ev_tensione_batteria",
+  "dm.ev_capacita_stimata",
+  "dm.ev_salute_batteria",
+  "dm.ev_resistenza_batteria"
+]);
+var DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) => CASELLE_RECUPERABILI.includes(ref));
+function caselleDaRecuperare(ov, entita3) {
+  const mappa2 = ov && typeof ov === "object" ? ov : {};
+  const righe5 = (Array.isArray(entita3) ? entita3 : []).filter(
+    (voce3) => eDiGdaauto(voce3) && !voce3?.disabled && clean9(voce3?.entity_id).includes(".")
+  );
+  if (!righe5.length) return {};
+  const giaUsate = new Set(Object.values(mappa2).map(clean9).filter(Boolean));
+  if (!righe5.some((voce3) => giaUsate.has(clean9(voce3.entity_id)))) return {};
+  const perChiave2 = /* @__PURE__ */ new Map();
+  for (const voce3 of righe5) {
+    const k = clean9(voce3.translation_key);
+    if (k && !perChiave2.has(k)) perChiave2.set(k, clean9(voce3.entity_id));
+  }
+  const nuove = {};
+  for (const [nome, ref] of DA_RECUPERARE) {
+    if (clean9(mappa2[ref])) continue;
+    const id = perChiave2.get(nome);
+    if (id && !giaUsate.has(id)) nuove[ref] = id;
+  }
+  return nuove;
+}
+
 // src/sections/i-dispositivi-dal-ponte-section.js
 var KEY18 = "__DASHBOARDMODERN_DISPOSITIVI_DAL_PONTE__";
 var state16 = root[KEY18] ||= { installed: false, fatto: false, prove: 0 };
@@ -17423,9 +17865,1099 @@ function installIDispositiviDalPonte() {
 }
 senzaCadere(installIDispositiviDalPonte);
 
-// src/sections/auto-termica-section.js
-var KEY19 = "__DASHBOARDMODERN_AUTO_TERMICA__";
+// src/core/appliance-device-binding.js
+var clean10 = (value) => String(value ?? "").trim();
+var lower = (value) => clean10(value).toLowerCase();
+var domainOf = (entityId2) => lower(entityId2).split(".")[0];
+var nomeRidotto = (value) => lower(value).normalize("NFKD").replaceAll(/[\u0300-\u036f]/g, "").replaceAll(/[^a-z0-9]+/g, " ").trim();
+var ENERGY_UNITS = /* @__PURE__ */ new Set(["kwh", "wh", "mwh"]);
+var POWER_UNITS = /* @__PURE__ */ new Set(["w", "kw"]);
+function entityClues(entity2 = {}) {
+  const parts = [
+    lower(entity2.entity_id).split(".").slice(1).join("."),
+    lower(entity2.name),
+    lower(entity2.translation_key),
+    lower(entity2.translation_key)
+  ];
+  return ` ${parts.join(" ").replaceAll(/[_\-./]+/g, " ")} `;
+}
+function unitOf(entity2, states) {
+  return lower(entity2.unit) || lower(states?.[entity2.entity_id]?.attributes?.unit_of_measurement);
+}
+function deviceClassOf(entity2, states) {
+  return lower(entity2.device_class) || lower(states?.[entity2.entity_id]?.attributes?.device_class);
+}
+function stateClassOf(entity2, states) {
+  return lower(entity2.state_class) || lower(states?.[entity2.entity_id]?.attributes?.state_class);
+}
+var isEnergy = (entity2, states) => ENERGY_UNITS.has(unitOf(entity2, states)) || deviceClassOf(entity2, states) === "energy";
+var isPower = (entity2, states) => POWER_UNITS.has(unitOf(entity2, states)) || deviceClassOf(entity2, states) === "power";
+var DAILY = /\b(today|daily|oggi|giorno|giornalier[ao]|day)\b/;
+var MONTHLY = /\b(month|monthly|mese|mensile)\b/;
+var YEARLY = /\b(year|yearly|annual|anno|annuale)\b/;
+var CYCLE = /\b(cycle|ciclo|current|corrente|last|ultimo|program|programma|run)\b/;
+var TOTAL = /\b(total|totale|lifetime|meter|contatore|consumption|consumo|cumulative)\b/;
+var DELAY = /\b(delay|delayed|ritard[oa]|start in|timer)\b/;
+var DIAGNOSTIC_ONLY = /\b(rssi|signal|wifi|ip|mac|firmware|version|uptime|battery)\b/;
+var ROLES = Object.freeze([
+  {
+    key: "power_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor" || !isPower(entity2, states)) return null;
+      let score = 10;
+      if (/\b(power|potenza|watt)\b/.test(clues)) score += 3;
+      if (/\b(voltage|current|apparent|reactive|factor|tension|amper)\b/.test(clues)) score -= 3;
+      if (entity2.category === "diagnostic") score -= 5;
+      return score;
+    }
+  },
+  {
+    key: "daily_energy_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor" || !isEnergy(entity2, states)) return null;
+      return DAILY.test(clues) ? 10 : null;
+    }
+  },
+  {
+    key: "monthly_energy_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor" || !isEnergy(entity2, states)) return null;
+      return MONTHLY.test(clues) ? 10 : null;
+    }
+  },
+  {
+    key: "last_energy_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor" || !isEnergy(entity2, states)) return null;
+      if (YEARLY.test(clues) || TOTAL.test(clues)) return null;
+      return CYCLE.test(clues) ? 8 : null;
+    }
+  },
+  {
+    key: "total_energy_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor" || !isEnergy(entity2, states)) return null;
+      if (YEARLY.test(clues) || CYCLE.test(clues)) return null;
+      let score = 2;
+      if (stateClassOf(entity2, states) === "total_increasing") score += 6;
+      else if (stateClassOf(entity2, states) === "total") score += 4;
+      if (TOTAL.test(clues)) score += 4;
+      return score;
+    }
+  },
+  {
+    key: "state_entity",
+    score(entity2, clues, states) {
+      const domain = domainOf(entity2.entity_id);
+      if (domain === "media_player") return 12;
+      if (domain === "binary_sensor") {
+        return /\b(running|active|working|operating|in funzione|attiv[oa])\b/.test(clues) ? 4 : null;
+      }
+      if (domain !== "sensor" || unitOf(entity2, states)) return null;
+      if (/\b(remote|door|connection|connectivity|lock|error|fault)\b/.test(clues)) return null;
+      if (/\b(machine (state|status)|machine_(state|status)|operation (state|status))\b/.test(clues))
+        return 9;
+      if (/\b(program (phase|status)|phase|fase)\b/.test(clues)) return 8;
+      if (/\b(status|stato|state|mode|modalita)\b/.test(clues)) return 5;
+      return null;
+    }
+  },
+  {
+    key: "remaining_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor" || DELAY.test(clues)) return null;
+      if (!/\b(remaining|remain|rimanente|rimanenti|left|end time|finish|fine)\b/.test(clues))
+        return null;
+      let score = 8;
+      const unit = unitOf(entity2, states);
+      if (["min", "minutes", "s", "h", "sec"].includes(unit)) score += 3;
+      if (["duration", "timestamp"].includes(deviceClassOf(entity2, states))) score += 2;
+      return score;
+    }
+  },
+  {
+    key: "cycle_duration_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor" || DELAY.test(clues)) return null;
+      if (/\b(remaining|elapsed|trascors[oa])\b/.test(clues)) return null;
+      if (!/\b(duration|durata|total time|program time|cycle time)\b/.test(clues)) return null;
+      return ["min", "minutes", "s", "h"].includes(unitOf(entity2, states)) ? 9 : 6;
+    }
+  },
+  {
+    key: "temperature_entity",
+    cold: true,
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor") return null;
+      if (deviceClassOf(entity2, states) !== "temperature" && !/°/.test(unitOf(entity2, states)))
+        return null;
+      if (/\b(target|setpoint|obiettivo|desired|set)\b/.test(clues)) return null;
+      let score = 6;
+      if (/\b(fridge|frigo|refrigerator|frigorifero|cooler)\b/.test(clues)) score += 4;
+      if (/\b(freezer|congelatore)\b/.test(clues)) score -= 2;
+      if (/\b(ambient|room|ambiente|external|esterna)\b/.test(clues)) score -= 3;
+      return score;
+    }
+  },
+  {
+    key: "temperature_entity_2",
+    cold: true,
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor") return null;
+      if (deviceClassOf(entity2, states) !== "temperature" && !/°/.test(unitOf(entity2, states)))
+        return null;
+      if (/\b(target|setpoint|obiettivo|desired|set)\b/.test(clues)) return null;
+      if (/\b(ambient|room|ambiente|external|esterna)\b/.test(clues)) return null;
+      return /\b(freezer|congelatore)\b/.test(clues) ? 10 : 3;
+    }
+  },
+  {
+    key: "control_entity",
+    /* Il tasto acceso/spento, che e' il piu' difficile da indovinare.
+     *
+     * Una lavatrice connessa espone dieci interruttori — pausa, prelavaggio,
+     * acquaplus, un risciacquo in piu', due, il vapore, le ore notturne — e
+     * uno solo accende la macchina. Le liste di parole sotto sono utili ma
+     * parlano una lingua: su una casa italiana, «Pausa» non e' `pause` e
+     * «Prelavaggio» non e' `prewash`, e tutti gli interruttori finivano a
+     * pari punteggio, col tasto scelto in pratica a sorte.
+     *
+     * Il segnale che non dipende dalla lingua e' un altro: l'interruttore
+     * principale porta il nome del dispositivo. hOn chiama «Lavatrice»
+     * l'interruttore della lavatrice, Home Connect chiama «Forno» quello del
+     * forno; le opzioni del programma no, quelle hanno il loro nome. Vale
+     * piu' di ogni parola, quindi pesa piu' di ogni parola. */
+    score(entity2, clues, states, contesto2) {
+      const domain = domainOf(entity2.entity_id);
+      if (!["switch", "light", "fan", "input_boolean"].includes(domain)) return null;
+      const suo2 = nomeRidotto(entity2.name);
+      const del = nomeRidotto(contesto2?.deviceName);
+      const portaIlNome = Boolean(suo2 && del && suo2 === del);
+      const diceAvvio = /\b(wash|start|run|power|on off|onoff|main|operation|dry|cook|oven|dish|remote start|working|avvio|avvia|accensione|accendi|marcia|funzionamento)\b/.test(
+        clues
+      );
+      if (!portaIlNome && !diceAvvio && Number(contesto2?.interruttori) > 1) return null;
+      let score = domain === "switch" ? 6 : 3;
+      if (portaIlNome) score += 9;
+      if (diceAvvio) score += 5;
+      if (/\b(pause|child lock|lock|eco|steam|delay|extra|silent|anti|dose|dosage|led|light|buzzer|sound|remote control|keep fresh|night|standby|auto)\b/.test(
+        clues
+      ))
+        score -= 4;
+      if (/(pausa|prelavagg|risciacqu|vapore|acquaplus|ammollo|notturn|notte|blocco|bambin|antipieg|stiro|detersiv|ritard|sporco|silenzios|centrifug|temperatur|programm|efficienz|capacit|carico|lingua|igien|hygiene)/.test(
+        clues
+      ))
+        score -= 4;
+      if (entity2.category) score -= 6;
+      return score;
+    }
+  },
+  {
+    /* La porta (#471): «il classico sensore porte». Un `device_class: door`
+     * non lascia dubbi; senza quello vale il nome, ma solo se dice porta e non
+     * qualcos'altro che si apre — un oblo' e' una porta, un blocco bambini no. */
+    key: "door_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "binary_sensor") return null;
+      const classe3 = deviceClassOf(entity2, states);
+      if (classe3 === "door" || classe3 === "opening") return 9;
+      return /\b(door|porta|sportello|oblo)\b/.test(clues) ? 6 : null;
+    }
+  },
+  {
+    key: "alert_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "binary_sensor") return null;
+      if (deviceClassOf(entity2, states) === "problem") return 9;
+      return /\b(error|errore|fault|guasto|problem|problema|anomal|alarm|allarme)\b/.test(clues) ? 6 : null;
+    }
+  },
+  {
+    key: "last_start_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor" || DELAY.test(clues)) return null;
+      if (!/\b(start time|started|last start|avvio|begin|inizio)\b/.test(clues)) return null;
+      return deviceClassOf(entity2, states) === "timestamp" ? 9 : 5;
+    }
+  },
+  {
+    key: "last_cost_entity",
+    score(entity2, clues, states) {
+      if (domainOf(entity2.entity_id) !== "sensor") return null;
+      if (!/\b(cost|costo)\b/.test(clues)) return null;
+      return /€|eur|\$|£/.test(unitOf(entity2, states)) ? 9 : 4;
+    }
+  }
+]);
+var COLD_TYPES = /* @__PURE__ */ new Set(["frigo", "congelatore"]);
+var ROLE_KEYS = Object.freeze(ROLES.map((role) => role.key));
+function candidates(entities = []) {
+  return entities.filter(
+    (entity2) => entity2 && clean10(entity2.entity_id).includes(".") && !entity2.disabled && !DIAGNOSTIC_ONLY.test(entityClues(entity2))
+  );
+}
+function proposeRoles(entities = [], states = {}, { type = "", deviceName = "" } = {}) {
+  const cold = COLD_TYPES.has(lower(type));
+  const contesto2 = {
+    deviceName,
+    /* Quanti interruttori ha davanti chi deve sceglierne uno: con uno solo non
+     * c'e' niente da confondere, con dieci si indovina — e il perche' conti
+     * sta scritto nel punteggio dell'interruttore. */
+    interruttori: candidates(entities).filter(
+      (entity2) => ["switch", "light", "fan", "input_boolean"].includes(domainOf(entity2.entity_id))
+    ).length
+  };
+  const taken = /* @__PURE__ */ new Set();
+  const proposal = {};
+  for (const role of ROLES) {
+    if (role.cold && !cold) continue;
+    let best = null;
+    for (const entity2 of candidates(entities)) {
+      if (taken.has(entity2.entity_id)) continue;
+      const score = role.score(entity2, entityClues(entity2), states, contesto2);
+      if (score == null || score <= 0) continue;
+      if (!best || score > best.score || score === best.score && entity2.entity_id.length < best.entity.entity_id.length)
+        best = { entity: entity2, score };
+    }
+    if (!best) continue;
+    taken.add(best.entity.entity_id);
+    proposal[role.key] = best.entity.entity_id;
+  }
+  if (!proposal.control_entity && /^media_player\./.test(clean10(proposal.state_entity)))
+    proposal.control_entity = proposal.state_entity;
+  return proposal;
+}
+var RUOLI_FUORI = Object.freeze([
+  "power_entity",
+  "daily_energy_entity",
+  "monthly_energy_entity",
+  "total_energy_entity"
+]);
+function recordDalloStato(entity_id, stato) {
+  const attributes = stato?.attributes || {};
+  return {
+    entity_id,
+    name: clean10(attributes.friendly_name),
+    translation_key: "",
+    unit: clean10(attributes.unit_of_measurement),
+    device_class: clean10(attributes.device_class),
+    state_class: clean10(attributes.state_class),
+    category: "",
+    disabled: false
+  };
+}
+function cercaFuoriDalDispositivo({
+  deviceName = "",
+  states = {},
+  escludi = [],
+  ruoli = RUOLI_FUORI
+} = {}) {
+  const token = nomeRidotto(deviceName).split(" ").filter((pezzo3) => pezzo3.length >= 4);
+  if (!token.length) return {};
+  const gia = new Set(escludi.map(clean10).filter(Boolean));
+  const parenti = Object.entries(states).filter(([id]) => id.startsWith("sensor.") && !gia.has(id)).map(([id, stato]) => recordDalloStato(id, stato)).filter((record2) => {
+    const parole4 = nomeRidotto(`${record2.entity_id} ${record2.name}`);
+    return token.every((pezzo3) => parole4.includes(pezzo3));
+  });
+  if (!parenti.length) return {};
+  const presi = /* @__PURE__ */ new Set();
+  const trovati = {};
+  for (const chiave2 of ruoli) {
+    const role = ROLES.find((item) => item.key === chiave2);
+    if (!role) continue;
+    let best = null;
+    for (const record2 of parenti) {
+      if (presi.has(record2.entity_id)) continue;
+      const score = role.score(record2, entityClues(record2), states, {});
+      if (score == null || score <= 0) continue;
+      if (!best || score > best.score || score === best.score && record2.entity_id.length < best.record.entity_id.length)
+        best = { record: record2, score };
+    }
+    if (!best) continue;
+    presi.add(best.record.entity_id);
+    trovati[chiave2] = best.record;
+  }
+  return trovati;
+}
+var TYPE_CLUES = Object.freeze([
+  ["lavatrice", /\b(washer dryer|lavasciuga)\b/],
+  ["asciugatrice", /\b(dryer|tumble|asciugatrice|asciug)\b/],
+  ["lavatrice", /\b(washing machine|washer|washing|lavatrice|lavatr|wash)\b/],
+  ["lavastoviglie", /\b(dishwasher|dish|lavastoviglie|lavastov)\b/],
+  ["forno", /\b(oven|forno|cooker)\b/],
+  ["microonde", /\b(microwave|microonde)\b/],
+  ["congelatore", /\b(freezer|congelatore)\b/],
+  ["frigo", /\b(fridge|refrigerator|frigorifero|frigo|cooler)\b/],
+  ["piano_cottura", /\b(hob|cooktop|induction|piano cottura|induzione)\b/],
+  ["cappa", /\b(hood|cappa|extractor)\b/],
+  ["caffe", /\b(coffee|caffe|espresso)\b/],
+  [
+    "condizionatore",
+    /\b(air conditioner|air conditioning|conditioner|condizionatore|clima|ac unit)\b/
+  ],
+  ["robot", /\b(robot|vacuum|aspirapolvere)\b/],
+  ["scaldabagno", /\b(water heater|scaldabagno|boiler)\b/],
+  ["tv", /\b(tv|television|televisore)\b/],
+  ["bollitore", /\b(kettle|bollitore)\b/],
+  ["friggitrice", /\b(air fryer|fryer|friggitrice)\b/],
+  ["ferro", /\b(iron|ferro da stiro)\b/],
+  ["ventilatore", /\b(fan|ventilatore)\b/]
+]);
+var ENTITY_TYPE_CLUES = Object.freeze([
+  ["asciugatrice", /\b(dry level|dryness|drying|tumble)\b/],
+  ["lavatrice", /\b(spin speed|spin|rinse|detergent|softener|prewash|wash)\b/],
+  ["lavastoviglie", /\b(rinse aid|salt|tabs|half load|dishwasher)\b/],
+  ["forno", /\b(oven|preheat|cavity|meat probe)\b/],
+  ["frigo", /\b(fridge|refrigerator|super cool|freezer)\b/]
+]);
+function guessApplianceType({ name, model: model2, manufacturer, entities = [] } = {}) {
+  const words = ` ${[name, model2, manufacturer].map(lower).join(" ").replaceAll(/[_\-./]+/g, " ")} `;
+  const known = new Set(APPLIANCE_CATALOG.map((item) => item.key));
+  for (const [key, pattern] of TYPE_CLUES) {
+    if (pattern.test(words) && known.has(key)) return key;
+  }
+  const clues = entities.map(entityClues).join(" ");
+  for (const [key, pattern] of ENTITY_TYPE_CLUES) {
+    if (pattern.test(clues) && known.has(key)) return key;
+  }
+  return "generico";
+}
+function roomForArea(area2, rooms2 = []) {
+  const wanted = lower(area2).normalize("NFKD").replaceAll(/[̀-ͯ]/g, "");
+  if (!wanted) return "";
+  const found = rooms2.find(
+    (room) => lower(room?.name).normalize("NFKD").replaceAll(/[̀-ͯ]/g, "") === wanted
+  );
+  return found ? clean10(found.id || found.name) : "";
+}
+function domini(device) {
+  const tutte = Array.isArray(device?.integrations) ? device.integrations.map(clean10) : [];
+  const principale = clean10(device?.integration);
+  const insieme3 = new Set(tutte.filter(Boolean));
+  if (principale) insieme3.add(principale);
+  return insieme3;
+}
+function integrationsWithDevices(catalog = {}) {
+  const devices3 = (catalog.devices || []).filter((device) => device && device.entities > 0);
+  const per = /* @__PURE__ */ new Map();
+  for (const device of devices3)
+    for (const dominio9 of domini(device)) {
+      const elenco10 = per.get(dominio9);
+      if (elenco10) elenco10.push(device);
+      else per.set(dominio9, [device]);
+    }
+  return (catalog.integrations || []).map((integration) => ({
+    ...integration,
+    devices: per.get(clean10(integration.domain)) || []
+  })).filter((integration) => integration.devices.length).sort((a, b) => lower(a.name).localeCompare(lower(b.name)));
+}
+function bindingLabel(appliance = {}, locale3 = "it") {
+  const integration = clean10(appliance.integration_name) || clean10(appliance.integration);
+  const maker = [appliance.device_manufacturer, appliance.device_model].map(clean10).filter(Boolean);
+  const count = Array.isArray(appliance.device_entities) ? appliance.device_entities.length : 0;
+  const parts = [integration, maker.join(" ")].filter(Boolean);
+  if (count)
+    parts.push(
+      count === 1 ? pick("1 entità", "1 entity", locale3) : `${count} ${pick("entità", "entities", locale3)}`
+    );
+  return parts.join(" · ");
+}
+function bindApplianceToDevice(appliance = {}, { device = {}, entities = [], integration = null, states = {}, rooms: rooms2 = [], outside = null } = {}) {
+  const next = {
+    ...appliance,
+    metadata: { ...appliance.metadata || {}, [CAMPI_SCELTI]: true }
+  };
+  const enabled = candidates(entities).map((entity2) => entity2.entity_id);
+  next.device_id = clean10(device.id);
+  next.integration = clean10(integration?.domain || device.integration);
+  next.integration_name = clean10(integration?.name) || next.integration;
+  next.device_name = clean10(device.name);
+  next.device_manufacturer = clean10(device.manufacturer);
+  next.device_model = clean10(device.model);
+  next.device_entities = [
+    ...new Set(
+      entities.filter((entity2) => !entity2?.disabled).map((entity2) => clean10(entity2.entity_id)).filter(Boolean)
+    )
+  ];
+  if (!clean10(next.name)) next.name = clean10(device.name);
+  const currentType = lower(next.visual_key || next.device_type || next.icon);
+  if (!currentType || currentType === "generico" || currentType === "appliance") {
+    const type = guessApplianceType({
+      name: device.name,
+      model: device.model,
+      manufacturer: device.manufacturer,
+      entities
+    });
+    next.icon = type;
+    next.visual_key = type;
+    next.device_type = type;
+    next.visual_type = "asset";
+  }
+  if (!clean10(next.room_id)) {
+    const room = roomForArea(device.area, rooms2);
+    if (room) next.room_id = room;
+  }
+  const proposal = proposeRoles(entities, states, {
+    type: next.visual_key,
+    deviceName: device.name
+  });
+  for (const [role, record2] of Object.entries(outside || {})) {
+    if (!proposal[role] && record2?.entity_id) proposal[role] = record2.entity_id;
+  }
+  const filled = [];
+  const kept = [];
+  for (const [role, entity2] of Object.entries(proposal)) {
+    if (clean10(next[role])) {
+      kept.push(role);
+      continue;
+    }
+    next[role] = entity2;
+    filled.push(role);
+  }
+  const total = clean10(next.total_energy_entity);
+  if (total) {
+    if (!clean10(next.history_entity)) next.history_entity = total;
+    if (!clean10(next.report_entity)) next.report_entity = total;
+  }
+  if (!clean10(next.energy_entity))
+    next.energy_entity = total || clean10(next.monthly_energy_entity) || clean10(next.daily_energy_entity);
+  next.entities = [
+    ...new Set(
+      [
+        ...(Array.isArray(appliance.entities) ? appliance.entities : []).map(
+          (entry) => clean10(typeof entry === "string" ? entry : entry?.entity || entry?.entity_id)
+        ),
+        ...ROLE_KEYS.map((role) => clean10(next[role]))
+      ].filter((entity2) => entity2.includes("."))
+    )
+  ];
+  return { appliance: next, filled, kept, enabled };
+}
+var MUTE = /^(unknown|unavailable|none|)$/i;
+var INTERACTIVE = /* @__PURE__ */ new Set([
+  "switch",
+  "select",
+  "number",
+  "button",
+  "input_boolean",
+  "light",
+  "fan",
+  /* Uno script o una scena non sono accesi o spenti: si avviano. */
+  "input_button",
+  "script",
+  "scene"
+]);
+var SI_AVVIA = /* @__PURE__ */ new Set(["button", "input_button", "script", "scene"]);
+function readableName(entity2, states) {
+  const own = clean10(entity2.name);
+  if (own) return own.charAt(0).toUpperCase() + own.slice(1);
+  const friendly = clean10(states?.[entity2.entity_id]?.attributes?.friendly_name);
+  if (friendly) return friendly;
+  const tail = clean10(entity2.entity_id).split(".").slice(1).join(".").replaceAll("_", " ");
+  return tail.charAt(0).toUpperCase() + tail.slice(1);
+}
+function readableValue(entity2, states, locale3) {
+  const state202 = states?.[entity2.entity_id];
+  const raw = clean10(state202?.state);
+  if (!state202 || MUTE.test(raw))
+    return { value: "—", numeric: Boolean(clean10(entity2.unit)), on: false };
+  const unit = clean10(state202.attributes?.unit_of_measurement) || clean10(entity2.unit);
+  const number = Number.parseFloat(raw.replace(",", "."));
+  if (Number.isFinite(number) && /^-?\d+([.,]\d+)?$/.test(raw))
+    return { value: `${raw}${unit ? ` ${unit}` : ""}`, numeric: true, on: false };
+  const apertura = /^(door|window|opening|garage_door)$/i.test(
+    clean10(state202.attributes?.device_class) || clean10(entity2.device_class)
+  );
+  if (/^(on|off)$/i.test(raw))
+    return {
+      value: apertura ? raw.toLowerCase() === "on" ? pick("Aperto", "Open", locale3) : pick("Chiuso", "Closed", locale3) : raw.toLowerCase() === "on" ? pick("Acceso", "On", locale3) : pick("Spento", "Off", locale3),
+      numeric: false,
+      on: raw.toLowerCase() === "on"
+    };
+  return {
+    value: raw.replaceAll("_", " "),
+    numeric: false,
+    on: /^(open|running|active|cleaning|heating|cooling|playing)$/i.test(raw)
+  };
+}
+function deviceEntityGroups(entities = [], states = {}, { mapped = [], locale: locale3 = "it", readOnly = false } = {}) {
+  const already = new Set((mapped || []).map(clean10));
+  const groups = { state: [], readings: [], controls: [], diagnostics: [] };
+  for (const entity2 of entities) {
+    const id = clean10(entity2?.entity_id);
+    if (!id.includes(".") || entity2.disabled) continue;
+    const domain = domainOf(id);
+    const { value, numeric, on } = readableValue(entity2, states, locale3);
+    const row = {
+      entity: id,
+      domain,
+      name: readableName(entity2, states),
+      value,
+      on,
+      mapped: already.has(id),
+      category: clean10(entity2.category),
+      control: null
+    };
+    if (INTERACTIVE.has(domain) && !readOnly) {
+      const attributes = states?.[id]?.attributes || {};
+      if (domain === "select")
+        row.control = {
+          kind: "select",
+          options: Array.isArray(attributes.options) ? attributes.options.map(clean10) : [],
+          current: clean10(states?.[id]?.state)
+        };
+      else if (domain === "number")
+        row.control = {
+          kind: "number",
+          min: attributes.min,
+          max: attributes.max,
+          step: attributes.step,
+          current: clean10(states?.[id]?.state)
+        };
+      else if (SI_AVVIA.has(domain)) row.control = { kind: "press" };
+      else row.control = { kind: "toggle", on };
+    }
+    if (entity2.category === "diagnostic") groups.diagnostics.push(row);
+    else if (row.control) groups.controls.push(row);
+    else if (numeric) groups.readings.push(row);
+    else if (value !== "—") groups.state.push(row);
+  }
+  for (const list of Object.values(groups))
+    list.sort((a, b) => a.name.localeCompare(b.name, locale3));
+  return groups;
+}
+
+// src/sections/appliance-integration-section.js
+var KEY19 = "__DASHBOARDMODERN_APPLIANCE_INTEGRATION__";
 var state17 = root[KEY19] ||= {
+  installed: false,
+  catalog: null,
+  catalogAt: 0,
+  catalogInflight: null,
+  catalogError: "",
+  entities: /* @__PURE__ */ new Map(),
+  entitiesInflight: /* @__PURE__ */ new Map()
+};
+var FRESH_MS = 5 * 60 * 1e3;
+var EVENTO_CATALOGO = "dashboardmodern:integrations-catalog";
+var EVENT = EVENTO_CATALOGO;
+function annuncia2() {
+  try {
+    root.dispatchEvent?.(new CustomEvent(EVENT));
+  } catch (_error) {
+  }
+}
+async function caricaCatalogo({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && state17.catalog && now - state17.catalogAt < FRESH_MS) return state17.catalog;
+  if (state17.catalogInflight) return state17.catalogInflight;
+  state17.catalogInflight = (async () => {
+    try {
+      const result = await chiediAlCatalogo({ type: TIPO_CATALOGO });
+      state17.catalog = {
+        integrations: Array.isArray(result?.integrations) ? result.integrations : [],
+        devices: Array.isArray(result?.devices) ? result.devices : []
+      };
+      state17.catalogAt = Date.now();
+      state17.catalogError = "";
+      annuncia2();
+      return state17.catalog;
+    } catch (error) {
+      state17.catalogError = clean(error?.message) || "socket";
+      throw error;
+    } finally {
+      state17.catalogInflight = null;
+    }
+  })();
+  return state17.catalogInflight;
+}
+var MAX_IDS_PER_RICHIESTA = 200;
+var lotto = null;
+function prenotaEntita(id) {
+  if (!lotto) {
+    const ids = /* @__PURE__ */ new Set();
+    const promise = new Promise((resolve, reject) => {
+      const parti2 = () => {
+        lotto = null;
+        const tutti = [...ids];
+        const richieste = [];
+        for (let da = 0; da < tutti.length; da += MAX_IDS_PER_RICHIESTA)
+          richieste.push(
+            chiediAlCatalogo({
+              type: TIPO_CATALOGO,
+              device_ids: tutti.slice(da, da + MAX_IDS_PER_RICHIESTA)
+            })
+          );
+        Promise.all(richieste).then(
+          (risposte) => resolve(
+            risposte.flatMap(
+              (result) => Array.isArray(result?.entities) ? result.entities : []
+            )
+          ),
+          reject
+        );
+      };
+      if (typeof root.setTimeout === "function") root.setTimeout(parti2, 0);
+      else Promise.resolve().then(parti2);
+    });
+    lotto = { ids, promise };
+  }
+  lotto.ids.add(id);
+  return lotto.promise;
+}
+async function caricaEntita(deviceId) {
+  const id = clean(deviceId);
+  if (!id) return [];
+  if (state17.entities.has(id)) return state17.entities.get(id);
+  if (state17.entitiesInflight.has(id)) return state17.entitiesInflight.get(id);
+  const promise = (async () => {
+    try {
+      const entities = await prenotaEntita(id);
+      const list = entities.filter((entity2) => clean(entity2?.device_id) === id);
+      state17.entities.set(id, list);
+      annuncia2();
+      return list;
+    } finally {
+      state17.entitiesInflight.delete(id);
+    }
+  })();
+  state17.entitiesInflight.set(id, promise);
+  return promise;
+}
+function entitaDelDispositivo(deviceId) {
+  const id = clean(deviceId);
+  if (!id) return null;
+  if (state17.entities.has(id)) return state17.entities.get(id);
+  caricaEntita(id).catch(() => {
+  });
+  return null;
+}
+function nomiDelleIntegrazioni() {
+  const nomi = {};
+  for (const riga3 of state17.catalog?.integrations || []) {
+    const dominio9 = clean(riga3?.domain);
+    if (dominio9) nomi[dominio9] = clean(riga3?.name) || dominio9;
+  }
+  return nomi;
+}
+function dispositiviDelCatalogo() {
+  if (state17.catalog) return state17.catalog.devices || [];
+  caricaCatalogo().catch(() => {
+  });
+  return [];
+}
+function badge(integration) {
+  if (integration?.custom === true)
+    return `<span class="dm-integ-badge dm-integ-badge-hacs">${t("HACS / personalizzata", "HACS / custom")}</span>`;
+  if (integration?.custom === false)
+    return `<span class="dm-integ-badge dm-integ-badge-core">${t("Ufficiale", "Official")}</span>`;
+  return "";
+}
+function rigaDispositivo(device) {
+  const dettagli = [device.manufacturer, device.model].map(clean).filter(Boolean).join(" ");
+  const stanza2 = clean(device.area);
+  const quante2 = device.entities === 1 ? t("1 entità", "1 entity") : `${device.entities} ${t("entità", "entities")}`;
+  return `<button type="button" class="dm-integ-device" data-device-id="${esc(device.id)}" data-search="${esc(`${device.name} ${dettagli} ${stanza2}`.toLowerCase())}">
+    <span class="dm-integ-device-name">${esc(device.name || device.id)}</span>
+    <span class="dm-integ-device-meta">${esc(dettagli)}${dettagli && stanza2 ? " · " : ""}${stanza2 ? `🏠 ${esc(stanza2)}` : ""}</span>
+    <span class="dm-integ-device-count">${quante2}</span>
+  </button>`;
+}
+function anteprimaEntita(entities) {
+  const accese = entities.filter((entity2) => !entity2.disabled);
+  const spente = entities.length - accese.length;
+  const nomi = accese.slice(0, 14).map((entity2) => clean(entity2.name) || entity2.entity_id.split(".")[1]).map((name) => `<span class="dm-integ-chip">${esc(name)}</span>`).join("");
+  const altre = accese.length > 14 ? `<span class="dm-integ-chip dm-integ-chip-more">+${accese.length - 14}</span>` : "";
+  const nota2 = spente ? `<small>${spente === 1 ? t("1 entità è disabilitata in Home Assistant: abilitala da lì per vederla anche qui.", "1 entity is disabled in Home Assistant: enable it there to see it here too.") : t(`${spente} entità sono disabilitate in Home Assistant: abilitale da lì per vederle anche qui.`, `${spente} entities are disabled in Home Assistant: enable them there to see them here too.`)}</small>` : "";
+  return `<div class="dm-integ-chips">${nomi}${altre}</div>${nota2}`;
+}
+function anteprimaFuori(fuori) {
+  const voci3 = Object.values(fuori);
+  if (!voci3.length) return "";
+  const elenco10 = voci3.map((record2) => `<code>${esc(record2.entity_id)}</code>`).join('<span aria-hidden="true"> · </span>');
+  return `<label class="dm-integ-fuori">
+    <input type="checkbox" data-outside checked>
+    <span>
+      <b>${voci3.length === 1 ? t("Prendi anche 1 sensore che sta fuori dal dispositivo", "Also take 1 sensor that lives outside the device") : t(`Prendi anche ${voci3.length} sensori che stanno fuori dal dispositivo`, `Also take ${voci3.length} sensors that live outside the device`)}</b>
+      <small>${t("Portano il nome di questo apparecchio ma appartengono a un'altra voce del registro: quasi sempre la presa smart sotto la macchina, o un sensore che ti sei costruito.", "They carry this appliance's name but belong to another registry entry: almost always the smart plug under the machine, or a sensor you built yourself.")}</small>
+      <small class="dm-integ-fuori-ids">${elenco10}</small>
+    </span>
+  </label>`;
+}
+function anteprimaElettrodomestico({ device, entities, integration }) {
+  const dentro2 = entities.map((entity2) => entity2.entity_id);
+  const collegato = bindApplianceToDevice(
+    {},
+    { device, entities, integration, states: allStates() }
+  ).appliance;
+  const fuori = cercaFuoriDalDispositivo({
+    deviceName: device.name,
+    states: allStates(),
+    escludi: dentro2,
+    ruoli: [
+      "power_entity",
+      "daily_energy_entity",
+      "monthly_energy_entity",
+      "total_energy_entity"
+    ].filter((ruolo) => !clean(collegato[ruolo]))
+  });
+  return {
+    etichetta: applianceCatalogLabel(collegato.visual_key, activeLocale()),
+    corpo: `${anteprimaEntita(entities)}${anteprimaFuori(fuori)}`,
+    scegli: (nodo4) => ({
+      outside: nodo4.querySelector("[data-outside]")?.checked !== false ? fuori : null
+    })
+  };
+}
+function apriMenuIntegrazioni({
+  onScelto,
+  titolo: titolo3 = "",
+  intro = "",
+  anteprima: disegnaAnteprima = anteprimaElettrodomestico,
+  /* Quali integrazioni mostrare: chi apre «Collega evcc» non vuole scegliere
+   * fra quaranta voci, vuole evcc. Senza filtro si vede tutto. */
+  filtra: filtra2 = null,
+  /* Cosa dire quando il filtro non lascia niente. */
+  vuoto: vuoto5 = "",
+  /* Oppure, quando il filtro non lascia niente, mostrare tutto lo stesso. */
+  altrimentiTutte = false
+} = {}) {
+  doc?.getElementById("dm-integ-menu")?.remove();
+  const modal = doc.createElement("div");
+  modal.id = "dm-integ-menu";
+  modal.className = "dm-section-modal dm-integ-modal";
+  modal.innerHTML = `<section class="dm-section-dialog dm-integ-dialog" role="dialog" aria-modal="true" aria-labelledby="dm-integ-title">
+    <header><strong id="dm-integ-title">🔗 ${esc(titolo3 || t("Collega a un'integrazione", "Link to an integration"))}</strong><button type="button" data-close aria-label="${t("Chiudi", "Close")}">✕</button></header>
+    <div class="dm-integ-body">
+      <p class="dm-integ-intro">${esc(intro) || t("Le integrazioni di Home Assistant, ufficiali o da HACS, con i dispositivi che portano. Scegli il tuo elettrodomestico: le sue entità entrano tutte, e le caselle della card si compilano da sole.", "Home Assistant integrations, official or from HACS, with the devices they bring. Pick your appliance: every entity comes along, and the card fields fill themselves in.")}</p>
+      <div class="dm-integ-status" data-status>${t("Leggo le integrazioni di Home Assistant…", "Reading Home Assistant integrations…")}</div>
+      <div class="dm-integ-columns" data-columns hidden>
+        <nav class="dm-integ-list" data-integrations aria-label="${t("Integrazioni", "Integrations")}"></nav>
+        <div class="dm-integ-devices">
+          <input class="ed-input dm-integ-search" type="search" data-search placeholder="🔎 ${t("Cerca un dispositivo…", "Search a device…")}" autocomplete="off">
+          <div class="dm-integ-device-list" data-devices></div>
+        </div>
+      </div>
+      <div class="dm-integ-preview" data-preview hidden></div>
+    </div>
+  </section>`;
+  doc.body.append(modal);
+  const stato = modal.querySelector("[data-status]");
+  const colonne2 = modal.querySelector("[data-columns]");
+  const navigazione = modal.querySelector("[data-integrations]");
+  const elenco10 = modal.querySelector("[data-devices]");
+  const ricerca = modal.querySelector("[data-search]");
+  const anteprima3 = modal.querySelector("[data-preview]");
+  const close = () => modal.remove();
+  modal.querySelector("[data-close]")?.addEventListener("click", close);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  let menu = [];
+  let scelta4 = null;
+  let dispositivo3 = null;
+  const disegnaDispositivi = () => {
+    const filtro = clean(ricerca.value).toLowerCase();
+    const voci3 = (scelta4?.devices || []).filter(
+      (device) => !filtro || [device.name, device.manufacturer, device.model, device.area].map(clean).join(" ").toLowerCase().includes(filtro)
+    );
+    elenco10.innerHTML = voci3.length ? voci3.map(rigaDispositivo).join("") : `<div class="dm-integ-empty">${t("Nessun dispositivo con questo nome.", "No device by that name.")}</div>`;
+    for (const button of elenco10.querySelectorAll("[data-device-id]"))
+      button.setAttribute("aria-pressed", String(button.dataset.deviceId === dispositivo3?.id));
+  };
+  const disegnaIntegrazioni = () => {
+    navigazione.innerHTML = menu.map(
+      (integration) => `<button type="button" class="dm-integ-item" data-domain="${esc(integration.domain)}" aria-pressed="${String(integration.domain === scelta4?.domain)}">
+          <span class="dm-integ-item-name">${esc(integration.name)}</span>
+          ${badge(integration)}
+          <span class="dm-integ-item-count">${integration.devices.length}</span>
+        </button>`
+    ).join("");
+  };
+  const mostraAnteprima = async (device) => {
+    dispositivo3 = device;
+    disegnaDispositivi();
+    anteprima3.hidden = false;
+    anteprima3.innerHTML = `<div class="dm-integ-status">${t("Leggo le entità del dispositivo…", "Reading the device's entities…")}</div>`;
+    let entities = [];
+    try {
+      entities = await caricaEntita(device.id);
+    } catch (error) {
+      anteprima3.innerHTML = `<div class="dm-integ-status dm-integ-error">${esc(t("Non riesco a leggere le entità: ", "Cannot read the entities: "))}${esc(error?.message || error)}</div>`;
+      return;
+    }
+    if (dispositivo3 !== device) return;
+    const letta2 = disegnaAnteprima({ device, entities, integration: scelta4 });
+    anteprima3.innerHTML = `<div class="dm-integ-preview-head">
+        <strong>${esc(device.name)}</strong>
+        <span>${esc([device.manufacturer, device.model].map(clean).filter(Boolean).join(" "))}</span>
+        ${letta2.etichetta ? `<span class="dm-integ-preview-type">${esc(t("Riconosciuto come", "Recognised as"))}: <b>${esc(letta2.etichetta)}</b></span>` : ""}
+      </div>
+      ${letta2.corpo || ""}
+      <button type="button" class="ed-btn-add dm-integ-confirm" data-confirm>🔗 ${t("Usa questo dispositivo", "Use this device")}</button>`;
+    anteprima3.querySelector("[data-confirm]")?.addEventListener("click", () => {
+      close();
+      try {
+        onScelto?.({
+          integration: scelta4,
+          device,
+          entities,
+          ...letta2.scegli?.(anteprima3) || {}
+        });
+      } catch (error) {
+        root.console?.warn?.("[DashboardModern] integrazione", error);
+      }
+    });
+  };
+  navigazione.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-domain]");
+    if (!item) return;
+    scelta4 = menu.find((integration) => integration.domain === item.dataset.domain) || null;
+    dispositivo3 = null;
+    anteprima3.hidden = true;
+    anteprima3.innerHTML = "";
+    ricerca.value = "";
+    disegnaIntegrazioni();
+    disegnaDispositivi();
+  });
+  elenco10.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-device-id]");
+    if (!button) return;
+    const device = (scelta4?.devices || []).find((item) => item.id === button.dataset.deviceId);
+    if (device) mostraAnteprima(device);
+  });
+  ricerca.addEventListener("input", disegnaDispositivi);
+  caricaCatalogo().then((catalog) => {
+    if (!modal.isConnected) return;
+    const tutte = integrationsWithDevices(catalog);
+    const filtrate = typeof filtra2 === "function" ? tutte.filter((voce3) => filtra2(voce3)) : tutte;
+    menu = filtrate.length || !altrimentiTutte ? filtrate : tutte;
+    if (!menu.length) {
+      stato.textContent = tutte.length && vuoto5 || t(
+        "Nessuna integrazione con dispositivi trovata: in Home Assistant non c'è ancora un dispositivo con delle entità.",
+        "No integration with devices found: Home Assistant does not have a device with entities yet."
+      );
+      return;
+    }
+    stato.hidden = true;
+    colonne2.hidden = false;
+    scelta4 = menu[0];
+    disegnaIntegrazioni();
+    disegnaDispositivi();
+  }).catch((error) => {
+    if (!modal.isConnected) return;
+    stato.classList.add("dm-integ-error");
+    stato.textContent = `${t("Non riesco a leggere le integrazioni: ", "Cannot read the integrations: ")}${clean(error?.message) || error}`;
+  });
+  return modal;
+}
+function appliances2() {
+  const stored = dashboardStore()?.getSection?.("appliances");
+  return Array.isArray(stored) ? stored.slice() : readJson("cd_appliances", []);
+}
+async function creaDaDispositivo({ integration, device, entities, outside }) {
+  const rooms2 = section("rooms", readJson("cd_stanze", []));
+  const { appliance, filled } = bindApplianceToDevice(
+    {
+      id: `appl_${Date.now().toString(36)}`,
+      name: "",
+      icon: "generico",
+      entities: [],
+      threshold_run: 5,
+      threshold_standby: 1
+    },
+    { integration, device, entities, outside, states: allStates(), rooms: rooms2 }
+  );
+  if (tipoACiclo(appliance)) {
+    delete appliance.threshold_run;
+    delete appliance.threshold_standby;
+  }
+  const store = dashboardStore();
+  let indice = -1;
+  if (store?.addItem) {
+    await store.addItem("appliances", appliance);
+    indice = appliances2().findIndex((item) => item.id === appliance.id);
+  } else {
+    const list = appliances2();
+    list.push(appliance);
+    writeJsonIfChanged("cd_appliances", list);
+    indice = list.length - 1;
+    root.cdMarkDirty?.();
+    root.cdSyncPush?.();
+  }
+  root.cdEnsureSectionVisible?.("appliances");
+  root.renderAppliances?.();
+  root.renderApplianceSection?.(true);
+  root.cdRebuildReportDevices?.();
+  root.buildReportSelect?.();
+  root.editorSwitch?.("appliances");
+  const quante2 = filled.length;
+  root.edToast?.(
+    quante2 ? t(
+      `${appliance.name} aggiunto: ${quante2} caselle compilate dall'integrazione`,
+      `${appliance.name} added: ${quante2} fields filled from the integration`
+    ) : t(
+      `${appliance.name} aggiunto dall'integrazione`,
+      `${appliance.name} added from the integration`
+    )
+  );
+  if (indice >= 0) root.setTimeout?.(() => root.edApplEdit?.(indice), 120);
+}
+function vesteLaScheda() {
+  const body = doc?.getElementById("ed-body");
+  const nome = body?.querySelector?.("#appl-name");
+  if (!body || !nome) return;
+  const form = nome.closest(".ed-form");
+  if (form && !form.querySelector(".dm-integ-invito")) {
+    const invito = doc.createElement("div");
+    invito.className = "dm-integ-invito";
+    invito.innerHTML = `<button type="button" class="ed-btn-add dm-integ-add" data-dm-integ-add>🔗 ${t("Aggiungi da un'integrazione", "Add from an integration")}</button>
+      <small>${t("hOn, Home Connect, Miele, LG ThinQ, SmartThings, una presa Shelly… scegli il dispositivo e l'apparecchio arriva con tutte le sue entità già al posto giusto. Oppure, qui sotto, una entità alla volta.", "hOn, Home Connect, Miele, LG ThinQ, SmartThings, a Shelly plug… pick the device and the appliance arrives with all its entities in the right place. Or, below, one entity at a time.")}</small>`;
+    invito.querySelector("[data-dm-integ-add]")?.addEventListener("click", () => {
+      apriMenuIntegrazioni({
+        titolo: t("Aggiungi da un'integrazione", "Add from an integration"),
+        onScelto: (scelta4) => creaDaDispositivo(scelta4).catch(
+          (error) => root.alert?.(
+            `${t("Salvataggio fallito: ", "Save failed: ")}${error?.message || error}`
+          )
+        )
+      });
+    });
+    form.prepend(invito);
+  }
+  const lista7 = appliances2();
+  const righe5 = body.querySelectorAll(".ed-list > .ed-row");
+  if (righe5.length !== lista7.length) return;
+  righe5.forEach((riga3, indice) => {
+    const appliance = lista7[indice];
+    const testa = riga3.querySelector(".ed-row-new");
+    if (!testa || !appliance || !clean(appliance.integration)) return;
+    if (testa.querySelector(".dm-integ-pin")) return;
+    const pin = doc.createElement("span");
+    pin.className = "dm-integ-pin";
+    pin.title = bindingLabel(appliance, activeLocale());
+    pin.textContent = `🔗 ${clean(appliance.integration_name) || clean(appliance.integration)}`;
+    testa.append(" ", pin);
+  });
+}
+function css2() {
+  return `
+    .dm-integ-invito{display:grid;gap:6px;margin:0 0 12px;padding:12px;border-radius:14px;border:1px dashed color-mix(in srgb,#0ea5e9 45%,transparent);background:color-mix(in srgb,#0ea5e9 7%,transparent)}
+    /* Il fondo scuro va insieme alla scritta chiara: la classe di base nasce
+       celeste con la scritta blu, e qui si cambiava solo il fondo — restava
+       blu su blu, e il tasto si vedeva ma la scritta no. */
+    .dm-integ-invito .dm-integ-add{margin:0!important;background:linear-gradient(135deg,#0369a1,#075985)!important;color:#fff!important}
+    .dm-integ-invito small{font-size:11px;line-height:1.45;color:var(--text-dim,#64748b);font-weight:600}
+    .dm-integ-pin{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.3px;vertical-align:middle;color:#0369a1;background:rgba(14,165,233,.14)}
+    /* La colonna del dialogo e' una sola e non puo' crescere.
+       Senza dirlo, la traccia implicita e' larga quanto il contenuto piu'
+       largo che non sa stringersi — qui l'intestazione, che tiene titolo e
+       chiusura su una riga sola: su un telefono da 390 la finestra usciva a
+       424 e il tasto CHIUDI restava mezzo fuori. */
+    .dm-integ-modal .dm-integ-dialog{grid-template-rows:auto minmax(0,1fr)!important;grid-template-columns:minmax(0,1fr)!important}
+    .dm-integ-modal .dm-integ-dialog>header{min-width:0!important}
+    .dm-integ-modal .dm-integ-dialog>header>strong{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+    .dm-integ-body{display:flex;flex-direction:column;gap:10px;min-height:0;padding:14px 18px 18px;overflow:hidden}
+    .dm-integ-intro,.dm-integ-status{flex:0 0 auto}
+    .dm-integ-intro{margin:0;font-size:12.5px;line-height:1.5;color:var(--text-dim,#64748b);font-weight:600}
+    .dm-integ-status{padding:10px 12px;border-radius:12px;font-size:12.5px;font-weight:700;color:var(--text-dim,#64748b);background:color-mix(in srgb,var(--secondary-background-color,#f1f5f9) 70%,transparent)}
+    .dm-integ-status[hidden]{display:none}
+    .dm-integ-error{color:#b91c1c;background:rgba(239,68,68,.1)}
+    .dm-integ-columns{flex:1 1 auto;display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:12px;min-height:0}
+    .dm-integ-columns[hidden]{display:none}
+    .dm-integ-list{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0;overflow-y:auto;padding-right:2px}
+    .dm-integ-item{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name count" "badge count";align-items:center;gap:2px 8px;padding:8px 10px;border:1px solid var(--divider-color,#e2e8f0);border-radius:12px;background:var(--card-background-color,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer}
+    .dm-integ-item[aria-pressed="true"]{border-color:#0ea5e9;box-shadow:0 0 0 2px color-mix(in srgb,#0ea5e9 18%,transparent);background:color-mix(in srgb,#0ea5e9 8%,var(--card-background-color,#fff))}
+    .dm-integ-item-name{grid-area:name;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .dm-integ-item-count{grid-area:count;min-width:22px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:900;text-align:center;color:#0369a1;background:rgba(14,165,233,.14)}
+    .dm-integ-badge{grid-area:badge;justify-self:start;padding:1px 7px;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:.6px;text-transform:uppercase}
+    .dm-integ-badge-core{color:#166534;background:rgba(22,163,74,.14)}
+    .dm-integ-badge-hacs{color:#6d28d9;background:rgba(139,92,246,.16)}
+    .dm-integ-devices{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-width:0;min-height:0}
+    .dm-integ-search{margin:0!important;width:100%!important;box-sizing:border-box!important}
+    .dm-integ-device-list{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;padding-right:2px}
+    .dm-integ-device{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name count" "meta count";gap:2px 10px;align-items:center;padding:10px 12px;border:1px solid var(--divider-color,#e2e8f0);border-radius:14px;background:var(--card-background-color,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer}
+    .dm-integ-device[aria-pressed="true"]{border-color:#0ea5e9;box-shadow:0 0 0 2px color-mix(in srgb,#0ea5e9 18%,transparent)}
+    .dm-integ-device-name{grid-area:name;font-size:13.5px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .dm-integ-device-meta{grid-area:meta;font-size:11px;font-weight:650;color:var(--text-dim,#64748b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .dm-integ-device-count{grid-area:count;font-size:10.5px;font-weight:900;white-space:nowrap;color:#0369a1}
+    .dm-integ-empty{padding:14px;font-size:12px;font-weight:700;color:var(--text-dim,#64748b);text-align:center}
+    .dm-integ-preview{flex:0 1 auto;display:grid;align-content:start;gap:8px;max-height:46%;overflow-y:auto;padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,#0ea5e9 35%,transparent);background:color-mix(in srgb,#0ea5e9 6%,transparent)}
+    .dm-integ-preview[hidden]{display:none}
+    .dm-integ-preview-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:12px;color:var(--text-dim,#64748b);font-weight:650}
+    .dm-integ-preview-head strong{font-size:14px;color:var(--text,#0f172a)}
+    .dm-integ-preview-type b{color:#0369a1}
+    .dm-integ-chips{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:4px}
+    .dm-integ-chip{padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:750;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#e2e8f0)}
+    .dm-integ-chip-more{color:#0369a1;border-color:transparent;background:rgba(14,165,233,.14)}
+    .dm-integ-fuori{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;gap:2px 10px!important;align-items:start!important;margin:12px 0 0!important;padding:11px 13px!important;border-radius:14px!important;border:1px solid color-mix(in srgb,#0ea5e9 32%,transparent)!important;background:color-mix(in srgb,#0ea5e9 7%,transparent)!important;cursor:pointer!important}
+    .dm-integ-fuori input{margin:3px 0 0!important;width:16px!important;height:16px!important;accent-color:#0ea5e9!important}
+    .dm-integ-fuori>span{display:grid!important;gap:3px!important;min-width:0!important}
+    .dm-integ-fuori b{font-size:12.5px!important;font-weight:850!important}
+    .dm-integ-fuori small{font-size:11px!important;line-height:1.45!important;color:var(--secondary-text-color,#64748b)!important}
+    .dm-integ-fuori-ids code{font-size:10.5px!important;color:#0369a1!important;overflow-wrap:anywhere!important}
+    .dm-integ-preview small{font-size:11px;font-weight:650;color:var(--text-dim,#64748b)}
+    .dm-integ-confirm{margin:2px 0 0!important;padding:12px!important;background:linear-gradient(135deg,#0ea5e9,#0369a1)!important}
+    @media(max-width:640px){
+      .dm-integ-modal .dm-integ-dialog>header{padding:14px!important}
+      .dm-integ-body{padding:12px 14px 14px}
+      .dm-integ-columns{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+      /* Una fila che scorre di lato: senza la larghezza minima azzerata, la
+         sua larghezza naturale — tutte le integrazioni una accanto all'altra —
+         allargava la griglia, e con lei la finestra, oltre lo schermo del
+         telefono. */
+      .dm-integ-list{flex-direction:row;flex-wrap:nowrap;max-width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
+      .dm-integ-item{flex:0 0 auto;min-width:150px;max-width:70vw}
+    }
+  `;
+}
+function installApplianceIntegrationSection() {
+  if (!doc || state17.installed) return;
+  state17.installed = true;
+  installStyle("dm-appliance-integration-style", css2());
+  onEditorRedraw("__dmApplIntegrazione", () => root.queueMicrotask?.(vesteLaScheda));
+  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:editor-rendered"])
+    root.addEventListener?.(evento, () => root.queueMicrotask?.(vesteLaScheda));
+  vesteLaScheda();
+}
+if (doc?.readyState === "loading") {
+  doc.addEventListener("DOMContentLoaded", installApplianceIntegrationSection, { once: true });
+} else {
+  senzaCadere(installApplianceIntegrationSection);
+}
+
+// src/sections/auto-termica-section.js
+var KEY20 = "__DASHBOARDMODERN_AUTO_TERMICA__";
+var eDispositivoGdaauto = (device) => clean(device?.integration).toLowerCase() === "gdaauto" || Array.isArray(device?.integrations) && device.integrations.some((dominio9) => clean(dominio9).toLowerCase() === "gdaauto");
+function recuperaLeCaselleNuove() {
+  if (!root) return;
+  const dispositivi = dispositiviDelCatalogo();
+  if (!Array.isArray(dispositivi) || !dispositivi.length) return;
+  const gdaauto = dispositivi.filter(eDispositivoGdaauto);
+  if (!gdaauto.length) return;
+  const prossime = { ...readJson("cd_entity_overrides", {}) || {} };
+  let cambiato2 = false;
+  for (const dispositivo3 of gdaauto) {
+    const entita3 = entitaDelDispositivo(dispositivo3?.id);
+    if (!entita3) continue;
+    for (const [ref, id] of Object.entries(caselleDaRecuperare(prossime, entita3))) {
+      prossime[ref] = id;
+      cambiato2 = true;
+    }
+  }
+  if (!cambiato2) return;
+  writeJsonIfChanged("cd_entity_overrides", prossime);
+  if (root.ENTITY_OVERRIDES && typeof root.ENTITY_OVERRIDES === "object")
+    for (const ref of Object.keys(prossime)) root.ENTITY_OVERRIDES[ref] = prossime[ref];
+  if (typeof root.setTimeout === "function")
+    root.setTimeout(() => {
+      try {
+        root.render?.();
+      } catch (_errore) {
+      }
+    }, 0);
+}
+var state18 = root[KEY20] ||= {
   installed: false,
   frame: 0,
   firma: "",
@@ -17703,8 +19235,8 @@ function scriviLaCapacita(valore3) {
   const nuovo = scritto3 === "" ? "" : Number.isFinite(numero48) && numero48 > 0 ? scritto3 : null;
   if (nuovo === null) return false;
   if (!casa3 && !auto) {
-    state17.capacitaInBozza = nuovo;
-    state17.autoPrimaDellaBozza = new Set(
+    state18.capacitaInBozza = nuovo;
+    state18.autoPrimaDellaBozza = new Set(
       profiles().map((voce3) => clean(voce3?.[VEHICLE_KEY_FIELD])).filter(Boolean)
     );
     return true;
@@ -18198,7 +19730,7 @@ function accantoAllAnello(page2, testa) {
   contaLeRigheAccanto(potenza2, ricarica3);
   if (!testa) {
     nodo4?.remove();
-    state17.testa = "";
+    state18.testa = "";
     return;
   }
   if (!righe5) return;
@@ -18206,11 +19738,11 @@ function accantoAllAnello(page2, testa) {
     nodo4 = doc.createElement("div");
     nodo4.className = "dm-auto-testa";
     righe5.prepend(nodo4);
-    state17.testa = "";
+    state18.testa = "";
   }
-  if (state17.testa !== testa) {
+  if (state18.testa !== testa) {
     nodo4.innerHTML = testa;
-    state17.testa = testa;
+    state18.testa = testa;
   }
 }
 function quadroMarkup(lettura4, tipo, pillole = [], { conAltro = false } = {}) {
@@ -18270,25 +19802,29 @@ function dipingi() {
   const carica2 = Number(allStates()?.[clean(vehicleBatteryEntity(auto || {}))]?.state);
   page2.dataset.dmBatteria = String(Number.isFinite(carica2));
   let blocco3 = page2.querySelector(":scope .dm-termica");
+  try {
+    recuperaLeCaselleNuove();
+  } catch (_errore) {
+  }
   const lettura4 = letturaTermica(auto?.ov || auto?.overrides || {}, allStates(), root.resolveEntity);
   const mezzo = mezzoInPagina();
   const gomme = gommeMarkup(lettura4, mezzo);
   const elettrica = !tipo;
-  const dati = datiMarkup(lettura4, { tipo, aperti: state17.altriAperti });
+  const dati = datiMarkup(lettura4, { tipo, aperti: state18.altriAperti });
   const conDati = Boolean(dati.carte.length || dati.altri || dati.pillole.length);
   const soloGomme = elettrica && !conDati;
   accantoAllAnello(page2, tipo === "termica" ? "" : testaMarkup3(lettura4, tipo, dati.pillole));
   if (elettrica && !conDati && !gomme.quadretto && !gomme.riassunto) {
     if (blocco3) blocco3.remove();
-    state17.firma = "";
+    state18.firma = "";
     return;
   }
   const potenza2 = page2.querySelector(".dm-evv-power");
   const dopo = potenza2 && potenza2.parentElement === hero.parentElement ? potenza2 : hero;
   if (blocco3 && blocco3.previousElementSibling !== dopo) dopo.insertAdjacentElement("afterend", blocco3);
   const firma2 = JSON.stringify([tipo, mezzo, lettura4, readJson("cd_slot_labels", {})]);
-  if (state17.firma === firma2 && blocco3) return;
-  state17.firma = firma2;
+  if (state18.firma === firma2 && blocco3) return;
+  state18.firma = firma2;
   if (!blocco3) {
     blocco3 = doc.createElement("section");
     blocco3.className = "dm-termica";
@@ -18307,24 +19843,24 @@ function dipingi() {
     ${dati.altri}`;
 }
 function schedule2() {
-  if (state17.frame) return;
+  if (state18.frame) return;
   const giro2 = () => {
-    state17.frame = 0;
+    state18.frame = 0;
     try {
       dipingi();
     } catch (error) {
       root.console?.warn?.("[DashboardModern] auto termica", error);
     }
   };
-  state17.frame = root.requestAnimationFrame?.(giro2) || 0;
-  if (!state17.frame) giro2();
+  state18.frame = root.requestAnimationFrame?.(giro2) || 0;
+  if (!state18.frame) giro2();
 }
 function posaLaCapacitaDellaBozza() {
-  const inAttesa = clean(state17.capacitaInBozza);
+  const inAttesa = clean(state18.capacitaInBozza);
   if (!inAttesa || bozzaAperta()) return;
-  const nate = state17.autoPrimaDellaBozza;
-  state17.capacitaInBozza = "";
-  state17.autoPrimaDellaBozza = null;
+  const nate = state18.autoPrimaDellaBozza;
+  state18.capacitaInBozza = "";
+  state18.autoPrimaDellaBozza = null;
   const auto = editedVehicle();
   const uid = clean(auto?.[VEHICLE_KEY_FIELD]);
   if (!uid || clean(auto[VEHICLE_CAPACITY_FIELD])) return;
@@ -18332,17 +19868,17 @@ function posaLaCapacitaDellaBozza() {
   salvaAuto(updateVehicle(profiles(), uid, { [VEHICLE_CAPACITY_FIELD]: inAttesa }));
 }
 function renderAutoTermica() {
-  state17.firma = "";
+  state18.firma = "";
   schedule2();
 }
 function evVisible() {
   return Boolean(doc?.getElementById("page-ev")?.classList.contains("active"));
 }
 function onClick3(event) {
-  if (state17.dietro)
+  if (state18.dietro)
     root.requestAnimationFrame?.(() => {
-      if (!state17.dietro || !evVisible()) return;
-      state17.dietro = false;
+      if (!state18.dietro || !evVisible()) return;
+      state18.dietro = false;
       schedule2();
     });
   const misuraToccata = event.target?.closest?.(
@@ -18757,8 +20293,8 @@ function installStyles5() {
   );
 }
 function installAutoTermica() {
-  if (!doc || state17.installed) return false;
-  state17.installed = true;
+  if (!doc || state18.installed) return false;
+  state18.installed = true;
   installStyles5();
   registraTitoloDiPagina("page-ev", () => titoloDellaPagina());
   mettiLeCaselle();
@@ -18768,7 +20304,7 @@ function installAutoTermica() {
     "toggle",
     (event) => {
       const tendina4 = event.target;
-      if (tendina4?.classList?.contains?.("dm-auto-altri")) state17.altriAperti = Boolean(tendina4.open);
+      if (tendina4?.classList?.contains?.("dm-auto-altri")) state18.altriAperti = Boolean(tendina4.open);
     },
     true
   );
@@ -18800,7 +20336,7 @@ function installAutoTermica() {
     });
   root.addEventListener?.("dashboardmodern:state-changed", () => {
     if (evVisible()) schedule2();
-    else state17.dietro = true;
+    else state18.dietro = true;
   });
   rinominaLaLinguettaDellAuto();
   ensureTendinaMotore();
@@ -18810,14 +20346,14 @@ function installAutoTermica() {
 senzaCadere(installAutoTermica);
 
 // src/core/le-voci-del-target.js
-var clean9 = (value) => String(value ?? "").trim();
+var clean11 = (value) => String(value ?? "").trim();
 var QUANTE_AL_MASSIMO = 25;
 var numero7 = (valore3) => {
   const letto = Number(valore3);
   return Number.isFinite(letto) ? letto : null;
 };
 function vocePerOpzione(opzione) {
-  const valore3 = clean9(opzione);
+  const valore3 = clean11(opzione);
   if (!valore3) return null;
   return { valore: valore3, testo: /^\d+(?:[.,]\d+)?$/.test(valore3) ? `${valore3}%` : valore3 };
 }
@@ -18874,7 +20410,7 @@ function vociDelTarget(stato) {
 }
 function conQuellaDiAdesso(voci3, stato) {
   if (!voci3.length || voceDiAdesso(voci3, stato?.state)) return voci3;
-  const scritto3 = clean9(stato?.state).replace(",", ".");
+  const scritto3 = clean11(stato?.state).replace(",", ".");
   const adesso3 = Number.parseFloat(scritto3);
   if (!Number.isFinite(adesso3)) return voci3;
   const min = numero7(stato?.attributes?.min);
@@ -18887,7 +20423,7 @@ function conQuellaDiAdesso(voci3, stato) {
 }
 function voceDiAdesso(voci3, stato) {
   const elenco10 = Array.isArray(voci3) ? voci3 : [];
-  const grezzo2 = clean9(stato);
+  const grezzo2 = clean11(stato);
   if (!grezzo2) return "";
   const esatta = elenco10.find((voce3) => voce3.valore === grezzo2);
   if (esatta) return esatta.valore;
@@ -18900,8 +20436,8 @@ function voceDiAdesso(voci3, stato) {
 }
 
 // src/sections/ev-stato-e-target-section.js
-var KEY20 = "__DASHBOARDMODERN_EV_STATO_E_TARGET__";
-var state18 = root[KEY20] ||= { installed: false, frame: 0 };
+var KEY21 = "__DASHBOARDMODERN_EV_STATO_E_TARGET__";
+var state19 = root[KEY21] ||= { installed: false, frame: 0 };
 var COLORI_STATO = Object.freeze({
   C: ["#06b6d4", "rgba(6,182,212,0.25)"],
   B: ["#f59e0b", "rgba(245,158,11,0.25)"],
@@ -19110,19 +20646,19 @@ function renderEvStatoETarget() {
   return true;
 }
 function schedule3() {
-  if (state18.frame) return;
+  if (state19.frame) return;
   const run2 = () => {
-    state18.frame = 0;
+    state19.frame = 0;
     if (siGuarda()) renderEvStatoETarget();
   };
-  state18.frame = root.requestAnimationFrame?.(run2) || root.setTimeout?.(run2, 0) || 0;
+  state19.frame = root.requestAnimationFrame?.(run2) || root.setTimeout?.(run2, 0) || 0;
 }
 function dipingiPrimaCheSiVeda() {
   if (siGuarda()) renderEvStatoETarget();
 }
 function installEvStatoETargetSection() {
-  if (!doc || state18.installed) return false;
-  state18.installed = true;
+  if (!doc || state19.installed) return false;
+  state19.installed = true;
   wrapFunction("render", "__dmEvStatoETargetRender", dipingiPrimaCheSiVeda);
   for (const evento of [
     "dashboardmodern:legacy-ready",
@@ -19145,8 +20681,8 @@ function installEvStatoETargetSection() {
 }
 
 // src/sections/il-popup-dell-auto-racconta-section.js
-var KEY21 = "__DASHBOARDMODERN_POPUP_AUTO_RACCONTA__";
-var state19 = root[KEY21] ||= { installed: false };
+var KEY22 = "__DASHBOARDMODERN_POPUP_AUTO_RACCONTA__";
+var state20 = root[KEY22] ||= { installed: false };
 function statoUmanoEV(codice) {
   const voce3 = clean(codice).toLowerCase();
   if (!voce3 || voce3 === "—") return "";
@@ -19329,8 +20865,8 @@ var STILE2 = `
 .dm-evv-row-val.v-ev-remain .dm-ev-fine{font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;letter-spacing:0;opacity:.72}
 `;
 function installPopupAutoRacconta() {
-  if (!doc || state19.installed) return;
-  state19.installed = true;
+  if (!doc || state20.installed) return;
+  state20.installed = true;
   installStyle("dm-popup-auto-racconta-style", STILE2);
   wrapFunction("render", "__dmPopupAutoRacconta", rivesti);
   for (const evento of [
@@ -19349,7 +20885,7 @@ if (doc?.readyState === "loading") {
 }
 
 // src/core/pool-model.js
-var clean10 = (value) => String(value ?? "").trim();
+var clean12 = (value) => String(value ?? "").trim();
 var numero9 = (value) => {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : null;
@@ -19380,16 +20916,16 @@ var POOL_DEFAULTS = Object.freeze({
 });
 function poolIsConfigured(pool = {}) {
   return Boolean(
-    clean10(pool.tempEnt) || clean10(pool.pumpEnt) || clean10(pool.phEnt) || clean10(pool.clEnt) || clean10(pool.heatEnt) || clean10(pool.lightEnt)
+    clean12(pool.tempEnt) || clean12(pool.pumpEnt) || clean12(pool.phEnt) || clean12(pool.clEnt) || clean12(pool.heatEnt) || clean12(pool.lightEnt)
   );
 }
 function normalizzata(source = {}, index = 0) {
-  const pool = { id: clean10(source.id) || (index === 0 ? "piscina" : `piscina-${index + 1}`) };
+  const pool = { id: clean12(source.id) || (index === 0 ? "piscina" : `piscina-${index + 1}`) };
   for (const field of POOL_FIELDS) {
     if (source[field] !== void 0 && source[field] !== null) pool[field] = source[field];
     else if (POOL_DEFAULTS[field] !== void 0) pool[field] = POOL_DEFAULTS[field];
   }
-  pool.name = clean10(source.name);
+  pool.name = clean12(source.name);
   return pool;
 }
 function poolList(stored = {}) {
@@ -19416,7 +20952,7 @@ function storedPools(list = [], previous = {}) {
   return result;
 }
 function poolRunKey(pool = {}, index = 0) {
-  return index === 0 ? "cd_pool_run" : `cd_pool_run_${clean10(pool.id) || index}`;
+  return index === 0 ? "cd_pool_run" : `cd_pool_run_${clean12(pool.id) || index}`;
 }
 function poolTargetHours(pool = {}, temperature = null) {
   if (pool.autoHours) {
@@ -19435,7 +20971,7 @@ function poolRunToday(stored = {}, today = "") {
 var SCALDABAGNI_KEY = "cd_scaldabagni";
 var BASE_ACQUA = 15;
 var TOLLERANZA = 0.5;
-var clean11 = (value) => String(value ?? "").trim();
+var clean13 = (value) => String(value ?? "").trim();
 var numero10 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const dato2 = Number(valore3);
@@ -19443,12 +20979,12 @@ var numero10 = (valore3) => {
 };
 var WATER_HEATER_RE = /^water_heater\.[a-z0-9_]+$/i;
 function isWaterHeaterEntity(value) {
-  return WATER_HEATER_RE.test(clean11(value));
+  return WATER_HEATER_RE.test(clean13(value));
 }
 var ACCESI2 = /^(on|true|1|heat|heating|eco|performance|high_demand|electric|gas|heat_pump)$/i;
 var SPENTI2 = /^(off|false|0|standby|idle|none)$/i;
 function accesoDalloStato2(state202) {
-  const valore3 = clean11(state202);
+  const valore3 = clean13(state202);
   if (ACCESI2.test(valore3)) return true;
   if (SPENTI2.test(valore3)) return false;
   return null;
@@ -19456,17 +20992,17 @@ function accesoDalloStato2(state202) {
 function normalizeScaldabagni(values) {
   if (!Array.isArray(values)) return [];
   return values.map((item, index) => ({
-    id: clean11(item?.id) || `scaldabagno-${index + 1}`,
-    name: clean11(item?.name),
-    room: clean11(item?.room || item?.room_id),
+    id: clean13(item?.id) || `scaldabagno-${index + 1}`,
+    name: clean13(item?.name),
+    room: clean13(item?.room || item?.room_id),
     /* L'entita' intera di Home Assistant, quando c'e': si porta dietro
      * stato, temperatura e obiettivo tutti insieme. */
-    entity: clean11(item?.entity || item?.entity_id),
-    interruttore: clean11(item?.interruttore || item?.switch),
-    temperatura: clean11(item?.temperatura || item?.temperature),
-    obiettivo: clean11(item?.obiettivo || item?.target),
-    potenza: clean11(item?.potenza || item?.power),
-    energia: clean11(item?.energia || item?.energy)
+    entity: clean13(item?.entity || item?.entity_id),
+    interruttore: clean13(item?.interruttore || item?.switch),
+    temperatura: clean13(item?.temperatura || item?.temperature),
+    obiettivo: clean13(item?.obiettivo || item?.target),
+    potenza: clean13(item?.potenza || item?.power),
+    energia: clean13(item?.energia || item?.energy)
   })).filter(
     (item) => item.entity || item.interruttore || item.temperatura || item.obiettivo || item.potenza || item.energia
   );
@@ -19479,7 +21015,7 @@ function entitaDiUnoScaldabagno(row) {
     row?.obiettivo,
     row?.potenza,
     row?.energia
-  ].map(clean11).filter(Boolean);
+  ].map(clean13).filter(Boolean);
 }
 function quotaVersoObiettivo(temperatura, obiettivo, base = BASE_ACQUA) {
   const ora8 = numero10(temperatura);
@@ -19500,11 +21036,11 @@ function statoScaldabagno({ acceso: acceso4, temperatura, obiettivo } = {}) {
 }
 function letturaScaldabagno(row = {}, states = {}, resolve = (value) => value) {
   const leggi4 = (riferimento2) => {
-    const chiave2 = clean11(riferimento2);
+    const chiave2 = clean13(riferimento2);
     if (!chiave2) return null;
     let entity2 = chiave2;
     try {
-      entity2 = clean11(resolve(chiave2)) || chiave2;
+      entity2 = clean13(resolve(chiave2)) || chiave2;
     } catch (_error) {
       entity2 = chiave2;
     }
@@ -19523,10 +21059,10 @@ function letturaScaldabagno(row = {}, states = {}, resolve = (value) => value) {
   const energia = numero10(leggi4(row.energia)?.state);
   const base = numero10(attributi.min_temp) ?? BASE_ACQUA;
   const vera2 = (riferimento2) => {
-    const chiave2 = clean11(riferimento2);
+    const chiave2 = clean13(riferimento2);
     if (!chiave2) return "";
     try {
-      return clean11(resolve(chiave2)) || chiave2;
+      return clean13(resolve(chiave2)) || chiave2;
     } catch (_error) {
       return chiave2;
     }
@@ -19536,15 +21072,15 @@ function letturaScaldabagno(row = {}, states = {}, resolve = (value) => value) {
   );
   return {
     id: row.id,
-    name: clean11(row.name) || clean11(attributi.friendly_name) || clean11(row.entity),
+    name: clean13(row.name) || clean13(attributi.friendly_name) || clean13(row.entity),
     obiettivoEntita: isWaterHeaterEntity(row.entity) ? vera2(row.entity) : vera2(row.obiettivo),
     da: Number.isFinite(cambio) ? cambio : null,
-    room: clean11(row.room),
-    entity: clean11(row.entity),
-    interruttore: clean11(row.interruttore),
+    room: clean13(row.room),
+    entity: clean13(row.entity),
+    interruttore: clean13(row.interruttore),
     /* Cosa si puo' comandare: l'interruttore se c'e', altrimenti l'entita'
      * intera quando e' un water_heater, che si accende e si spegne da se'. */
-    comandabile: clean11(row.interruttore) || (isWaterHeaterEntity(row.entity) ? row.entity : ""),
+    comandabile: clean13(row.interruttore) || (isWaterHeaterEntity(row.entity) ? row.entity : ""),
     acceso: acceso4,
     temperatura,
     obiettivo,
@@ -19563,7 +21099,7 @@ function suggerisciScaldabagni(states = {}, esistenti = []) {
   );
   return Object.entries(states).filter(([entity2]) => isWaterHeaterEntity(entity2) && !noti.has(entity2.toLowerCase())).map(([entity2, state202]) => ({
     entity: entity2,
-    name: clean11(state202?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
+    name: clean13(state202?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
   }));
 }
 
@@ -19586,7 +21122,7 @@ var CASELLE_UPS = Object.freeze([
   { campo: "potenza", tipo: "watt" },
   { campo: "temperatura", tipo: "gradi" }
 ]);
-var clean12 = (value) => String(value ?? "").trim();
+var clean14 = (value) => String(value ?? "").trim();
 var numero11 = (valore3) => {
   if (valore3 === null || valore3 === void 0 || valore3 === "") return null;
   const dato2 = Number(valore3);
@@ -19596,7 +21132,7 @@ var IN_LINEA = /* @__PURE__ */ new Set(["ol", "online", "on_line", "mains", "uti
 var A_BATTERIA = /* @__PURE__ */ new Set(["ob", "onbatt", "onbattery", "on_battery", "battery", "backup"]);
 var SCARICA = /* @__PURE__ */ new Set(["lb", "lowbatt", "low_battery"]);
 function sigle(state202) {
-  return clean12(state202).toLowerCase().split(/[\s,|/]+/).filter(Boolean);
+  return clean14(state202).toLowerCase().split(/[\s,|/]+/).filter(Boolean);
 }
 function reteDalloStato(state202) {
   const pezzi2 = sigle(state202);
@@ -19618,11 +21154,11 @@ function normalizzaUps(stored, posizione = 0) {
     ...dato2,
     /* Un gruppo scritto prima che gli uid esistessero ne riceve uno qui, dalla
      * sua posizione — e da quel momento se lo tiene, perche' viene scritto. */
-    [CAMPO_UID_UPS]: clean12(dato2[CAMPO_UID_UPS]) || `${PREFISSO_UPS}-${posizione + 1}`,
-    name: clean12(dato2.name),
+    [CAMPO_UID_UPS]: clean14(dato2[CAMPO_UID_UPS]) || `${PREFISSO_UPS}-${posizione + 1}`,
+    name: clean14(dato2.name),
     invertita: dato2.invertita === true || dato2.invertita === "on"
   };
-  for (const { campo: campo7 } of CASELLE_UPS) fuori[campo7] = clean12(dato2[campo7]);
+  for (const { campo: campo7 } of CASELLE_UPS) fuori[campo7] = clean14(dato2[campo7]);
   return fuori;
 }
 var richiestaDelSegno = (elenco10, metadata) => ({
@@ -19656,14 +21192,14 @@ function upsDaSalvare(elenco10 = [], metadata = {}) {
 function nuovoUps(elenco10 = [], nome = "", metadata = {}) {
   return normalizzaUps({
     [CAMPO_UID_UPS]: prossimoIdentificativo(richiestaDelSegno(elenco10, metadata)),
-    name: clean12(nome)
+    name: clean14(nome)
   });
 }
 function togliUps(elenco10 = [], uid) {
-  const cercato = clean12(uid);
+  const cercato = clean14(uid);
   if (!cercato) return Array.isArray(elenco10) ? elenco10 : [];
   return (Array.isArray(elenco10) ? elenco10 : []).filter(
-    (gruppo2) => clean12(gruppo2?.[CAMPO_UID_UPS]) !== cercato
+    (gruppo2) => clean14(gruppo2?.[CAMPO_UID_UPS]) !== cercato
   );
 }
 function entitaDellUps(config) {
@@ -19688,11 +21224,11 @@ function autonomiaInMinuti(stato) {
 function letturaUps(config, states = {}, resolve = (value) => value) {
   const dato2 = normalizzaUps(config);
   const leggi4 = (riferimento2) => {
-    const chiave2 = clean12(riferimento2);
+    const chiave2 = clean14(riferimento2);
     if (!chiave2) return null;
     let entity2 = chiave2;
     try {
-      entity2 = clean12(resolve(chiave2)) || chiave2;
+      entity2 = clean14(resolve(chiave2)) || chiave2;
     } catch (_error) {
       entity2 = chiave2;
     }
@@ -19725,11 +21261,11 @@ function letturaUps(config, states = {}, resolve = (value) => value) {
 }
 function daQuandoUps(config, states = {}, resolve = (value) => value) {
   const dato2 = normalizzaUps(config);
-  const chiave2 = clean12(dato2.rete) || clean12(dato2.stato);
+  const chiave2 = clean14(dato2.rete) || clean14(dato2.stato);
   if (!chiave2) return null;
   let entity2 = chiave2;
   try {
-    entity2 = clean12(resolve(chiave2)) || chiave2;
+    entity2 = clean14(resolve(chiave2)) || chiave2;
   } catch (_error) {
     entity2 = chiave2;
   }
@@ -19741,24 +21277,24 @@ function daQuandoUps(config, states = {}, resolve = (value) => value) {
 // src/core/calendario-model.js
 var CALENDARI_KEY = "cd_calendari";
 var GIORNI_AVANTI = 30;
-var clean13 = (value) => String(value ?? "").trim();
+var clean15 = (value) => String(value ?? "").trim();
 var CALENDAR_ENTITY_RE = /^calendar\.[a-z0-9_]+$/i;
 function isCalendarEntity(value) {
-  return CALENDAR_ENTITY_RE.test(clean13(value));
+  return CALENDAR_ENTITY_RE.test(clean15(value));
 }
 var persone = (voce3) => {
   const grezzi = Array.isArray(voce3?.persone) ? voce3.persone : typeof voce3?.persone === "string" ? voce3.persone.split(/[\s,;]+/) : [];
-  return [...new Set(grezzi.map(clean13).filter(Boolean))];
+  return [...new Set(grezzi.map(clean15).filter(Boolean))];
 };
 function normalizzaCalendari(values) {
   if (!Array.isArray(values)) return [];
   return values.map((voce3, indice) => ({
-    id: clean13(voce3?.id) || `cal-${indice + 1}`,
-    entity: clean13(voce3?.entity || voce3?.entity_id),
-    name: clean13(voce3?.name),
+    id: clean15(voce3?.id) || `cal-${indice + 1}`,
+    entity: clean15(voce3?.entity || voce3?.entity_id),
+    name: clean15(voce3?.name),
     /* Il colore serve a distinguerli quando ce n'e' piu' d'uno: «lavoro» e
      * «famiglia» nello stesso giorno, senza dover leggere il nome. */
-    colore: clean13(voce3?.colore),
+    colore: clean15(voce3?.colore),
     /* Di chi e' (#344): vuoto vuol dire della casa. */
     persone: persone(voce3)
   })).filter((voce3) => isCalendarEntity(voce3.entity));
@@ -19767,12 +21303,12 @@ var TUTTA_LA_CASA = "tutti";
 function utentiDiCasa(states = {}) {
   return suggestPeople(states).map((persona) => ({
     ...persona,
-    utente: clean13(states?.[persona.entity]?.attributes?.user_id)
+    utente: clean15(states?.[persona.entity]?.attributes?.user_id)
   })).filter((voce3) => voce3.utente).sort((a, b) => a.name.localeCompare(b.name));
 }
 function calendariDellUtente(calendari = [], utente = "") {
   const elenco10 = Array.isArray(calendari) ? calendari : [];
-  const chi = clean13(utente);
+  const chi = clean15(utente);
   if (chi === TUTTA_LA_CASA) return elenco10;
   const diCasa = elenco10.filter((voce3) => persone(voce3).length === 0);
   if (!chi) return diCasa.length ? diCasa : elenco10;
@@ -19788,12 +21324,12 @@ function suggerisciCalendari(states = {}, esistenti = []) {
   const noti = new Set(normalizzaCalendari(esistenti).map((voce3) => voce3.entity.toLowerCase()));
   return Object.entries(states).filter(([entity2]) => isCalendarEntity(entity2) && !noti.has(entity2.toLowerCase())).map(([entity2, state202]) => ({
     entity: entity2,
-    name: clean13(state202?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
+    name: clean15(state202?.attributes?.friendly_name) || entity2.split(".")[1].replaceAll("_", " ")
   }));
 }
 var SOLO_DATA = /^\d{4}-\d{2}-\d{2}$/;
 function istanteDi(valore3) {
-  const testo4 = clean13(valore3);
+  const testo4 = clean15(valore3);
   if (!testo4) return { istante: null, tuttoIlGiorno: false };
   if (SOLO_DATA.test(testo4)) {
     const [anno, mese, giorno2] = testo4.split("-").map(Number);
@@ -19809,17 +21345,17 @@ function chiaveDelGiorno2(istante6) {
   return `${quando4.getFullYear()}-${mese}-${giorno2}`;
 }
 function parseCalendarEventsResponse(result, entity2) {
-  const eventi = result?.response?.[clean13(entity2)]?.events;
+  const eventi = result?.response?.[clean15(entity2)]?.events;
   if (!Array.isArray(eventi)) return [];
   return eventi.map((evento) => {
     const inizio = istanteDi(evento?.start);
     const fine = istanteDi(evento?.end);
     if (inizio.istante === null) return null;
     return {
-      entity: clean13(entity2),
-      summary: clean13(evento?.summary),
-      description: clean13(evento?.description),
-      location: clean13(evento?.location),
+      entity: clean15(entity2),
+      summary: clean15(evento?.summary),
+      description: clean15(evento?.description),
+      location: clean15(evento?.location),
       inizio: inizio.istante,
       /* Senza una fine dichiarata l'evento dura quanto il suo inizio: meglio
        * un istante che una durata inventata. */
@@ -19840,19 +21376,19 @@ function parseCalendarApiEvents(righe5, entity2) {
     const fine = capo(evento?.end);
     if (inizio.istante === null) return null;
     return {
-      entity: clean13(entity2),
-      summary: clean13(evento?.summary),
-      description: clean13(evento?.description),
-      location: clean13(evento?.location),
+      entity: clean15(entity2),
+      summary: clean15(evento?.summary),
+      description: clean15(evento?.description),
+      location: clean15(evento?.location),
       inizio: inizio.istante,
       fine: fine.istante === null ? inizio.istante : fine.istante,
       tuttoIlGiorno: inizio.tuttoIlGiorno,
       /* Le chiavi con cui si torna a parlare di QUESTO evento. `recurrence_id`
        * distingue una ripetizione dalle sue sorelle: senza, modificare il
        * martedi' vorrebbe dire modificare tutti i martedi'. */
-      uid: clean13(evento?.uid),
-      recurrenceId: clean13(evento?.recurrence_id),
-      rrule: clean13(evento?.rrule)
+      uid: clean15(evento?.uid),
+      recurrenceId: clean15(evento?.recurrence_id),
+      rrule: clean15(evento?.rrule)
     };
   }).filter(Boolean);
 }
@@ -19867,10 +21403,10 @@ function capacitaDelCalendario(state202) {
   });
 }
 function eventoModificabile(evento, capacita) {
-  return Boolean(capacita?.modifica && clean13(evento?.uid));
+  return Boolean(capacita?.modifica && clean15(evento?.uid));
 }
 function eventoCancellabile(evento, capacita) {
-  return Boolean(capacita?.cancella && clean13(evento?.uid));
+  return Boolean(capacita?.cancella && clean15(evento?.uid));
 }
 var due = (numero48) => String(numero48).padStart(2, "0");
 function giornoDiCasella(istante6) {
@@ -19882,9 +21418,9 @@ function oraDiCasella(istante6) {
   return `${due(quando4.getHours())}:${due(quando4.getMinutes())}`;
 }
 function istanteDaCaselle(giorno2, ora8) {
-  const [anno, mese, numero48] = clean13(giorno2).split("-").map(Number);
+  const [anno, mese, numero48] = clean15(giorno2).split("-").map(Number);
   if (!Number.isFinite(anno) || !Number.isFinite(mese) || !Number.isFinite(numero48)) return null;
-  const [ore3, minuti3] = clean13(ora8).split(":").map(Number);
+  const [ore3, minuti3] = clean15(ora8).split(":").map(Number);
   return new Date(
     anno,
     mese - 1,
@@ -19900,12 +21436,12 @@ function bozzaDaEvento(evento) {
   const tutto = evento.tuttoIlGiorno === true;
   const fineMostrata = tutto ? evento.fine - 864e5 : evento.fine;
   return {
-    entity: clean13(evento.entity),
-    uid: clean13(evento.uid),
-    recurrenceId: clean13(evento.recurrenceId),
-    summary: clean13(evento.summary),
-    location: clean13(evento.location),
-    description: clean13(evento.description),
+    entity: clean15(evento.entity),
+    uid: clean15(evento.uid),
+    recurrenceId: clean15(evento.recurrenceId),
+    summary: clean15(evento.summary),
+    location: clean15(evento.location),
+    description: clean15(evento.description),
     tuttoIlGiorno: tutto,
     giornoInizio: giornoDiCasella(evento.inizio),
     oraInizio: oraDiCasella(evento.inizio),
@@ -19918,7 +21454,7 @@ function bozzaNuova(entity2, quando4 = Date.now()) {
   const passo = 18e5;
   const inizio = Math.ceil(quando4 / passo) * passo;
   return {
-    entity: clean13(entity2),
+    entity: clean15(entity2),
     uid: "",
     recurrenceId: "",
     summary: "",
@@ -19939,8 +21475,8 @@ var LAMENTI_CALENDARIO = Object.freeze({
 });
 function messaggioDellEvento(bozza3, lamenti2 = LAMENTI_CALENDARIO) {
   const dette = { ...LAMENTI_CALENDARIO, ...lamenti2 || {} };
-  const titolo3 = clean13(bozza3?.summary);
-  if (!clean13(bozza3?.entity)) return { errore: dette.calendario };
+  const titolo3 = clean15(bozza3?.summary);
+  if (!clean15(bozza3?.entity)) return { errore: dette.calendario };
   if (!titolo3) return { errore: dette.titolo };
   const tutto = bozza3?.tuttoIlGiorno === true;
   const inizio = istanteDaCaselle(bozza3?.giornoInizio, tutto ? "00:00" : bozza3?.oraInizio);
@@ -19948,8 +21484,8 @@ function messaggioDellEvento(bozza3, lamenti2 = LAMENTI_CALENDARIO) {
   if (inizio === null || fine === null) return { errore: dette.quando };
   if (fine < inizio) return { errore: dette.ordine };
   const evento = { summary: titolo3 };
-  if (clean13(bozza3?.location)) evento.location = clean13(bozza3.location);
-  if (clean13(bozza3?.description)) evento.description = clean13(bozza3.description);
+  if (clean15(bozza3?.location)) evento.location = clean15(bozza3.location);
+  if (clean15(bozza3?.description)) evento.description = clean15(bozza3.description);
   if (tutto) {
     evento.dtstart = giornoDiCasella(inizio);
     evento.dtend = giornoDiCasella(fine + 864e5);
@@ -19979,11 +21515,11 @@ function scadenzaDaVoce(voce3, lista7) {
     /* Si riconosce da qui: chi disegna deve poterla trattare come quello che
      * e' — una cosa da spuntare — invece che come un evento senza ora. */
     tipo: "scadenza",
-    uid: clean13(voce3?.uid),
-    summary: clean13(voce3?.summary),
-    listaId: clean13(lista7?.id),
-    lista: clean13(lista7?.name) || clean13(lista7?.entity),
-    entity: clean13(lista7?.entity),
+    uid: clean15(voce3?.uid),
+    summary: clean15(voce3?.summary),
+    listaId: clean15(lista7?.id),
+    lista: clean15(lista7?.name) || clean15(lista7?.entity),
+    entity: clean15(lista7?.entity),
     inizio: capo.istante,
     fine: capo.istante,
     tuttoIlGiorno: capo.tuttoIlGiorno
@@ -19993,7 +21529,7 @@ function scadenzeDelleListe(blocchi) {
   const fuori = [];
   for (const blocco3 of Array.isArray(blocchi) ? blocchi : []) {
     for (const voce3 of Array.isArray(blocco3?.items) ? blocco3.items : []) {
-      if (clean13(voce3?.status).toLowerCase() === "completed") continue;
+      if (clean15(voce3?.status).toLowerCase() === "completed") continue;
       const scadenza = scadenzaDaVoce(voce3, blocco3?.list);
       if (scadenza) fuori.push(scadenza);
     }
@@ -20047,13 +21583,13 @@ function bozzaDaVoce(voce3, lista7) {
   const capo = istanteDi(voce3.due);
   return {
     tipo: "cosa",
-    entity: clean13(lista7?.entity),
-    listaId: clean13(lista7?.id),
+    entity: clean15(lista7?.entity),
+    listaId: clean15(lista7?.id),
     /* La chiave con cui Home Assistant ritrova la voce: l'`uid` se ce l'ha,
      * altrimenti il titolo — che e' quello che accetta `todo.update_item`. */
-    uid: clean13(voce3.uid) || clean13(voce3.summary),
-    summary: clean13(voce3.summary),
-    description: clean13(voce3.description),
+    uid: clean15(voce3.uid) || clean15(voce3.summary),
+    summary: clean15(voce3.summary),
+    description: clean15(voce3.description),
     giornoScadenza: capo.istante === null ? "" : giornoDiCasella(capo.istante),
     /* L'ora solo se ce l'ha davvero: una scadenza «entro giovedi'» non e' una
      * scadenza «giovedi' alle 00:00», e proporre mezzanotte la farebbe
@@ -20063,12 +21599,12 @@ function bozzaDaVoce(voce3, lista7) {
 }
 function campiDellaCosa(bozza3, lamenti2 = LAMENTI_CALENDARIO) {
   const dette = { ...LAMENTI_CALENDARIO, ...lamenti2 || {} };
-  const titolo3 = clean13(bozza3?.summary);
-  if (!clean13(bozza3?.entity)) return { errore: dette.calendario };
+  const titolo3 = clean15(bozza3?.summary);
+  if (!clean15(bozza3?.entity)) return { errore: dette.calendario };
   if (!titolo3) return { errore: dette.titolo };
-  const giorno2 = clean13(bozza3?.giornoScadenza);
-  const ora8 = clean13(bozza3?.oraScadenza);
-  const campi = { item: titolo3, description: clean13(bozza3?.description) || null };
+  const giorno2 = clean15(bozza3?.giornoScadenza);
+  const ora8 = clean15(bozza3?.oraScadenza);
+  const campi = { item: titolo3, description: clean15(bozza3?.description) || null };
   if (!giorno2) {
     campi.due_date = null;
   } else if (ora8) {
@@ -20096,8 +21632,8 @@ function etichettaDelGiorno(giorno2, adesso3 = Date.now(), parole4 = PAROLE_CALE
   if (giorno2 === oggi) return dette.oggi;
   const domani2 = chiaveDelGiorno2(ilGiornoDopo(adesso3));
   if (giorno2 === domani2) return dette.domani;
-  const [anno, mese, numero48] = clean13(giorno2).split("-").map(Number);
-  if (!Number.isFinite(anno)) return clean13(giorno2);
+  const [anno, mese, numero48] = clean15(giorno2).split("-").map(Number);
+  if (!Number.isFinite(anno)) return clean15(giorno2);
   const data = new Date(anno, mese - 1, numero48);
   try {
     return data.toLocaleDateString(lingua10 || void 0, {
@@ -20106,7 +21642,7 @@ function etichettaDelGiorno(giorno2, adesso3 = Date.now(), parole4 = PAROLE_CALE
       month: "long"
     });
   } catch (_error) {
-    return clean13(giorno2);
+    return clean15(giorno2);
   }
 }
 function orarioDi(istante6, lingua10) {
@@ -20131,8 +21667,8 @@ function oraDellEvento(evento, parole4 = PAROLE_CALENDARIO, lingua10) {
 }
 
 // src/sections/calendario-modifica-section.js
-var KEY22 = "__DASHBOARDMODERN_CALENDARIO_MODIFICA__";
-var state20 = root[KEY22] ||= {
+var KEY23 = "__DASHBOARDMODERN_CALENDARIO_MODIFICA__";
+var state21 = root[KEY23] ||= {
   installed: false,
   /* La bozza aperta, se ce n'e' una. Sta qui e non nel documento perche' il
    * corpo della finestra si riscrive a ogni giro di stati: una parola scritta
@@ -20146,10 +21682,10 @@ var state20 = root[KEY22] ||= {
   ospiti: /* @__PURE__ */ new Set()
 };
 function registraOspiteCalendario(ridisegna41) {
-  if (typeof ridisegna41 === "function") state20.ospiti.add(ridisegna41);
+  if (typeof ridisegna41 === "function") state21.ospiti.add(ridisegna41);
 }
 function ridisegnaOspiti() {
-  for (const ospite3 of state20.ospiti) {
+  for (const ospite3 of state21.ospiti) {
     try {
       ospite3();
     } catch (_error) {
@@ -20193,7 +21729,7 @@ function tastoNuovoMarkup(calendari, giorno2 = "") {
   )}</button>`;
 }
 function bozzaAperta2() {
-  return state20.bozza;
+  return state21.bozza;
 }
 var campo = (nome, etichetta3, dentro2, aiuto = "") => `<label class="dm-calm-campo" data-dm-calm-campo="${esc(nome)}">
     <span class="dm-calm-lbl">${esc(etichetta3)}</span>
@@ -20201,7 +21737,7 @@ var campo = (nome, etichetta3, dentro2, aiuto = "") => `<label class="dm-calm-ca
     ${aiuto ? `<small>${esc(aiuto)}</small>` : ""}
   </label>`;
 function moduloMarkup(calendari, liste2 = []) {
-  const bozza3 = state20.bozza;
+  const bozza3 = state21.bozza;
   if (!bozza3) return "";
   return bozza3.tipo === "cosa" ? moduloDellaCosa(bozza3, liste2) : moduloDellImpegno(bozza3, calendari);
 }
@@ -20245,11 +21781,11 @@ function moduloDellaCosa(bozza3, liste2) {
     `<textarea class="dm-calm-input dm-calm-note" rows="2" maxlength="500"
         data-dm-calm-campo-valore="description">${esc(bozza3.description)}</textarea>`
   )}
-    <output class="dm-calm-errore">${esc(state20.errore)}</output>
+    <output class="dm-calm-errore">${esc(state21.errore)}</output>
     <div class="dm-calm-fondo">
       <button type="button" class="dm-calm-annulla" data-dm-calm-annulla>${esc(t("Annulla", "Cancel"))}</button>
-      <button type="button" class="dm-calm-salva" data-dm-calm-salva${state20.inCorso ? " disabled" : ""}>${esc(
-    state20.inCorso ? t("Salvo…", "Saving…") : t("Salva", "Save")
+      <button type="button" class="dm-calm-salva" data-dm-calm-salva${state21.inCorso ? " disabled" : ""}>${esc(
+    state21.inCorso ? t("Salvo…", "Saving…") : t("Salva", "Save")
   )}</button>
     </div>
   </form>`;
@@ -20308,11 +21844,11 @@ function moduloDellImpegno(bozza3, calendari) {
     `<textarea class="dm-calm-input dm-calm-note" rows="2" maxlength="500"
         data-dm-calm-campo-valore="description">${esc(bozza3.description)}</textarea>`
   )}
-    <output class="dm-calm-errore">${esc(state20.errore)}</output>
+    <output class="dm-calm-errore">${esc(state21.errore)}</output>
     <div class="dm-calm-fondo">
       <button type="button" class="dm-calm-annulla" data-dm-calm-annulla>${esc(t("Annulla", "Cancel"))}</button>
-      <button type="button" class="dm-calm-salva" data-dm-calm-salva${state20.inCorso ? " disabled" : ""}>${esc(
-    state20.inCorso ? t("Salvo…", "Saving…") : t("Salva", "Save")
+      <button type="button" class="dm-calm-salva" data-dm-calm-salva${state21.inCorso ? " disabled" : ""}>${esc(
+    state21.inCorso ? t("Salvo…", "Saving…") : t("Salva", "Save")
   )}</button>
     </div>
   </form>`;
@@ -20327,40 +21863,40 @@ function apriNuovoEvento(calendari, giorno2 = "") {
     bozza3.giornoInizio = clean(giorno2);
     bozza3.giornoFine = clean(giorno2);
   }
-  state20.bozza = bozza3;
-  state20.errore = "";
+  state21.bozza = bozza3;
+  state21.errore = "";
   ridisegnaOspiti();
   return true;
 }
 function apriModificaEvento(evento) {
   if (!eventoModificabile(evento, capacitaDi(evento?.entity))) return false;
-  state20.bozza = bozzaDaEvento(evento);
-  state20.errore = "";
+  state21.bozza = bozzaDaEvento(evento);
+  state21.errore = "";
   ridisegnaOspiti();
   return true;
 }
 function apriModificaCosa(chiave2) {
   const visto = VISTI.get(clean(chiave2));
   if (!visto?.voce) return false;
-  state20.bozza = bozzaDaVoce(visto.voce, visto.lista);
-  state20.errore = "";
+  state21.bozza = bozzaDaVoce(visto.voce, visto.lista);
+  state21.errore = "";
   ridisegnaOspiti();
   return true;
 }
 function chiudiModulo() {
-  if (!state20.bozza) return false;
-  state20.bozza = null;
-  state20.errore = "";
+  if (!state21.bozza) return false;
+  state21.bozza = null;
+  state21.errore = "";
   ridisegnaOspiti();
   return true;
 }
 function leggiCaselle(dentro2) {
   const modulo = dentro2?.closest?.("[data-dm-calm-modulo]") || doc?.querySelector?.("[data-dm-calm-modulo]");
-  if (!modulo || !state20.bozza) return;
+  if (!modulo || !state21.bozza) return;
   for (const casella7 of modulo.querySelectorAll("[data-dm-calm-campo-valore]")) {
     const nome = clean(casella7.dataset.dmCalmCampoValore);
     if (!nome) continue;
-    state20.bozza[nome] = casella7.type === "checkbox" ? casella7.checked === true : clean(casella7.value);
+    state21.bozza[nome] = casella7.type === "checkbox" ? casella7.checked === true : clean(casella7.value);
   }
 }
 function lamenti() {
@@ -20372,18 +21908,18 @@ function lamenti() {
   };
 }
 async function salva2() {
-  if (state20.inCorso || !state20.bozza) return;
-  if (state20.bozza.tipo === "cosa") return salvaLaCosa();
-  const { evento, errore } = messaggioDellEvento(state20.bozza, lamenti());
+  if (state21.inCorso || !state21.bozza) return;
+  if (state21.bozza.tipo === "cosa") return salvaLaCosa();
+  const { evento, errore } = messaggioDellEvento(state21.bozza, lamenti());
   if (errore) {
-    state20.errore = errore;
+    state21.errore = errore;
     ridisegnaOspiti();
     return;
   }
-  const bozza3 = state20.bozza;
+  const bozza3 = state21.bozza;
   const nuovo = !clean(bozza3.uid);
-  state20.inCorso = true;
-  state20.errore = "";
+  state21.inCorso = true;
+  state21.errore = "";
   ridisegnaOspiti();
   try {
     await chiediAHomeAssistant(
@@ -20397,29 +21933,29 @@ async function salva2() {
         event: evento
       }
     );
-    state20.inCorso = false;
-    state20.bozza = null;
+    state21.inCorso = false;
+    state21.bozza = null;
     root.edToast?.(
       nuovo ? t("📅 Impegno segnato", "📅 Event added") : t("📅 Impegno aggiornato", "📅 Event updated")
     );
     rileggi();
   } catch (guaio) {
-    state20.inCorso = false;
-    state20.errore = clean(guaio?.message) || t("Non è riuscito.", "It did not work.");
+    state21.inCorso = false;
+    state21.errore = clean(guaio?.message) || t("Non è riuscito.", "It did not work.");
   }
   ridisegnaOspiti();
 }
 async function salvaLaCosa() {
-  const bozza3 = state20.bozza;
+  const bozza3 = state21.bozza;
   const { campi, errore } = campiDellaCosa(bozza3, lamenti());
   if (errore) {
-    state20.errore = errore;
+    state21.errore = errore;
     ridisegnaOspiti();
     return;
   }
   const nuova = !clean(bozza3.uid);
-  state20.inCorso = true;
-  state20.errore = "";
+  state21.inCorso = true;
+  state21.errore = "";
   ridisegnaOspiti();
   try {
     await chiediAHomeAssistant({
@@ -20432,15 +21968,15 @@ async function salvaLaCosa() {
        * vorrebbe dire cercare una voce che non esiste ancora. */
       service_data: nuova ? campi : { ...campi, item: clean(bozza3.uid), rename: clean(bozza3.summary) }
     });
-    state20.inCorso = false;
-    state20.bozza = null;
+    state21.inCorso = false;
+    state21.bozza = null;
     root.edToast?.(
       nuova ? t("✅ Aggiunta alla lista", "✅ Added to the list") : t("✅ Aggiornata", "✅ Updated")
     );
     rileggi();
   } catch (guaio) {
-    state20.inCorso = false;
-    state20.errore = clean(guaio?.message) || t("Non è riuscito.", "It did not work.");
+    state21.inCorso = false;
+    state21.errore = clean(guaio?.message) || t("Non è riuscito.", "It did not work.");
   }
   ridisegnaOspiti();
 }
@@ -20534,7 +22070,7 @@ function onClick4(event) {
 }
 function onChange2(event) {
   const casella7 = event.target?.closest?.("[data-dm-calm-campo-valore]");
-  if (!casella7 || !state20.bozza) return;
+  if (!casella7 || !state21.bozza) return;
   leggiCaselle(casella7);
   if (clean(casella7.dataset.dmCalmCampoValore) === "tuttoIlGiorno") ridisegnaOspiti();
 }
@@ -20614,8 +22150,8 @@ function installStyles6() {
   );
 }
 function installCalendarioModifica() {
-  if (!doc || state20.installed) return false;
-  state20.installed = true;
+  if (!doc || state21.installed) return false;
+  state21.installed = true;
   installStyles6();
   doc.addEventListener("click", onClick4, true);
   doc.addEventListener("change", onChange2, true);
@@ -21158,8 +22694,8 @@ function valeLaPenaAprirla(lettura4 = {}, attributi = {}) {
 }
 
 // src/sections/allerte-section.js
-var KEY23 = "__DASHBOARDMODERN_ALLERTE__";
-var state21 = root[KEY23] ||= { installed: false, frame: 0, firma: "" };
+var KEY24 = "__DASHBOARDMODERN_ALLERTE__";
+var state22 = root[KEY24] ||= { installed: false, frame: 0, firma: "" };
 var ALLERTE_PAGE_ID = "page-allerte";
 var ALLERTE_TAB = "allerte";
 function configurazione() {
@@ -21662,22 +23198,22 @@ function dipingi2() {
   if (!dove3) return;
   if (!paginaVisibile(ALLERTE_PAGE_ID)) return;
   if (!allerteConfigurate()) {
-    if (state21.firma !== "vuoto") {
-      state21.firma = "vuoto";
+    if (state22.firma !== "vuoto") {
+      state22.firma = "vuoto";
       dove3.innerHTML = vuotoMarkup();
     }
     return;
   }
   const letture = lettureAllerte();
   const firma2 = JSON.stringify(letture);
-  if (state21.firma === firma2 && dove3.firstElementChild) return;
-  state21.firma = firma2;
+  if (state22.firma === firma2 && dove3.firstElementChild) return;
+  state22.firma = firma2;
   dove3.innerHTML = `${riassuntoMarkup(letture)}<div class="dm-allerte-griglia">${letture.map(tesseraMarkup).join("")}</div>`;
 }
 function schedule4() {
-  if (state21.frame) return;
+  if (state22.frame) return;
   const giro2 = () => {
-    state21.frame = 0;
+    state22.frame = 0;
     try {
       accendiLaVoce();
       dipingi2();
@@ -21685,11 +23221,11 @@ function schedule4() {
       root.console?.warn?.("[DashboardModern] allerte", error);
     }
   };
-  state21.frame = root.requestAnimationFrame?.(giro2) || 0;
-  if (!state21.frame) giro2();
+  state22.frame = root.requestAnimationFrame?.(giro2) || 0;
+  if (!state22.frame) giro2();
 }
 function renderAllerte() {
-  state21.firma = "";
+  state22.firma = "";
   schedule4();
 }
 function installStyles7() {
@@ -21841,8 +23377,8 @@ function installStyles7() {
   );
 }
 function installAllerte() {
-  if (!doc || state21.installed) return false;
-  state21.installed = true;
+  if (!doc || state22.installed) return false;
+  state22.installed = true;
   installStyles7();
   ensureAllertePage();
   ensureAllerteTab();
@@ -21889,8 +23425,8 @@ function installAllerte() {
 senzaCadere(installAllerte);
 
 // src/sections/citofono-section.js
-var KEY24 = "__DASHBOARDMODERN_CITOFONO__";
-var state22 = root[KEY24] ||= { installed: false, frame: 0, firma: "", sveglia: 0 };
+var KEY25 = "__DASHBOARDMODERN_CITOFONO__";
+var state23 = root[KEY25] ||= { installed: false, frame: 0, firma: "", sveglia: 0 };
 var CITOFONO_PAGE_ID = "page-citofono";
 var CITOFONO_TAB = "citofono";
 function configurazione2() {
@@ -22065,8 +23601,8 @@ function dipingi3() {
   if (!dove3) return;
   if (!paginaVisibile(CITOFONO_PAGE_ID)) return;
   if (!ceQualcosaDaMostrare2(letture)) {
-    if (state22.firma !== "vuoto") {
-      state22.firma = "vuoto";
+    if (state23.firma !== "vuoto") {
+      state23.firma = "vuoto";
       dove3.innerHTML = vuotoMarkup2();
     }
     return;
@@ -22078,8 +23614,8 @@ function dipingi3() {
     letture.cassette.map((voce3) => [daQuandoTesto(voce3.arrivata), daQuandoTesto(voce3.ritirata)]),
     t("Apri", "Open")
   ]);
-  if (state22.firma === firma2 && dove3.firstElementChild) return;
-  state22.firma = firma2;
+  if (state23.firma === firma2 && dove3.firstElementChild) return;
+  state23.firma = firma2;
   dove3.innerHTML = `${testaMarkup4(riassunto4)}
     ${fascia(t("Citofono", "Intercom"), letture.citofoni.map(citofonoMarkup))}
     ${fascia(t("Cassetta della posta", "Mailbox"), letture.cassette.map(cassettaMarkup))}`;
@@ -22110,20 +23646,20 @@ function handleCassettaPresa(event) {
   return true;
 }
 function schedule5() {
-  if (state22.frame) return;
+  if (state23.frame) return;
   const giro2 = () => {
-    state22.frame = 0;
+    state23.frame = 0;
     try {
       dipingi3();
     } catch (errore) {
       root.console?.warn?.("[DashboardModern] citofono", errore);
     }
   };
-  state22.frame = root.requestAnimationFrame?.(giro2) || 0;
-  if (!state22.frame) giro2();
+  state23.frame = root.requestAnimationFrame?.(giro2) || 0;
+  if (!state23.frame) giro2();
 }
 function renderCitofono() {
-  state22.firma = "";
+  state23.firma = "";
   schedule5();
 }
 function installStyles8() {
@@ -22199,8 +23735,8 @@ function installStyles8() {
   );
 }
 function installCitofono() {
-  if (!doc || state22.installed) return false;
-  state22.installed = true;
+  if (!doc || state23.installed) return false;
+  state23.installed = true;
   installStyles8();
   ensureCitofonoPage();
   ensureCitofonoTab();
@@ -23311,19 +24847,19 @@ function haLetture(vista2) {
 }
 
 // src/core/irrigazione-orari.js
-var clean14 = (value) => String(value ?? "").trim();
+var clean16 = (value) => String(value ?? "").trim();
 var FORMA_ORARIO = /^([01]\d|2[0-3]):([0-5]\d)$/;
 var ORARIO_PREDEFINITO = "06:30";
 var CHIAVE_PRINCIPALE = "principale";
 var FINESTRA_MINUTI = 10;
 function minutiDelGiorno(ora8) {
-  const testo4 = clean14(ora8);
+  const testo4 = clean16(ora8);
   const pezzi2 = FORMA_ORARIO.exec(testo4);
   if (!pezzi2) return null;
   return Number(pezzi2[1]) * 60 + Number(pezzi2[2]);
 }
 function numero16(value) {
-  if (value === null || value === void 0 || clean14(value) === "") return null;
+  if (value === null || value === void 0 || clean16(value) === "") return null;
   const convertito = Number(value);
   return Number.isFinite(convertito) ? convertito : null;
 }
@@ -23338,7 +24874,7 @@ function durata(value) {
   return Math.max(1, Math.min(480, Math.round(convertito)));
 }
 function orarioNormalizzato(riga3, principale = false) {
-  const ora8 = clean14(riga3?.ora ?? riga3?.time ?? riga3);
+  const ora8 = clean16(riga3?.ora ?? riga3?.time ?? riga3);
   if (minutiDelGiorno(ora8) == null) return null;
   return costruisci(ora8, riga3, principale);
 }
@@ -23352,7 +24888,7 @@ function costruisci(ora8, riga3, principale) {
   };
 }
 function orariDelProgramma(config = {}) {
-  const principale = orarioNormalizzato({ ora: clean14(config.time) || ORARIO_PREDEFINITO }, true);
+  const principale = orarioNormalizzato({ ora: clean16(config.time) || ORARIO_PREDEFINITO }, true);
   const elenco10 = principale ? [principale] : [];
   const righe5 = Array.isArray(config.orari) ? config.orari : [];
   for (const riga3 of righe5) {
@@ -23688,8 +25224,8 @@ function siApreLaConfig({ amministratori = [], utente = null, dalPonte = null } 
 }
 
 // src/sections/la-config-e-di-chi-la-amministra-section.js
-var KEY25 = "__DASHBOARDMODERN_CHI_CONFIGURA__";
-var state23 = root[KEY25] ||= {
+var KEY26 = "__DASHBOARDMODERN_CHI_CONFIGURA__";
+var state24 = root[KEY26] ||= {
   installed: false,
   /* La risposta di chi ospita la pagina: `{id, name, is_admin,
    * gdahome_config?}`. `null` finche' non e' arrivata. */
@@ -23726,7 +25262,7 @@ function cdCfgSicuro(chiave2) {
   }
 }
 function utenteCheGuarda() {
-  const detto2 = state23.chiSono;
+  const detto2 = state24.chiSono;
   if (detto2 && (clean(detto2.id) || clean(detto2.name)))
     return { id: clean(detto2.id), name: clean(detto2.name) };
   const id = clean(root.__DASHBOARDMODERN_UTENTE__);
@@ -23739,7 +25275,7 @@ function utenteCheGuarda() {
   return id || name ? { id, name } : null;
 }
 function puoConfigurare() {
-  const dalPonte = state23.chiSono?.gdahome_config;
+  const dalPonte = state24.chiSono?.gdahome_config;
   return siApreLaConfig({
     amministratori: amministratoriDiQuestaPlancia(),
     utente: utenteCheGuarda(),
@@ -23747,14 +25283,14 @@ function puoConfigurare() {
   });
 }
 function chiediChiSono({ ancora: ancora3 = false } = {}) {
-  if (!root.__DASHBOARDMODERN_HOSTED__ || state23.inVolo) return;
-  if (state23.chiSono && !ancora3) return;
-  if (state23.tentativi >= DOMANDE_AL_MASSIMO && !ancora3) return;
-  state23.tentativi += 1;
-  state23.inVolo = true;
+  if (!root.__DASHBOARDMODERN_HOSTED__ || state24.inVolo) return;
+  if (state24.chiSono && !ancora3) return;
+  if (state24.tentativi >= DOMANDE_AL_MASSIMO && !ancora3) return;
+  state24.tentativi += 1;
+  state24.inVolo = true;
   chiediAHomeAssistant({ type: "auth/current_user", profile: profilo() }).then((risposta) => {
     if (risposta && typeof risposta === "object") {
-      state23.chiSono = {
+      state24.chiSono = {
         id: clean(risposta.id),
         name: clean(risposta.name),
         is_admin: risposta.is_admin === true,
@@ -23764,22 +25300,22 @@ function chiediChiSono({ ancora: ancora3 = false } = {}) {
   }).catch((errore) => {
     if (/socket|msgId|timeout/.test(String(errore?.message || ""))) riprovaFraPoco();
   }).finally(() => {
-    state23.inVolo = false;
-    if (state23.ripristinata) travasa();
+    state24.inVolo = false;
+    if (state24.ripristinata) travasa();
     applica2();
   });
 }
 function riprovaFraPoco() {
-  if (state23.riprova || state23.tentativi >= DOMANDE_AL_MASSIMO) return;
-  state23.riprova = root.setTimeout?.(() => {
-    state23.riprova = 0;
+  if (state24.riprova || state24.tentativi >= DOMANDE_AL_MASSIMO) return;
+  state24.riprova = root.setTimeout?.(() => {
+    state24.riprova = 0;
     chiediChiSono();
   }, 1500);
 }
 function avvisa() {
   const adesso3 = Date.now();
-  if (adesso3 - state23.avvisatoIl < 4e3) return;
-  state23.avvisatoIl = adesso3;
+  if (adesso3 - state24.avvisatoIl < 4e3) return;
+  state24.avvisatoIl = adesso3;
   if (!doc?.body) return;
   let cartello = doc.getElementById("dm-config-riservata-avviso");
   if (!cartello) {
@@ -23793,8 +25329,8 @@ function avvisa() {
     "This dashboard's configuration is reserved for its administrator."
   );
   cartello.classList.add("dm-si-vede");
-  root.clearTimeout?.(state23.cartello);
-  state23.cartello = root.setTimeout?.(() => cartello.classList.remove("dm-si-vede"), 3200);
+  root.clearTimeout?.(state24.cartello);
+  state24.cartello = root.setTimeout?.(() => cartello.classList.remove("dm-si-vede"), 3200);
 }
 function sulTocco(evento) {
   const voce3 = evento.target?.closest?.('.tab[data-tab="config"]');
@@ -23849,19 +25385,19 @@ function applica2() {
   }
 }
 function travasa() {
-  if (state23.travasato) return;
+  if (state24.travasato) return;
   const branding = readJson("cd_branding", null);
   if (nomiPuliti(branding?.admin_users).length) {
-    state23.travasato = true;
+    state24.travasato = true;
     return;
   }
   const vecchi = nomiPuliti(readJson("cd_connection", null)?.admin_users);
   if (!vecchi.length) {
-    state23.travasato = true;
+    state24.travasato = true;
     return;
   }
   if (!puoConfigurare()) return;
-  state23.travasato = true;
+  state24.travasato = true;
   const fuori = branding && typeof branding === "object" ? { ...branding } : {};
   fuori.admin_users = vecchi.slice(0, 1);
   writeJsonIfChanged("cd_branding", fuori);
@@ -23889,8 +25425,8 @@ function installaLoStile() {
   );
 }
 function installLaConfigEDiChiLaAmministra() {
-  if (!doc || state23.installed) return false;
-  state23.installed = true;
+  if (!doc || state24.installed) return false;
+  state24.installed = true;
   root.dmPuoConfigurare = puoConfigurare;
   installaLoStile();
   doc.addEventListener("click", sulTocco, true);
@@ -23903,7 +25439,7 @@ function installLaConfigEDiChiLaAmministra() {
   for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:states-ready", "pageshow"])
     root.addEventListener?.(evento, ancora3);
   const configurazioneArrivata = () => {
-    state23.ripristinata = true;
+    state24.ripristinata = true;
     chiudiLePorte();
     travasa();
     chiediChiSono({ ancora: true });
@@ -23918,8 +25454,8 @@ function installLaConfigEDiChiLaAmministra() {
 senzaCadere(installLaConfigEDiChiLaAmministra);
 
 // src/sections/disposizione-section.js
-var KEY26 = "__DASHBOARDMODERN_DISPOSIZIONE__";
-var state24 = root[KEY26] ||= {
+var KEY27 = "__DASHBOARDMODERN_DISPOSIZIONE__";
+var state25 = root[KEY27] ||= {
   installed: false,
   osservatore: null,
   coda: 0,
@@ -24355,7 +25891,7 @@ function siPuoNascondere(el) {
 function nascondi(el, si) {
   if (si) {
     el.setAttribute("data-dm-nascosto", "");
-    if (state24.modifica) el.style.removeProperty("display");
+    if (state25.modifica) el.style.removeProperty("display");
     else el.style.setProperty("display", "none", "important");
   } else if (el.hasAttribute("data-dm-nascosto")) {
     el.removeAttribute("data-dm-nascosto");
@@ -24394,45 +25930,45 @@ function paginaAttiva() {
   return doc?.querySelector?.("section.page.active[id^='page-'], .page.active[id^='page-']") || null;
 }
 function applicaLaDisposizione(pagina3 = paginaAttiva()) {
-  if (!pagina3 || state24.occupato) return;
+  if (!pagina3 || state25.occupato) return;
   if (doc.documentElement.hasAttribute("data-dm-trascinando")) {
     if (prendiIlPuntatore.inMano()) return inCoda();
     doc.documentElement.removeAttribute("data-dm-trascinando");
   }
   const tutta = salvata2();
   const nome = nomeDellaPagina(pagina3);
-  const inModifica2 = state24.modifica?.pagina === pagina3;
+  const inModifica2 = state25.modifica?.pagina === pagina3;
   const salvataQui = Object.keys(tutta).some((k) => paginaDellElenco(k) === nome);
   const toccata = Boolean(pagina3.__dmDispToccata);
   if (!inModifica2 && !salvataQui && !toccata) return;
-  state24.occupato = true;
-  state24.giri = (state24.giri || 0) + 1;
+  state25.occupato = true;
+  state25.giri = (state25.giri || 0) + 1;
   try {
     let rimessi = 0;
     for (const elenco10 of elenchiDellaPagina(pagina3)) {
-      const scelta4 = inModifica2 && state24.modifica.bozze.has(elenco10.chiave) ? state24.modifica.bozze.get(elenco10.chiave) : tutta[elenco10.chiave];
+      const scelta4 = inModifica2 && state25.modifica.bozze.has(elenco10.chiave) ? state25.modifica.bozze.get(elenco10.chiave) : tutta[elenco10.chiave];
       if ((scelta4 || inModifica2 || toccata) && applicaAlContenitore(elenco10, scelta4 || {})) rimessi += 1;
     }
     if (!inModifica2 && !salvataQui && rimessi) pagina3.__dmDispToccata = false;
     if (inModifica2) segnaPerLaModifica(pagina3);
   } finally {
-    state24.osservatore?.takeRecords?.();
-    state24.occupato = false;
+    state25.osservatore?.takeRecords?.();
+    state25.occupato = false;
   }
 }
 function osservaLePagine() {
-  if (!state24.osservatore) return;
-  state24.osservate ||= /* @__PURE__ */ new WeakSet();
+  if (!state25.osservatore) return;
+  state25.osservate ||= /* @__PURE__ */ new WeakSet();
   for (const pagina3 of doc.querySelectorAll("section.page[id^='page-']")) {
-    if (state24.osservate.has(pagina3)) continue;
-    state24.osservate.add(pagina3);
-    state24.osservatore.observe(pagina3, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    if (state25.osservate.has(pagina3)) continue;
+    state25.osservate.add(pagina3);
+    state25.osservatore.observe(pagina3, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   }
 }
 function inCoda() {
-  if (state24.coda) return;
-  state24.coda = root.setTimeout?.(() => {
-    state24.coda = 0;
+  if (state25.coda) return;
+  state25.coda = root.setTimeout?.(() => {
+    state25.coda = 0;
     osservaLePagine();
     applicaLaDisposizione();
     mettiITasti();
@@ -24464,18 +26000,18 @@ function riquadriRiscritti(mutazione, attiva2) {
   return !contenitore5.isConnected || mutazione.target === contenitore5 || mutazione.target.contains(contenitore5);
 }
 function onMutazioni(mutazioni) {
-  if (state24.occupato) return;
+  if (state25.occupato) return;
   for (const mutazione of mutazioni) {
     const pagina3 = mutazione.type === "attributes" ? mutazione.target : null;
     if (pagina3?.matches?.("section.page.active[id^='page-']")) applicaLaDisposizione(pagina3);
   }
-  const attiva2 = state24.modifica?.pagina || paginaAttiva();
+  const attiva2 = state25.modifica?.pagina || paginaAttiva();
   if (attiva2 && mutazioni.some((m) => riquadriRiscritti(m, attiva2))) applicaLaDisposizione(attiva2);
-  if (state24.coda) return;
+  if (state25.coda) return;
   if (mutazioni.some((m) => cambiamentoCheConta(m, attiva2))) inCoda();
 }
 function contaLaBarra() {
-  return state24.modifica?.barra ? 1 : 0;
+  return state25.modifica?.barra ? 1 : 0;
 }
 var ALTRE = root.__dmDispAltreModifiche ||= [];
 function aggiungiAltreModifiche(altre) {
@@ -24492,10 +26028,10 @@ function alleAltre(cosa, ...argomenti) {
   return somma4;
 }
 function conta() {
-  return state24.modifica ? state24.modifica.cambiate.size + contaLaBarra() + alleAltre("conta") : 0;
+  return state25.modifica ? state25.modifica.cambiate.size + contaLaBarra() + alleAltre("conta") : 0;
 }
 function sceltaInMano(elenco10) {
-  const m = state24.modifica;
+  const m = state25.modifica;
   if (m.bozze.has(elenco10.chiave)) return m.bozze.get(elenco10.chiave);
   const s = salvata2()[elenco10.chiave];
   return s ? { ordine: [...s.ordine], nascosti: [...s.nascosti], misure: { ...s.misure } } : { ordine: [], nascosti: [], misure: {} };
@@ -24681,7 +26217,7 @@ function ordineDellaBarra() {
   return vociDellaBarra().map((voce3) => voce3.dataset.tab);
 }
 function onRiordinaLaBarra(event) {
-  const m = state24.modifica;
+  const m = state25.modifica;
   const barra3 = laBarraDelleSezioni();
   if (!m || !barra3 || event.target !== barra3) return false;
   const mobili = m.mobili || [];
@@ -24701,11 +26237,11 @@ function onRiordinaLaBarra(event) {
 }
 function barraMarkup() {
   const n = conta();
-  const pagina3 = state24.modifica?.pagina;
+  const pagina3 = state25.modifica?.pagina;
   const niente = n === 0 && !pagina3?.matches?.("[data-dm-disp-elenco]") && !pagina3?.querySelector?.("[data-dm-disp-elenco]") && !alleAltre("haQualcosa", pagina3);
   return `<div class="dm-disp-barra-dentro">
     <span class="dm-disp-conta"${n === 0 ? " data-vuota" : ""}>${esc(
-    n && state24.modifica?.escDopo && Date.now() - state24.modifica.escDopo < ESC_DI_NUOVO_MS ? t("Esc di nuovo per uscire senza salvare", "Esc again to leave without saving") : niente ? t("In questa vista non c'è niente da spostare", "Nothing to move in this view") : n === 0 ? t("Trascina riquadri ed elementi dove li vuoi", "Drag boxes and items where you want them") : n === 1 ? t("1 modifica", "1 change") : t(`${n} modifiche`, `${n} changes`)
+    n && state25.modifica?.escDopo && Date.now() - state25.modifica.escDopo < ESC_DI_NUOVO_MS ? t("Esc di nuovo per uscire senza salvare", "Esc again to leave without saving") : niente ? t("In questa vista non c'è niente da spostare", "Nothing to move in this view") : n === 0 ? t("Trascina riquadri ed elementi dove li vuoi", "Drag boxes and items where you want them") : n === 1 ? t("1 modifica", "1 change") : t(`${n} modifiche`, `${n} changes`)
   )}</span>
     <button type="button" data-dm-disp-azione="annulla">${esc(t("Annulla", "Cancel"))}</button>
     <button type="button" data-dm-disp-azione="ripristina">${esc(t("Ripristina", "Reset"))}</button>
@@ -24715,7 +26251,7 @@ function barraMarkup() {
   </div>`;
 }
 function ridisegnaLaBarra() {
-  if (state24.modifica) disegnaLaBarra();
+  if (state25.modifica) disegnaLaBarra();
 }
 function avvisaChiOspita() {
   if (!root.__DASHBOARDMODERN_ANTEPRIMA__) return;
@@ -24735,7 +26271,7 @@ function azioneDellaModifica(nome) {
 function disegnaLaBarra() {
   avvisaChiOspita();
   let barra3 = doc.querySelector("[data-dm-disp-barra]");
-  if (!state24.modifica) {
+  if (!state25.modifica) {
     barra3?.remove();
     return;
   }
@@ -24748,7 +26284,7 @@ function disegnaLaBarra() {
   }
   barra3.innerHTML = barraMarkup();
 }
-function annuncia2(testo4) {
+function annuncia3(testo4) {
   let voce3 = doc.querySelector("[data-dm-disp-annuncio]");
   if (!voce3) {
     voce3 = doc.createElement("div");
@@ -24763,16 +26299,16 @@ function annuncia2(testo4) {
 function entraInModifica(pagina3 = paginaAttiva()) {
   if (!pagina3 || !puoConfigurare()) return;
   esciDallaModifica();
-  state24.modifica = { pagina: pagina3, bozze: /* @__PURE__ */ new Map(), cambiate: /* @__PURE__ */ new Set(), barra: null };
+  state25.modifica = { pagina: pagina3, bozze: /* @__PURE__ */ new Map(), cambiate: /* @__PURE__ */ new Set(), barra: null };
   delete pagina3.__dmDispFirmaModifica;
   doc.documentElement.setAttribute("data-dm-modifica", nomeDellaPagina(pagina3));
   applicaLaDisposizione(pagina3);
   segnaLaBarra(true);
-  state24.modifica.vociDiPrima = vociDellaBarra();
-  state24.modifica.mobili = state24.modifica.vociDiPrima.filter((voce3) => voce3.hasAttribute("data-dm-riordina-riga"));
+  state25.modifica.vociDiPrima = vociDellaBarra();
+  state25.modifica.mobili = state25.modifica.vociDiPrima.filter((voce3) => voce3.hasAttribute("data-dm-riordina-riga"));
   alleAltre("entra", pagina3);
   disegnaLaBarra();
-  annuncia2(
+  annuncia3(
     t(
       "Modifica disposizione: trascina, o usa Tab e le frecce per spostare. Esc per uscire.",
       "Edit layout: drag, or use Tab and the arrow keys to move. Esc to leave."
@@ -24780,13 +26316,13 @@ function entraInModifica(pagina3 = paginaAttiva()) {
   );
 }
 function esciDallaModifica() {
-  const m = state24.modifica;
+  const m = state25.modifica;
   if (!m) return;
-  state24.modifica = null;
+  state25.modifica = null;
   alleAltre("esci");
   doc.documentElement.removeAttribute("data-dm-modifica");
   segnaLaBarra(false);
-  state24.occupato = true;
+  state25.occupato = true;
   try {
     for (const el of m.pagina.querySelectorAll("[data-dm-disp-elenco]"))
       el.parentElement?.querySelector?.(":scope > .dm-riordina-voce")?.remove();
@@ -24795,8 +26331,8 @@ function esciDallaModifica() {
     togliLaModifica(m.pagina);
     delete m.pagina.__dmDispFirmaModifica;
   } finally {
-    state24.osservatore?.takeRecords?.();
-    state24.occupato = false;
+    state25.osservatore?.takeRecords?.();
+    state25.occupato = false;
   }
   doc.querySelector("[data-dm-disp-annuncio]")?.remove();
   disegnaLaBarra();
@@ -24804,15 +26340,15 @@ function esciDallaModifica() {
 }
 function elencoDi(contenitore5) {
   const chiave2 = contenitore5?.getAttribute?.("data-dm-disp-elenco");
-  if (!chiave2 || !state24.modifica) return null;
-  return elenchiDellaPagina(state24.modifica.pagina).find((e) => e.chiave === chiave2) || null;
+  if (!chiave2 || !state25.modifica) return null;
+  return elenchiDellaPagina(state25.modifica.pagina).find((e) => e.chiave === chiave2) || null;
 }
 function ordineVoluto(contenitore5, voci3, scelta4) {
   const presenti = voci3.map((v) => v.id);
   return ordineDaCuiSiParte(contenitore5.__dmDispSerie, presenti, scelta4);
 }
 function cambiaLaBozza(elenco10, muta) {
-  const m = state24.modifica;
+  const m = state25.modifica;
   const scelta4 = sceltaInMano(elenco10);
   const voci3 = vociDi(elenco10.contenitore);
   scelta4.ordine = ordineVoluto(elenco10.contenitore, voci3, scelta4);
@@ -24833,7 +26369,7 @@ function onRiordina2(event) {
   });
 }
 function salva3() {
-  const m = state24.modifica;
+  const m = state25.modifica;
   if (!m) return;
   if (!puoConfigurare()) return annulla();
   let tutta = salvata2();
@@ -24858,7 +26394,7 @@ function salva3() {
   if (m.barra) root.cdApplyNavOrder?.();
 }
 function annulla() {
-  const m = state24.modifica;
+  const m = state25.modifica;
   if (!m) return;
   alleAltre("annulla");
   esciDallaModifica();
@@ -24872,7 +26408,7 @@ function annulla() {
   applicaLaDisposizione(m.pagina);
 }
 function ripristina() {
-  const m = state24.modifica;
+  const m = state25.modifica;
   if (!m) return;
   for (const elenco10 of elenchiDellaPagina(m.pagina)) {
     m.bozze.set(elenco10.chiave, { ordine: [...elenco10.contenitore.__dmDispSerie || []], nascosti: [], misure: {} });
@@ -24885,18 +26421,18 @@ function ripristina() {
 var NAVIGAZIONE_NELLA_PAGINA = "[data-dm-naviga],.sub-tab-btn,[role='tab']";
 function onClick5(event) {
   const bersaglio = event.target;
-  if (!state24.modifica) inCoda();
+  if (!state25.modifica) inCoda();
   const azione = bersaglio?.closest?.("[data-dm-disp-azione]")?.getAttribute("data-dm-disp-azione");
   if (azione === "salva") return salva3();
   if (azione === "annulla") return annulla();
   if (azione === "ripristina") return ripristina();
-  if (!state24.modifica) return;
+  if (!state25.modifica) return;
   if (bersaglio?.closest?.("[data-dm-disp-barra-sezioni] .tab")) {
     event.preventDefault();
     event.stopPropagation();
     return;
   }
-  const pagina3 = state24.modifica.pagina;
+  const pagina3 = state25.modifica.pagina;
   if (!pagina3.contains(bersaglio)) return;
   if (root.__DASHBOARDMODERN_ANTEPRIMA__ && bersaglio.closest(NAVIGAZIONE_NELLA_PAGINA)) return;
   const occhio2 = bersaglio.closest("[data-dm-disp-occhio]");
@@ -24918,8 +26454,8 @@ function onClick5(event) {
   });
 }
 function onPuntatore(event) {
-  if (!state24.modifica) return;
-  const dentro2 = state24.modifica.pagina.contains(event.target) || Boolean(event.target?.closest?.("[data-dm-disp-barra-sezioni] [data-dm-riordina-riga]"));
+  if (!state25.modifica) return;
+  const dentro2 = state25.modifica.pagina.contains(event.target) || Boolean(event.target?.closest?.("[data-dm-disp-barra-sezioni] [data-dm-riordina-riga]"));
   if (event.type === "pointerdown") {
     if (!dentro2 || event.target.closest?.("[data-dm-non-trascinare],[data-dm-disp-barra]")) return;
     if (event.target.closest?.("[data-dm-disp-barra-sezioni]")) rinfrescaLaBarra();
@@ -24947,24 +26483,24 @@ function altraFinestraAperta(event) {
 }
 var ESC_DI_NUOVO_MS = 4e3;
 function onKeyDown2(event) {
-  const m = state24.modifica;
+  const m = state25.modifica;
   if (event.key !== "Escape" || !m || event.defaultPrevented) return;
   if (doc.documentElement.hasAttribute("data-dm-trascinando") || altraFinestraAperta(event)) return;
   const adesso3 = Date.now();
   if (conta() && !(m.escDopo && adesso3 - m.escDopo < ESC_DI_NUOVO_MS)) {
     m.escDopo = adesso3;
     disegnaLaBarra();
-    annuncia2(t("Ci sono modifiche non salvate: premi di nuovo Esc per uscire senza salvarle.", "There are unsaved changes: press Esc again to leave without saving them."));
+    annuncia3(t("Ci sono modifiche non salvate: premi di nuovo Esc per uscire senza salvarle.", "There are unsaved changes: press Esc again to leave without saving them."));
     return;
   }
   annulla();
 }
 function mettiITasti() {
   for (const vecchio of doc?.querySelectorAll?.("[data-dm-disp-tasto]") || []) vecchio.remove();
-  if (state24.modifica && (!puoConfigurare() || !state24.modifica.pagina.classList.contains("active"))) annulla();
+  if (state25.modifica && (!puoConfigurare() || !state25.modifica.pagina.classList.contains("active"))) annulla();
 }
 function rinfrescaLaBarra() {
-  const m = state24.modifica;
+  const m = state25.modifica;
   if (!m) return;
   const barra3 = laBarraDelleSezioni();
   const ora8 = vociDellaBarra(barra3);
@@ -25064,8 +26600,8 @@ html[data-dm-modifica] [data-dm-riordina="griglia"] [data-dm-fantasma="true"]>[d
 }
 `;
 function installDisposizione() {
-  if (!doc?.body || state24.installed) return;
-  state24.installed = true;
+  if (!doc?.body || state25.installed) return;
+  state25.installed = true;
   installStyle("dm-disposizione-style", STILE3);
   doc.addEventListener("click", onClick5, true);
   for (const tipo of ["pointerdown", "pointermove", "pointerup", "pointercancel"])
@@ -25073,7 +26609,7 @@ function installDisposizione() {
   doc.addEventListener("keydown", onKeyDown2, true);
   doc.addEventListener("dm-riordina", onRiordina2);
   if (root.MutationObserver) {
-    state24.osservatore = new root.MutationObserver(onMutazioni);
+    state25.osservatore = new root.MutationObserver(onMutazioni);
     osservaLePagine();
   }
   root.addEventListener?.("storage", inCoda);
@@ -25086,7 +26622,7 @@ root.dmDisposizione = {
   entraInModifica: () => entraInModifica(),
   esciDallaModifica,
   applicaLaDisposizione: (pagina3) => applicaLaDisposizione(pagina3 || void 0),
-  giri: () => state24.giri || 0,
+  giri: () => state25.giri || 0,
   elenchi: () => elenchiDellaPagina(paginaAttiva()).map((e) => {
     const voci3 = vociDi(e.contenitore);
     return { chiave: e.chiave, voci: voci3.map((v) => v.id), nomi: voci3.map((v) => v.nome) };
@@ -25095,9 +26631,9 @@ root.dmDisposizione = {
 senzaCadere(installDisposizione);
 
 // src/sections/disegni-che-si-spostano-section.js
-var KEY27 = "__DASHBOARDMODERN_DISEGNI_CHE_SI_SPOSTANO__";
+var KEY28 = "__DASHBOARDMODERN_DISEGNI_CHE_SI_SPOSTANO__";
 var STILE_ID = "dm-disegni-che-si-spostano";
-var state25 = root[KEY27] ||= {
+var state26 = root[KEY28] ||= {
   installed: false,
   registro: /* @__PURE__ */ new Map(),
   bozza: /* @__PURE__ */ new Map(),
@@ -25111,19 +26647,19 @@ function salvate() {
     testo4 = root.localStorage?.getItem(CHIAVE_DISEGNI) ?? null;
   } catch (_errore) {
   }
-  if (testo4 !== state25.letta.testo) {
+  if (testo4 !== state26.letta.testo) {
     let tutta = {};
     try {
       tutta = disegniPuliti(JSON.parse(testo4 || "{}"));
     } catch (_errore) {
     }
-    state25.letta = { testo: testo4, tutta };
+    state26.letta = { testo: testo4, tutta };
   }
-  return state25.letta.tutta;
+  return state26.letta.tutta;
 }
 function posizioniInUso(disegno7, variante2) {
   const casella7 = casellaDel(disegno7, variante2);
-  if (state25.bozza.has(casella7)) return state25.bozza.get(casella7);
+  if (state26.bozza.has(casella7)) return state26.bozza.get(casella7);
   return salvate()[casella7] || {};
 }
 function disegnoDi(voce3) {
@@ -25145,11 +26681,11 @@ function salvateDi(voce3, variante2) {
 }
 function posizioniDellaVoce(voce3, variante2) {
   const casella7 = casellaDel(disegnoDi(voce3), variante2);
-  if (state25.bozza.has(casella7)) return state25.bozza.get(casella7);
+  if (state26.bozza.has(casella7)) return state26.bozza.get(casella7);
   return salvateDi(voce3, variante2);
 }
 function salvateDellaCasella(casella7) {
-  for (const voce3 of state25.registro.values())
+  for (const voce3 of state26.registro.values())
     for (const variante2 of VARIANTI)
       if (casellaDel(disegnoDi(voce3), variante2) === casella7) return salvateDi(voce3, variante2);
   return salvate()[casella7] || {};
@@ -25164,9 +26700,9 @@ var NOMI = Object.freeze({
 });
 function nomeDelDisegno(id) {
   try {
-    const nome = state25.registro.get(id)?.nome?.();
+    const nome = state26.registro.get(id)?.nome?.();
     if (nome) return nome;
-    for (const voce3 of state25.registro.values()) {
+    for (const voce3 of state26.registro.values()) {
       const suo2 = voce3.nomeDi?.(id);
       if (suo2) return suo2;
     }
@@ -25179,21 +26715,21 @@ function nomeDelDisegno(id) {
 }
 function ridisegnaIDisegni() {
   ridisegnaTutti();
-  if (state25.pagina && !state25.presa) rifaiGliStrati();
+  if (state26.pagina && !state26.presa) rifaiGliStrati();
 }
 function registraIlDisegno(voce3) {
   if (!voce3?.id) return;
-  state25.registro.set(voce3.id, voce3);
-  if (state25.pagina) rifaiGliStrati();
+  state26.registro.set(voce3.id, voce3);
+  if (state26.pagina) rifaiGliStrati();
 }
 function conta2() {
   let n = 0;
-  for (const [casella7, posizioni] of state25.bozza)
+  for (const [casella7, posizioni] of state26.bozza)
     if (!stessePosizioni(posizioni, salvateDellaCasella(casella7))) n += 1;
   return n;
 }
 function ridisegnaTutti() {
-  for (const voce3 of state25.registro.values()) {
+  for (const voce3 of state26.registro.values()) {
     try {
       voce3.ridisegna?.();
     } catch (_errore) {
@@ -25201,27 +26737,27 @@ function ridisegnaTutti() {
   }
 }
 function salva4() {
-  if (!state25.bozza.size) return;
-  for (const voce3 of state25.pagina ? vociDellaPagina(state25.pagina) : []) {
+  if (!state26.bozza.size) return;
+  for (const voce3 of state26.pagina ? vociDellaPagina(state26.pagina) : []) {
     if (typeof voce3.fissa !== "function") continue;
     const variante2 = voce3.variante?.();
     const casella7 = casellaDel(disegnoDi(voce3), variante2);
-    const bozza3 = state25.bozza.get(casella7);
+    const bozza3 = state26.bozza.get(casella7);
     if (!bozza3 || !Object.keys(bozza3).length) continue;
     try {
-      state25.bozza.set(casella7, posizioniPulite(voce3.fissa(variante2, bozza3)));
+      state26.bozza.set(casella7, posizioniPulite(voce3.fissa(variante2, bozza3)));
     } catch (_errore) {
     }
   }
   let tutta = salvate();
-  for (const voce3 of state25.registro.values()) {
+  for (const voce3 of state26.registro.values()) {
     if (typeof voce3.primaDiSalvare !== "function") continue;
     try {
       tutta = disegniPuliti(voce3.primaDiSalvare(tutta));
     } catch (_errore) {
     }
   }
-  for (const [casella7, posizioni] of state25.bozza) {
+  for (const [casella7, posizioni] of state26.bozza) {
     const [disegno7, variante2] = casella7.split(":");
     tutta = conLePosizioni(tutta, disegno7, variante2, posizioni);
   }
@@ -25229,17 +26765,17 @@ function salva4() {
 }
 function esci() {
   annullaLaPresa2();
-  state25.pagina = null;
-  root.clearTimeout?.(state25.guarda);
-  state25.guarda = null;
-  state25.bozza.clear();
+  state26.pagina = null;
+  root.clearTimeout?.(state26.guarda);
+  state26.guarda = null;
+  state26.bozza.clear();
   rifaiGliStrati();
   ridisegnaTutti();
 }
 function vociDellaPagina(pagina3) {
   if (!pagina3) return [];
   const nome = String(pagina3.id || "").replace(/^page-/, "");
-  return [...state25.registro.values()].filter((voce3) => {
+  return [...state26.registro.values()].filter((voce3) => {
     if (voce3.pagina !== nome) return false;
     const scatola2 = voce3.scatola?.();
     return Boolean(scatola2 && pagina3.contains(scatola2));
@@ -25248,7 +26784,7 @@ function vociDellaPagina(pagina3) {
 function ripristina2(pagina3) {
   for (const voce3 of vociDellaPagina(pagina3)) {
     const variante2 = voce3.variante?.();
-    if (VARIANTI.includes(variante2)) state25.bozza.set(casellaDel(disegnoDi(voce3), variante2), {});
+    if (VARIANTI.includes(variante2)) state26.bozza.set(casellaDel(disegnoDi(voce3), variante2), {});
   }
   rifaiGliStrati();
   ridisegnaTutti();
@@ -25257,12 +26793,12 @@ function metti(voce3, variante2, nodo4, punto3) {
   const casella7 = casellaDel(disegnoDi(voce3), variante2);
   const posizioni = { ...posizioniDellaVoce(voce3, variante2) };
   delete posizioni[nodo4.id];
-  state25.bozza.set(casella7, posizioniPulite(posizioni));
+  state26.bozza.set(casella7, posizioniPulite(posizioni));
   const serie2 = nodo4.adesso?.() || nodo4.centro;
   if (serie2 && Math.abs(serie2.x - punto3.x) < 0.05 && Math.abs(serie2.y - punto3.y) < 0.05)
     delete posizioni[nodo4.id];
   else posizioni[nodo4.id] = { x: punto3.x, y: punto3.y };
-  state25.bozza.set(casella7, posizioniPulite(posizioni));
+  state26.bozza.set(casella7, posizioniPulite(posizioni));
 }
 function dove2(voce3, nodo4, variante2) {
   if (nodo4.dentro) {
@@ -25338,10 +26874,10 @@ function stratoMarkup(voce3, foto) {
   return html;
 }
 function rifaiGliStrati() {
-  for (const voce3 of state25.registro.values()) {
+  for (const voce3 of state26.registro.values()) {
     const scatola2 = voce3.scatola?.();
     const strato = scatola2?.querySelector?.(":scope > [data-dm-disegno-strato]");
-    const qui = state25.pagina && vociDellaPagina(state25.pagina).includes(voce3);
+    const qui = state26.pagina && vociDellaPagina(state26.pagina).includes(voce3);
     if (!qui) {
       strato?.remove();
       scatola2?.removeAttribute?.("data-dm-disegno-in-modifica");
@@ -25381,33 +26917,33 @@ function muoviNelloStrato(strato, nodoId, punto3, ingombro, guide = []) {
 }
 var SOGLIA_PX = 3;
 function annullaLaPresa2({ rimetti: rimetti2 = true } = {}) {
-  const presa = state25.presa;
+  const presa = state26.presa;
   if (!presa) return;
-  state25.presa = null;
+  state26.presa = null;
   doc.documentElement.removeAttribute("data-dm-disegno-trascinando");
   presa.strato?.removeAttribute?.("data-dm-in-mano");
   if (rimetti2) {
-    if (presa.prima === void 0) state25.bozza.delete(presa.casella);
-    else state25.bozza.set(presa.casella, presa.prima);
+    if (presa.prima === void 0) state26.bozza.delete(presa.casella);
+    else state26.bozza.set(presa.casella, presa.prima);
     presa.voce.ridisegna?.();
   }
   presa.strato?.querySelector?.(".dm-dis-guide")?.replaceChildren?.();
 }
 function prendi(event, maniglia2) {
   const strato = maniglia2.closest("[data-dm-disegno-strato]");
-  const voce3 = state25.registro.get(strato?.getAttribute("data-dm-disegno-strato"));
+  const voce3 = state26.registro.get(strato?.getAttribute("data-dm-disegno-strato"));
   if (!voce3) return false;
   const foto = fotografia(voce3);
   const nodo4 = foto?.nodi.find((n) => n.id === maniglia2.getAttribute("data-dm-disegno-nodo"));
   if (!nodo4) return false;
   const casella7 = casellaDel(disegnoDi(voce3), foto.variante);
-  state25.presa = {
+  state26.presa = {
     voce: voce3,
     nodo: nodo4,
     foto,
     strato,
     casella: casella7,
-    prima: state25.bozza.has(casella7) ? state25.bozza.get(casella7) : void 0,
+    prima: state26.bozza.has(casella7) ? state26.bozza.get(casella7) : void 0,
     id: event.pointerId,
     x: event.clientX,
     y: event.clientY,
@@ -25432,7 +26968,7 @@ function puntoDellaPresa(presa, event) {
 }
 function onPuntatore2(event) {
   if (event.type === "pointerdown") {
-    if (!state25.pagina || event.button > 0) return;
+    if (!state26.pagina || event.button > 0) return;
     const maniglia2 = event.target?.closest?.("[data-dm-disegno-nodo]");
     if (!maniglia2) return;
     event.preventDefault();
@@ -25441,7 +26977,7 @@ function onPuntatore2(event) {
     prendi(event, maniglia2);
     return;
   }
-  const presa = state25.presa;
+  const presa = state26.presa;
   if (!presa || event.pointerId !== void 0 && presa.id !== void 0 && event.pointerId !== presa.id)
     return;
   event.preventDefault();
@@ -25498,18 +27034,18 @@ function scostaLeMisure(voce3, prima, mossoId) {
   if (scostate) voce3.ridisegna?.();
 }
 function onTasto(event) {
-  if (event.key === "Escape" && state25.presa) {
+  if (event.key === "Escape" && state26.presa) {
     event.preventDefault();
     event.stopPropagation();
     annullaLaPresa2();
     rifaiGliStrati();
     return;
   }
-  if (!state25.pagina || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!state26.pagina || event.altKey || event.ctrlKey || event.metaKey) return;
   const maniglia2 = event.target?.closest?.("[data-dm-disegno-nodo]");
   if (!maniglia2) return;
   const strato = maniglia2.closest("[data-dm-disegno-strato]");
-  const voce3 = state25.registro.get(strato?.getAttribute("data-dm-disegno-strato"));
+  const voce3 = state26.registro.get(strato?.getAttribute("data-dm-disegno-strato"));
   const foto = voce3 && fotografia(voce3);
   const nodo4 = foto?.nodi.find((n) => n.id === maniglia2.getAttribute("data-dm-disegno-nodo"));
   if (!nodo4) return;
@@ -25567,8 +27103,8 @@ function chiScorre2(el) {
   return null;
 }
 function mostraSopraLeBarre() {
-  if (!state25.pagina || state25.presa) return;
-  const voce3 = vociDellaPagina(state25.pagina).find((v) => fotografia(v));
+  if (!state26.pagina || state26.presa) return;
+  const voce3 = vociDellaPagina(state26.pagina).find((v) => fotografia(v));
   const scatola2 = voce3?.scatola?.();
   const r = scatola2?.getBoundingClientRect?.();
   if (!r) return;
@@ -25583,7 +27119,7 @@ function mostraSopraLeBarre() {
 }
 var OGNI_QUANTO_MS = 700;
 function maniglieDaRifare() {
-  for (const voce3 of vociDellaPagina(state25.pagina)) {
+  for (const voce3 of vociDellaPagina(state26.pagina)) {
     const strato = voce3.scatola?.()?.querySelector?.(":scope > [data-dm-disegno-strato]");
     if (!strato) return true;
     const ci = [...strato.querySelectorAll("[data-dm-disegno-nodo]")].map(
@@ -25595,16 +27131,16 @@ function maniglieDaRifare() {
   return false;
 }
 function guardaLeManiglie() {
-  root.clearTimeout?.(state25.guarda);
-  state25.guarda = null;
-  if (!state25.pagina) return;
-  if (!state25.presa) {
+  root.clearTimeout?.(state26.guarda);
+  state26.guarda = null;
+  if (!state26.pagina) return;
+  if (!state26.presa) {
     try {
       if (maniglieDaRifare()) rifaiGliStrati();
     } catch (_errore) {
     }
   }
-  state25.guarda = root.setTimeout?.(guardaLeManiglie, OGNI_QUANTO_MS) ?? null;
+  state26.guarda = root.setTimeout?.(guardaLeManiglie, OGNI_QUANTO_MS) ?? null;
 }
 var MODIFICHE = Object.freeze({
   conta: conta2,
@@ -25613,8 +27149,8 @@ var MODIFICHE = Object.freeze({
   esci,
   ripristina: ripristina2,
   entra(pagina3) {
-    state25.pagina = pagina3 || null;
-    state25.bozza.clear();
+    state26.pagina = pagina3 || null;
+    state26.bozza.clear();
     rifaiGliStrati();
     root.requestAnimationFrame?.(() => root.requestAnimationFrame?.(mostraSopraLeBarre));
     root.setTimeout?.(mostraSopraLeBarre, 350);
@@ -25624,11 +27160,11 @@ var MODIFICHE = Object.freeze({
 });
 function quandoCambiaFuori() {
   ridisegnaTutti();
-  if (state25.pagina && !state25.presa) rifaiGliStrati();
+  if (state26.pagina && !state26.presa) rifaiGliStrati();
 }
 function installDisegniCheSiSpostano() {
-  if (!doc?.body || state25.installed) return;
-  state25.installed = true;
+  if (!doc?.body || state26.installed) return;
+  state26.installed = true;
   installStyle(STILE_ID, STILE4);
   aggiungiAltreModifiche(MODIFICHE);
   for (const tipo of ["pointerdown", "pointermove", "pointerup", "pointercancel"])
@@ -25638,26 +27174,26 @@ function installDisegniCheSiSpostano() {
   root.addEventListener?.("storage", quandoCambiaFuori);
   root.addEventListener?.("dashboardmodern:config-synced", quandoCambiaFuori);
   root.addEventListener?.("resize", () => {
-    if (state25.pagina && !state25.presa) root.requestAnimationFrame?.(rifaiGliStrati);
+    if (state26.pagina && !state26.presa) root.requestAnimationFrame?.(rifaiGliStrati);
   });
 }
 root.dmDisegni = {
   posizioniInUso,
   /* La casella di adesso di un disegno iscritto (il flusso: una per impianto). */
-  casella: (id, variante2) => casellaDel(disegnoDi(state25.registro.get(id) || { id }), variante2),
+  casella: (id, variante2) => casellaDel(disegnoDi(state26.registro.get(id) || { id }), variante2),
   conta: conta2,
-  voci: () => [...state25.registro.keys()],
+  voci: () => [...state26.registro.keys()],
   /* I pezzi che hanno diritto a una maniglia adesso. */
   chiSiVede: (id) => {
-    const voce3 = state25.registro.get(id);
+    const voce3 = state26.registro.get(id);
     return voce3 ? nodiChiSiVedono(voce3).map((nodo4) => nodo4.id) : [];
   }
 };
 senzaCadere(installDisegniCheSiSpostano);
 
 // src/sections/il-prato-che-si-sposta-section.js
-var KEY28 = "__DASHBOARDMODERN_IL_PRATO_CHE_SI_SPOSTA__";
-var state26 = root[KEY28] ||= { installed: false };
+var KEY29 = "__DASHBOARDMODERN_IL_PRATO_CHE_SI_SPOSTA__";
+var state27 = root[KEY29] ||= { installed: false };
 var DISEGNO_DEL_PRATO = "irrigazione";
 var TELEFONO = "(max-width: 760px)";
 var variante = () => root.matchMedia?.(TELEFONO)?.matches ? "telefono" : "computer";
@@ -25725,8 +27261,8 @@ function dopoIlPrato() {
   iscrivi();
 }
 function installIlPratoCheSiSposta() {
-  if (!doc || state26.installed) return;
-  state26.installed = true;
+  if (!doc || state27.installed) return;
+  state27.installed = true;
   iscrivi();
   root.matchMedia?.(TELEFONO)?.addEventListener?.("change", posa);
 }
@@ -25734,8 +27270,8 @@ root.dmPrato = { posa };
 senzaCadere(installIlPratoCheSiSposta);
 
 // src/sections/pool-extra-section.js
-var KEY29 = "__DASHBOARDMODERN_POOL_EXTRA__";
-var state27 = root[KEY29] ||= { installed: false, stops: /* @__PURE__ */ new Map(), timer: 0 };
+var KEY30 = "__DASHBOARDMODERN_POOL_EXTRA__";
+var state28 = root[KEY30] ||= { installed: false, stops: /* @__PURE__ */ new Map(), timer: 0 };
 var POOL_TICK_SECONDS = 30;
 function pools() {
   try {
@@ -25774,12 +27310,12 @@ function startFiltration(pool, index) {
   const target = poolTargetHours(pool, readNumber(pool.tempEnt)) * 3600;
   const remaining = Math.max(60, target - runSeconds(pool, index));
   callService(pool.pumpEnt, "turn_on");
-  state27.stops.set(index, Date.now() + remaining * 1e3);
+  state28.stops.set(index, Date.now() + remaining * 1e3);
   syncExtraPoolTimer();
 }
 function stopFiltration(pool, index) {
   callService(pool.pumpEnt, "turn_off");
-  state27.stops.delete(index);
+  state28.stops.delete(index);
 }
 function extraPoolCommand(button, index) {
   const pool = pools().find((item) => item.index === index);
@@ -25797,7 +27333,7 @@ function tickExtraPools(now = Date.now()) {
   const today = (/* @__PURE__ */ new Date()).toDateString();
   for (const pool of pools()) {
     if (pool.index === 0) continue;
-    const stopAt = state27.stops.get(pool.index);
+    const stopAt = state28.stops.get(pool.index);
     if (stopAt && now > stopAt) stopFiltration(pool, pool.index);
     if (!pumping(pool.pumpEnt)) continue;
     const key = poolRunKey(pool, pool.index);
@@ -25813,27 +27349,27 @@ function anyExtraPumping() {
   return pools().some((pool) => pool.index !== 0 && pumping(pool.pumpEnt));
 }
 function syncExtraPoolTimer() {
-  const serve3 = anyExtraPumping() || state27.stops.size > 0;
-  if (serve3 && !state27.timer) {
-    state27.timer = root.setInterval?.(() => {
+  const serve3 = anyExtraPumping() || state28.stops.size > 0;
+  if (serve3 && !state28.timer) {
+    state28.timer = root.setInterval?.(() => {
       try {
         tickExtraPools();
-        if (!anyExtraPumping() && !state27.stops.size) syncExtraPoolTimer();
+        if (!anyExtraPumping() && !state28.stops.size) syncExtraPoolTimer();
       } catch (_error) {
       }
     }, POOL_TICK_SECONDS * 1e3) || 0;
     return true;
   }
-  if (!serve3 && state27.timer) {
-    root.clearInterval?.(state27.timer);
-    state27.timer = 0;
+  if (!serve3 && state28.timer) {
+    root.clearInterval?.(state28.timer);
+    state28.timer = 0;
     return true;
   }
   return false;
 }
 function installPoolExtraSection() {
-  if (state27.installed) return;
-  state27.installed = true;
+  if (state28.installed) return;
+  state28.installed = true;
   for (const event of [
     "dashboardmodern:legacy-ready",
     "dashboardmodern:states-ready",
@@ -25849,8 +27385,8 @@ function installPoolExtraSection() {
 }
 
 // src/sections/pool-irrigation-scene-section.js
-var KEY30 = "__DASHBOARDMODERN_POOL_IRRIGATION_SCENE__";
-var state28 = root[KEY30] ||= {
+var KEY31 = "__DASHBOARDMODERN_POOL_IRRIGATION_SCENE__";
+var state29 = root[KEY31] ||= {
   installed: false,
   frame: 0,
   poolSignature: "",
@@ -26233,8 +27769,8 @@ function renderPool() {
   const pools2 = poolsToDraw();
   wrap.dataset.dmPoolScene = "true";
   if (!pools2.length) {
-    if (state28.poolSignature !== "empty" || !wrap.querySelector(".dm-scene-empty")) {
-      state28.poolSignature = "empty";
+    if (state29.poolSignature !== "empty" || !wrap.querySelector(".dm-scene-empty")) {
+      state29.poolSignature = "empty";
       wrap.innerHTML = emptyState(
         "🏊",
         t("Nessuna piscina configurata", "No pool configured")
@@ -26243,14 +27779,14 @@ function renderPool() {
     return;
   }
   const conSchede = pools2.length > 1;
-  state28.poolScelta = poolScelta(pools2, state28.poolScelta);
+  state29.poolScelta = poolScelta(pools2, state29.poolScelta);
   const signature4 = pools2.map((pool) => `${pool.id}~${poolSignature(pool)}`).join("//");
-  if (state28.poolSignature !== signature4 || !wrap.querySelector("[data-dm-pool-stage]")) {
-    state28.poolSignature = signature4;
+  if (state29.poolSignature !== signature4 || !wrap.querySelector("[data-dm-pool-stage]")) {
+    state29.poolSignature = signature4;
     wrap.dataset.dmPoolCount = String(pools2.length);
-    wrap.innerHTML = (conSchede ? poolTabsMarkup(pools2, state28.poolScelta) : "") + pools2.map((pool) => poolBlockMarkup(pool, false)).join("");
+    wrap.innerHTML = (conSchede ? poolTabsMarkup(pools2, state29.poolScelta) : "") + pools2.map((pool) => poolBlockMarkup(pool, false)).join("");
   }
-  if (conSchede) showPool(wrap, state28.poolScelta);
+  if (conSchede) showPool(wrap, state29.poolScelta);
   for (const pool of pools2) {
     const block = wrap.querySelector(`[data-dm-pool-index="${pool.index}"]`);
     if (block) syncPoolValues(block, pool, pool.index);
@@ -26261,7 +27797,7 @@ function zoneMinutes(zone = {}) {
   return value && value > 0 ? value : 10;
 }
 function durataInCorso(zone) {
-  const imposta = num2(state28.durataDellaCorsa);
+  const imposta = num2(state29.durataDellaCorsa);
   return imposta != null && imposta > 0 ? imposta : zoneMinutes(zone);
 }
 function zoneName(zone = {}) {
@@ -26462,8 +27998,8 @@ function renderIrrigation() {
   if (!config.zones.length) {
     const soloTerreno = soilMoisture(config).reading != null;
     const firma2 = soloTerreno ? "empty+soil" : "empty";
-    if (state28.irrigationSignature !== firma2 || !head.querySelector(".dm-scene-empty")) {
-      state28.irrigationSignature = firma2;
+    if (state29.irrigationSignature !== firma2 || !head.querySelector(".dm-scene-empty")) {
+      state29.irrigationSignature = firma2;
       head.innerHTML = (soloTerreno ? soilGaugeMarkup(config) : "") + emptyState(
         "🌱",
         t("Nessuna zona configurata", "No zone configured"),
@@ -26475,8 +28011,8 @@ function renderIrrigation() {
     return;
   }
   const signature4 = irrigationSignature(config);
-  if (state28.irrigationSignature !== signature4 || !head.querySelector("[data-dm-lawn]")) {
-    state28.irrigationSignature = signature4;
+  if (state29.irrigationSignature !== signature4 || !head.querySelector("[data-dm-lawn]")) {
+    state29.irrigationSignature = signature4;
     head.innerHTML = `<div class="dm-irr" data-dm-irrigation-scene="true" data-dm-irr-running="false">
       ${lawnMarkup(config.zones)}
       ${programMarkup2(config)}
@@ -26504,14 +28040,14 @@ function installRenderOwners() {
   }
 }
 function paint() {
-  state28.frame = 0;
+  state29.frame = 0;
   installRenderOwners();
   if (hasPage("page-piscina")) renderPool();
   if (hasPage("page-irrigazione")) renderIrrigation();
 }
 function schedule6() {
-  if (state28.frame) return;
-  state28.frame = root.requestAnimationFrame?.(paint) || root.setTimeout?.(paint, 0) || 0;
+  if (state29.frame) return;
+  state29.frame = root.requestAnimationFrame?.(paint) || root.setTimeout?.(paint, 0) || 0;
 }
 function poolCommand(button) {
   const index = Number(button.closest("[data-dm-pool-index]")?.dataset.dmPoolIndex);
@@ -26531,8 +28067,8 @@ function installListeners() {
     if (scheda9) {
       event.preventDefault();
       const wrap = scheda9.closest("#pool-wrap");
-      state28.poolScelta = Number(scheda9.dataset.dmPoolTab) || 0;
-      if (wrap) showPool(wrap, state28.poolScelta);
+      state29.poolScelta = Number(scheda9.dataset.dmPoolTab) || 0;
+      if (wrap) showPool(wrap, state29.poolScelta);
       return;
     }
     const button = commandTarget(event);
@@ -27374,12 +28910,12 @@ function applicaLaDurata() {
   const runtime = root.CD_IRR;
   if (!runtime) return;
   if ((runtime.cur ?? -1) < 0) {
-    state28.durataDellaCorsa = null;
+    state29.durataDellaCorsa = null;
     return;
   }
-  if (state28.durataDaImporre != null && state28.durataDellaCorsa == null)
-    state28.durataDellaCorsa = state28.durataDaImporre;
-  const minuti3 = num2(state28.durataDellaCorsa);
+  if (state29.durataDaImporre != null && state29.durataDellaCorsa == null)
+    state29.durataDellaCorsa = state29.durataDaImporre;
+  const minuti3 = num2(state29.durataDellaCorsa);
   if (minuti3 == null || minuti3 <= 0) return;
   runtime.until = Date.now() + minuti3 * 6e4;
 }
@@ -27399,8 +28935,8 @@ function installDurationOwner() {
   const fermata = root.cdIrrStopAll;
   if (typeof fermata === "function" && !fermata.__dmIrrDurata) {
     const conLoStop = function(...args) {
-      state28.durataDellaCorsa = null;
-      state28.durataDaImporre = null;
+      state29.durataDellaCorsa = null;
+      state29.durataDaImporre = null;
       return fermata.apply(this, args);
     };
     Object.assign(conLoStop, fermata);
@@ -27410,11 +28946,11 @@ function installDurationOwner() {
   }
 }
 function avviaLOrario(orario3) {
-  state28.durataDaImporre = num2(orario3.minuti);
+  state29.durataDaImporre = num2(orario3.minuti);
   try {
     root.cdIrrProgram?.(false);
   } finally {
-    state28.durataDaImporre = null;
+    state29.durataDaImporre = null;
   }
   segnaLaCorsa(orario3, giornoDiOggi());
 }
@@ -27462,8 +28998,8 @@ function attesaProssima() {
 }
 function riarmaLaSveglia(attesa) {
   if (typeof root.setTimeout !== "function") return;
-  root.clearTimeout?.(state28.sveglia);
-  state28.sveglia = root.setTimeout(
+  root.clearTimeout?.(state29.sveglia);
+  state29.sveglia = root.setTimeout(
     () => {
       const esito2 = guardaLOrologio();
       riarmaLaSveglia(esito2 === "senza-lettura" ? SVEGLIA_MINIMA_MS : void 0);
@@ -27475,8 +29011,8 @@ function installPoolIrrigationSceneSection() {
   if (!doc) return;
   installStyles9();
   installRenderOwners();
-  if (!state28.installed) {
-    state28.installed = true;
+  if (!state29.installed) {
+    state29.installed = true;
     installListeners();
     onEditorRedraw("__dmIrrSoil", () => {
       root.queueMicrotask?.(armaSoilEditor);
@@ -27509,8 +29045,8 @@ if (doc?.readyState === "loading") {
 }
 
 // src/sections/acquario-section.js
-var KEY31 = "__DASHBOARDMODERN_ACQUARIO__";
-var state29 = root[KEY31] ||= {
+var KEY32 = "__DASHBOARDMODERN_ACQUARIO__";
+var state30 = root[KEY32] ||= {
   installed: false,
   frame: 0,
   sveglia: 0,
@@ -27544,7 +29080,7 @@ function vistaDellaVasca(voce3, states = allStates(), { dentro: dentro2, adesso:
     tipo: tipoValido(voce3?.specie),
     letture,
     adesso: adesso3,
-    come: comeStaLAcquario(letture, { serie: state29.dati?.serie || {}, config: voce3, adesso: adesso3 })
+    come: comeStaLAcquario(letture, { serie: state30.dati?.serie || {}, config: voce3, adesso: adesso3 })
   };
 }
 function vistaDelleVasche(states = allStates(), opzioni2 = {}) {
@@ -27563,44 +29099,44 @@ async function aggiornaIDati({ forza = false } = {}) {
   const states = allStates();
   const letture = vascheConfigurate().flatMap((voce3) => vistaDellaVasca(voce3, states).letture);
   const livelli = livelliDaSeguire(letture);
-  if (!livelli.length || letture.every((lettura4) => lettura4.muto) || state29.inVolo) return;
+  if (!livelli.length || letture.every((lettura4) => lettura4.muto) || state30.inVolo) return;
   const adesso3 = Date.now();
   if (!forza) {
-    if (state29.dati && adesso3 - state29.chiestoAlle < OGNI_QUANTO_MS2) return;
-    if (!state29.dati && adesso3 - state29.fallitoAlle < DOPO_UN_ERRORE_MS) return;
+    if (state30.dati && adesso3 - state30.chiestoAlle < OGNI_QUANTO_MS2) return;
+    if (!state30.dati && adesso3 - state30.fallitoAlle < DOPO_UN_ERRORE_MS) return;
   }
-  state29.inVolo = true;
-  state29.chiestoAlle = adesso3;
+  state30.inVolo = true;
+  state30.chiestoAlle = adesso3;
   let riuscita = false;
   try {
     const domanda2 = domandaDelleMedieDiOgniOra(livelli, adesso3);
     const risposta = await chiediAHomeAssistant(domanda2, ATTESA_MS);
-    state29.dati = {
+    state30.dati = {
       serie: Object.fromEntries(
         livelli.map((entity2) => [entity2, serieDelleMedieDiOgniOra(risposta, entity2)])
       )
     };
-    state29.fallitoAlle = 0;
+    state30.fallitoAlle = 0;
     riuscita = true;
   } catch (errore) {
-    if (errore?.message === "socket") state29.chiestoAlle = 0;
+    if (errore?.message === "socket") state30.chiestoAlle = 0;
     else {
-      state29.fallitoAlle = Date.now();
+      state30.fallitoAlle = Date.now();
       root.console?.warn?.("[DashboardModern] acquario", errore);
     }
   } finally {
-    state29.inVolo = false;
+    state30.inVolo = false;
   }
   if (!riuscita) return;
-  annuncia3();
+  annuncia4();
 }
-function annuncia3() {
+function annuncia4() {
   root.dispatchEvent?.(new CustomEvent(EVENTO_ACQUARIO));
 }
 function prossimoGiro() {
-  if (state29.sveglia || !serveLeggere()) return;
-  state29.sveglia = root.setTimeout?.(() => {
-    state29.sveglia = 0;
+  if (state30.sveglia || !serveLeggere()) return;
+  state30.sveglia = root.setTimeout?.(() => {
+    state30.sveglia = 0;
     schedule7();
   }, OGNI_QUANTO_MS2) || 0;
 }
@@ -27631,20 +29167,20 @@ function segnaIlCambio(id) {
   const prima = cambiaLaVoce(id, (voce3) => conIlCambio(voce3, Date.now()));
   if (!prima) return;
   const campo7 = tipoValido(prima.specie) === "terrario" ? "pulizia" : "cambio";
-  state29.annulla = { id, quando: prima[campo7] ?? "" };
-  annuncia3();
+  state30.annulla = { id, quando: prima[campo7] ?? "" };
+  annuncia4();
   root.setTimeout?.(() => {
-    if (state29.annulla?.id !== id) return;
-    state29.annulla = null;
-    annuncia3();
+    if (state30.annulla?.id !== id) return;
+    state30.annulla = null;
+    annuncia4();
   }, ANNULLA_MS);
 }
 function annullaIlCambio(id) {
-  if (state29.annulla?.id !== id) return;
-  const { quando: quando4 } = state29.annulla;
-  state29.annulla = null;
+  if (state30.annulla?.id !== id) return;
+  const { quando: quando4 } = state30.annulla;
+  state30.annulla = null;
   cambiaLaVoce(id, (voce3) => conIlCambio(voce3, quando4));
-  annuncia3();
+  annuncia4();
 }
 function travasaSeServe() {
   const fatto = travasaLAcquario(
@@ -27654,7 +29190,7 @@ function travasaSeServe() {
   if (!fatto) return false;
   writeJsonIfChanged(CHIAVE_ANIMALI, normalizzaAnimali(fatto.animali));
   writeJsonIfChanged(CHIAVE_ACQUARIO, fatto.acquario);
-  annuncia3();
+  annuncia4();
   return true;
 }
 var SPAZIO = " ";
@@ -27875,7 +29411,7 @@ function cambioMarkup(come, id) {
     "Non è ancora segnato: tocca «Fatto oggi» il giorno che lo fai, e da lì la pagina conta i giorni.",
     "Not recorded yet: tap “Done today” on the day you do it, and from then on the page counts the days."
   ) : [cambioInParole(cambio, come.tipo), prossimoCambioInParole(cambio)].filter(Boolean).join(" · ");
-  const tasto6 = state29.annulla?.id === id ? `<button type="button" class="dm-btn dm-ghost" data-dm-acq-annulla="${esc(id)}">↶ ${esc(t("Annulla", "Undo"))}</button>` : `<button type="button" class="dm-btn dm-primary" data-dm-acq-cambio="${esc(id)}">✓ ${esc(t("Fatto oggi", "Done today"))}</button>`;
+  const tasto6 = state30.annulla?.id === id ? `<button type="button" class="dm-btn dm-ghost" data-dm-acq-annulla="${esc(id)}">↶ ${esc(t("Annulla", "Undo"))}</button>` : `<button type="button" class="dm-btn dm-primary" data-dm-acq-cambio="${esc(id)}">✓ ${esc(t("Fatto oggi", "Done today"))}</button>`;
   return `<section class="dm-acq-blocco dm-acq-cambio" data-stato="${cambio.scaduto ? "scaduto" : "ok"}">
     <h4><span aria-hidden="true">${terrario ? "🧽" : "🪣"}</span>${esc(terrario ? t("Pulizia", "Cleaning") : t("Cambio d'acqua", "Water change"))}${ogni ? `<span class="dm-pool-badge">${esc(ogniInParole(ogni))}</span>` : ""}</h4>
     <div class="dm-pool-filtration-body">
@@ -27999,9 +29535,9 @@ function righeDellaVasca(come) {
   ];
 }
 function schedule7() {
-  if (state29.frame) return;
+  if (state30.frame) return;
   const giro2 = () => {
-    state29.frame = 0;
+    state30.frame = 0;
     try {
       if (serveLeggere()) {
         aggiornaIDati();
@@ -28011,12 +29547,12 @@ function schedule7() {
       root.console?.warn?.("[DashboardModern] acquario", error);
     }
   };
-  state29.frame = root.requestAnimationFrame?.(giro2) || 0;
-  if (!state29.frame) giro2();
+  state30.frame = root.requestAnimationFrame?.(giro2) || 0;
+  if (!state30.frame) giro2();
 }
 function renderAcquario() {
-  state29.chiestoAlle = 0;
-  annuncia3();
+  state30.chiestoAlle = 0;
+  annuncia4();
   schedule7();
 }
 function installStyles10() {
@@ -28103,8 +29639,8 @@ function installStyles10() {
   );
 }
 function installAcquario() {
-  if (!doc || state29.installed) return false;
-  state29.installed = true;
+  if (!doc || state30.installed) return false;
+  state30.installed = true;
   installStyles10();
   travasaSeServe();
   doc.addEventListener?.("click", (evento) => {
@@ -28147,7 +29683,7 @@ function installAcquario() {
 senzaCadere(installAcquario);
 
 // src/core/security-door-model.js
-var clean15 = (value) => String(value ?? "").trim();
+var clean17 = (value) => String(value ?? "").trim();
 var SECURITY_DOOR_DOMAINS = Object.freeze([
   "lock",
   "button",
@@ -28159,7 +29695,7 @@ var SECURITY_DOOR_DOMAINS = Object.freeze([
   "scene"
 ]);
 function isDoorEntity(value) {
-  const entity2 = clean15(value).toLowerCase();
+  const entity2 = clean17(value).toLowerCase();
   const domain = entity2.split(".")[0];
   return entity2.includes(".") && SECURITY_DOOR_DOMAINS.includes(domain);
 }
@@ -28167,12 +29703,12 @@ var normalizeDoorPin = normalizzaIlCodice;
 function normalizeSecurityDoors(values) {
   if (!Array.isArray(values)) return [];
   return values.map((item, index) => {
-    const entity2 = clean15(item?.entity || item?.entity_id);
+    const entity2 = clean17(item?.entity || item?.entity_id);
     return {
-      id: clean15(item?.id) || `door-${index + 1}`,
-      name: clean15(item?.name),
+      id: clean17(item?.id) || `door-${index + 1}`,
+      name: clean17(item?.name),
       entity: entity2,
-      icon: clean15(item?.icon) || "🚪",
+      icon: clean17(item?.icon) || "🚪",
       pin: normalizeDoorPin(item?.pin),
       gesto: gestoDellaPorta(item)
     };
@@ -28185,14 +29721,14 @@ function serraturaSaAprire(state202) {
 }
 var GESTI_PORTA = Object.freeze(["apri", "sblocca", "entrambi"]);
 function gestoDellaPorta(door) {
-  const scelto = clean15(door?.gesto).toLowerCase();
+  const scelto = clean17(door?.gesto).toLowerCase();
   return GESTI_PORTA.includes(scelto) ? scelto : "";
 }
 var CHIAMATA_SBLOCCA = Object.freeze({ domain: "lock", service: "unlock", data: {} });
 var CHIAMATA_APRI = Object.freeze({ domain: "lock", service: "open", data: {} });
 var CHIAMATA_BLOCCA = Object.freeze({ domain: "lock", service: "lock", data: {} });
 function azioniDellaPorta(door, state202 = null) {
-  const entity2 = clean15(door?.entity);
+  const entity2 = clean17(door?.entity);
   if (!isDoorEntity(entity2)) return [];
   const domain = entity2.toLowerCase().split(".")[0];
   const scelto = gestoDellaPorta(door);
@@ -28212,7 +29748,7 @@ function azioniDellaPorta(door, state202 = null) {
   return [{ gesto: "apri", call: CHIAMATA_APRI }, blocca];
 }
 function doorOpenCall(entity2, state202 = null, gesto = "") {
-  const id = clean15(entity2).toLowerCase();
+  const id = clean17(entity2).toLowerCase();
   const domain = id.split(".")[0];
   if (!isDoorEntity(id)) return null;
   if (domain === "lock") {
@@ -28233,23 +29769,23 @@ function doorPinMatches(door, typed) {
 }
 var CHIUSURE = /* @__PURE__ */ new Set(["lock", "close_cover"]);
 function portaColPinPerLAzione(doors, entita3, servizio2 = "", stato = "") {
-  const nomi = new Set((Array.isArray(entita3) ? entita3 : [entita3]).map(clean15).filter(Boolean));
+  const nomi = new Set((Array.isArray(entita3) ? entita3 : [entita3]).map(clean17).filter(Boolean));
   if (!nomi.size) return null;
-  const quale = clean15(servizio2).toLowerCase();
+  const quale = clean17(servizio2).toLowerCase();
   if (CHIUSURE.has(quale)) return null;
   const porta = (Array.isArray(doors) ? doors : []).find(
-    (door) => normalizeDoorPin(door?.pin) && nomi.has(clean15(door?.entity))
+    (door) => normalizeDoorPin(door?.pin) && nomi.has(clean17(door?.entity))
   ) || null;
   if (!porta) return null;
-  const dominio9 = clean15(porta.entity).split(".")[0].toLowerCase();
-  const adesso3 = clean15(stato).toLowerCase();
+  const dominio9 = clean17(porta.entity).split(".")[0].toLowerCase();
+  const adesso3 = clean17(stato).toLowerCase();
   if (dominio9 === "cover" && (!quale || quale === "toggle") && ["open", "opening"].includes(adesso3))
     return null;
   return porta;
 }
 
 // src/sections/security-doors-section.js
-var KEY32 = "__DASHBOARDMODERN_SECURITY_DOORS__";
+var KEY33 = "__DASHBOARDMODERN_SECURITY_DOORS__";
 var STYLE_ID4 = "dm-security-doors-style";
 var KEYPAD_ID = "dm-door-keypad";
 var SECURITY_DOORS_CONFIG_KEY = "cd_security_doors";
@@ -28257,7 +29793,7 @@ var SECURITY_DOORS_CONFIRM_KEY = "cd_porte_conferma";
 function siChiedeConferma() {
   return readJson(SECURITY_DOORS_CONFIRM_KEY, true) !== false;
 }
-var state30 = root[KEY32] ||= {
+var state31 = root[KEY33] ||= {
   installed: false,
   frame: 0,
   signature: "",
@@ -28411,7 +29947,7 @@ function renderSecurityDoors() {
   const doors = configuredSecurityDoors();
   if (!doors.length) {
     shell.querySelector(":scope > .dm-sec-doors")?.remove();
-    state30.signature = "";
+    state31.signature = "";
     return true;
   }
   const block = ensureBlock(shell);
@@ -28432,26 +29968,26 @@ function renderSecurityDoors() {
       ].join("~")
     )
   ].join("|");
-  if (state30.signature !== signature4 || !block.querySelector(".dm-door-grid")) {
-    state30.signature = signature4;
+  if (state31.signature !== signature4 || !block.querySelector(".dm-door-grid")) {
+    state31.signature = signature4;
     block.innerHTML = blockMarkup(doors, states);
   }
   for (const door of doors) {
     const card2 = block.querySelector(`[data-dm-door-card="${CSS.escape(door.id)}"]`);
     const label = card2?.querySelector("[data-dm-door-state]");
     if (!label) continue;
-    const text = state30.busy.has(door.id) ? t("Comando inviato…", "Command sent…") : doorStateLabel(door, states);
+    const text = state31.busy.has(door.id) ? t("Comando inviato…", "Command sent…") : doorStateLabel(door, states);
     if (label.textContent !== text) label.textContent = text;
-    card2.classList.toggle("is-busy", state30.busy.has(door.id));
+    card2.classList.toggle("is-busy", state31.busy.has(door.id));
   }
   return true;
 }
 function schedule8() {
-  if (state30.frame) return;
-  state30.frame = root.requestAnimationFrame?.(paint2) || root.setTimeout?.(paint2, 0) || 0;
+  if (state31.frame) return;
+  state31.frame = root.requestAnimationFrame?.(paint2) || root.setTimeout?.(paint2, 0) || 0;
 }
 function paint2() {
-  state30.frame = 0;
+  state31.frame = 0;
   try {
     renderSecurityDoors();
   } catch (error) {
@@ -28459,12 +29995,12 @@ function paint2() {
   }
 }
 async function comandaLaPorta(door, gesto = "") {
-  if (state30.busy.has(door.id)) return;
+  if (state31.busy.has(door.id)) return;
   const azioni2 = azioniDellaPorta(door, allStates()[door.entity]);
   const scelta4 = azioni2.find((azione) => azione.gesto === clean(gesto)) || azioni2[0];
   const call = scelta4?.call;
   if (!call) return;
-  state30.busy.add(door.id);
+  state31.busy.add(door.id);
   schedule8();
   try {
     const payload = { entity_id: door.entity, ...call.data };
@@ -28479,7 +30015,7 @@ async function comandaLaPorta(door, gesto = "") {
     root.console?.error?.("[DashboardModern] door command", error);
   }
   root.setTimeout?.(() => {
-    state30.busy.delete(door.id);
+    state31.busy.delete(door.id);
     schedule8();
   }, 4e3);
 }
@@ -28537,14 +30073,14 @@ function paintDots(modal, expectedLength) {
     dots.innerHTML = `<div class="pin-dot"></div>`.repeat(total);
   }
   [...dots.children].forEach((dot, index) => {
-    dot.classList.toggle("filled", index < state30.typed.length);
+    dot.classList.toggle("filled", index < state31.typed.length);
   });
 }
 function openKeypad(door, gesto = "") {
   const modal = ensureKeypad();
-  state30.doorId = door.id;
-  state30.gesto = clean(gesto);
-  state30.typed = "";
+  state31.doorId = door.id;
+  state31.gesto = clean(gesto);
+  state31.typed = "";
   const name = modal.querySelector("[data-dm-door-keypad-name]");
   if (name) name.textContent = clean(door.name) || door.entity;
   const error = modal.querySelector("[data-dm-door-keypad-error]");
@@ -28555,33 +30091,33 @@ function openKeypad(door, gesto = "") {
 function closeKeypad() {
   const modal = doc.getElementById(KEYPAD_ID);
   modal?.classList.remove("show");
-  state30.doorId = "";
-  state30.gesto = "";
-  state30.typed = "";
-  state30.dopo = null;
+  state31.doorId = "";
+  state31.gesto = "";
+  state31.typed = "";
+  state31.dopo = null;
 }
 function chiediIlPinDellaPorta(door, poi) {
   if (!doc?.body || !door?.pin || typeof poi !== "function") return false;
   openKeypad(door, "");
-  state30.dopo = poi;
+  state31.dopo = poi;
   return true;
 }
 function onKeypadClick(event) {
   const modal = doc.getElementById(KEYPAD_ID);
   if (!modal || !modal.classList.contains("show") || !modal.contains(event.target)) return false;
-  const door = doorById(state30.doorId);
+  const door = doorById(state31.doorId);
   if (!door) {
     closeKeypad();
     return true;
   }
   const digit = event.target.closest("[data-dm-door-digit]");
   if (digit) {
-    if (state30.typed.length < 8) state30.typed += clean(digit.dataset.dmDoorDigit);
+    if (state31.typed.length < 8) state31.typed += clean(digit.dataset.dmDoorDigit);
     paintDots(modal, door.pin.length);
     return true;
   }
   if (event.target.closest("[data-dm-door-del]")) {
-    state30.typed = state30.typed.slice(0, -1);
+    state31.typed = state31.typed.slice(0, -1);
     paintDots(modal, door.pin.length);
     return true;
   }
@@ -28590,9 +30126,9 @@ function onKeypadClick(event) {
     return true;
   }
   if (event.target.closest("[data-dm-door-ok]")) {
-    if (doorPinMatches(door, state30.typed)) {
-      const gesto = state30.gesto;
-      const dopo = state30.dopo;
+    if (doorPinMatches(door, state31.typed)) {
+      const gesto = state31.gesto;
+      const dopo = state31.dopo;
       closeKeypad();
       if (dopo) {
         try {
@@ -28602,7 +30138,7 @@ function onKeypadClick(event) {
         }
       } else comandaLaPorta(door, gesto);
     } else {
-      state30.typed = "";
+      state31.typed = "";
       paintDots(modal, door.pin.length);
       const error = modal.querySelector("[data-dm-door-keypad-error]");
       if (error) error.textContent = t("PIN errato, riprova.", "Wrong PIN, try again.");
@@ -28617,7 +30153,7 @@ function onClick7(event) {
   if (!card2) return;
   event.preventDefault();
   const door = doorById(card2.dataset.dmDoor);
-  if (!door || state30.busy.has(door.id)) return;
+  if (!door || state31.busy.has(door.id)) return;
   const gesto = clean(card2.dataset.dmDoorGesto);
   if (door.pin && gesto !== "blocca") openKeypad(door, gesto);
   else if (siChiedeConferma()) confirmAndOpen(door, gesto);
@@ -28678,8 +30214,8 @@ function installStyles11() {
   );
 }
 function installSecurityDoorsSection() {
-  if (!doc || state30.installed) return;
-  state30.installed = true;
+  if (!doc || state31.installed) return;
+  state31.installed = true;
   installStyles11();
   doc.addEventListener("click", onClick7);
   const agganciaRender = () => {
@@ -28719,8 +30255,8 @@ function installSecurityDoorsSection() {
 senzaCadere(installSecurityDoorsSection);
 
 // src/sections/azioni-servizio-giusto-section.js
-var KEY33 = "__DASHBOARDMODERN_AZIONI_SERVIZIO__";
-var state31 = root[KEY33] ||= { installed: false, listeners: false };
+var KEY34 = "__DASHBOARDMODERN_AZIONI_SERVIZIO__";
+var state32 = root[KEY34] ||= { installed: false, listeners: false };
 var SERVIZI = Object.freeze({
   button: () => "press",
   input_button: () => "press",
@@ -28908,7 +30444,7 @@ function chiama2(dominio9, servizio2, entity2, dati = {}) {
   }
 }
 function avvolgi() {
-  if (state31.installed) return false;
+  if (state32.installed) return false;
   const originale = root.qaRun;
   if (typeof originale !== "function" || originale.__dmServizioGiusto) return false;
   const nostra = function qaRun(indice) {
@@ -28959,13 +30495,13 @@ function avvolgi() {
   nostra.__dmServizioGiusto = true;
   nostra.__dmPrevious = originale;
   root.qaRun = nostra;
-  state31.installed = true;
+  state32.installed = true;
   return true;
 }
 function installAzioniServizioGiusto() {
   if (avvolgi()) return true;
-  if (state31.listeners) return false;
-  state31.listeners = true;
+  if (state32.listeners) return false;
+  state32.listeners = true;
   for (const evento of [
     "dashboardmodern:legacy-ready",
     "dashboardmodern:runtime-ready",
@@ -28977,16 +30513,16 @@ function installAzioniServizioGiusto() {
 }
 
 // src/sections/animali-section.js
-var KEY34 = "__DASHBOARDMODERN_ANIMALI__";
-var state32 = root[KEY34] ||= {
+var KEY35 = "__DASHBOARDMODERN_ANIMALI__";
+var state33 = root[KEY35] ||= {
   installed: false,
   frame: 0,
   firma: "",
   filtro: "tutti",
   corpi: /* @__PURE__ */ new Map()
 };
-state32.corpi ||= /* @__PURE__ */ new Map();
-state32.filtro ||= "tutti";
+state33.corpi ||= /* @__PURE__ */ new Map();
+state33.filtro ||= "tutti";
 var ANIMALI_PAGE_ID = "page-animali";
 var ANIMALI_TAB = "animali";
 function animaliConfigurati() {
@@ -29313,7 +30849,7 @@ function testoDellaPappa(pappa) {
 function pappaMarkup(vista2) {
   const pappa = vista2.pappa;
   if (!pappa) return "";
-  const annulla2 = state32.annulla?.id === vista2.id;
+  const annulla2 = state33.annulla?.id === vista2.id;
   return `<section class="dm-animale-gruppo dm-animale-pappa" data-dm-animale-gruppo="pappa" data-ora="${pappa.ora}">
     <h4><span aria-hidden="true">🍽️</span>${esc(t("Pappa", "Meals"))}</h4>
     <div class="dm-animale-lettura" data-dm-animale-lettura="pappa">
@@ -29344,11 +30880,11 @@ function segnaLaPappa(evento) {
   evento.preventDefault();
   if (tasto6.dataset.dmAnimalePappaAnnulla) {
     const id2 = tasto6.dataset.dmAnimalePappaAnnulla;
-    if (state32.annulla?.id !== id2) return;
-    const { quando: quando4 } = state32.annulla;
-    state32.annulla = null;
+    if (state33.annulla?.id !== id2) return;
+    const { quando: quando4 } = state33.annulla;
+    state33.annulla = null;
     cambiaLAnimale(id2, (voce3) => conLaPappa(voce3, quando4));
-    state32.firma = "";
+    state33.firma = "";
     schedule9();
     return;
   }
@@ -29356,13 +30892,13 @@ function segnaLaPappa(evento) {
   const prima = cambiaLAnimale(id, (voce3) => conLaPappa(voce3, (/* @__PURE__ */ new Date()).toISOString()));
   if (!prima) return;
   if (root.navigator?.vibrate) root.navigator.vibrate(5);
-  state32.annulla = { id, quando: prima.pappa ?? "" };
-  state32.firma = "";
+  state33.annulla = { id, quando: prima.pappa ?? "" };
+  state33.firma = "";
   schedule9();
   root.setTimeout?.(() => {
-    if (state32.annulla?.id !== id) return;
-    state32.annulla = null;
-    state32.firma = "";
+    if (state33.annulla?.id !== id) return;
+    state33.annulla = null;
+    state33.firma = "";
     schedule9();
   }, ANNULLA_MS2);
 }
@@ -29383,7 +30919,7 @@ function vascaMarkup(vista2) {
     disegno: vista2.tipo === "terrario" ? "terrarium" : "aquarium"
   });
   const corpo7 = corpoDellaVasca(vista2);
-  state32.corpi.set(voce3.id, corpo7);
+  state33.corpi.set(voce3.id, corpo7);
   return `<article class="dm-animale-card dm-vasca-card" data-dm-animale="${esc(voce3.id)}" data-dm-vasca="${esc(vista2.tipo)}" data-gravita="${esc(gravitaDellaVasca(vista2.come))}">
     <div class="dm-animale-head">
       ${ritratto2}
@@ -29427,7 +30963,7 @@ function firmaDi(viste2) {
       roomLabel(vista2.voce.stanza),
       vista2.come.litri ?? "",
       vista2.pappa ? `pappa:${vista2.pappa.ora}` : "",
-      state32.annulla?.id === vista2.id ? "annulla" : ""
+      state33.annulla?.id === vista2.id ? "annulla" : ""
     ].join("~") : [
       vista2.id,
       vista2.nome,
@@ -29442,7 +30978,7 @@ function firmaDi(viste2) {
       (vista2.azioni || []).map((azione) => azione.chiave).join("+"),
       /* La fascia della pappa che compare, e il tasto «Annulla». */
       vista2.pappa ? `pappa:${vista2.pappa.ora}` : "",
-      state32.annulla?.id === vista2.id ? "annulla" : ""
+      state33.annulla?.id === vista2.id ? "annulla" : ""
     ].join("~")
   ).join("|");
 }
@@ -29451,8 +30987,8 @@ function sincronizza(card2, vista2) {
     card2.dataset.gravita = gravitaDellaVasca(vista2.come);
     const corpo7 = card2.querySelector(".dm-vasca-corpo");
     const markup7 = corpoDellaVasca(vista2);
-    if (corpo7 && state32.corpi.get(vista2.voce.id) !== markup7) {
-      state32.corpi.set(vista2.voce.id, markup7);
+    if (corpo7 && state33.corpi.get(vista2.voce.id) !== markup7) {
+      state33.corpi.set(vista2.voce.id, markup7);
       corpo7.innerHTML = markup7;
     }
     const pappa2 = card2.querySelector('[data-dm-animale-lettura="pappa"] .dm-animale-lettura-val');
@@ -29494,22 +31030,22 @@ function renderAnimali() {
     } : vistaAnimale(animale, states, adesso3)
   );
   if (!viste2.length) {
-    if (state32.firma !== "vuoto") {
-      state32.firma = "vuoto";
+    if (state33.firma !== "vuoto") {
+      state33.firma = "vuoto";
       wrap.innerHTML = vuotoMarkup3();
     }
     return true;
   }
   const filtri2 = filtriPresenti(voci3);
-  if (!filtri2.some((voce3) => voce3.filtro === state32.filtro)) state32.filtro = "tutti";
+  if (!filtri2.some((voce3) => voce3.filtro === state33.filtro)) state33.filtro = "tutti";
   const mostrate = viste2.filter(
-    (_vista, posto) => state32.filtro === "tutti" || voci3[posto].specie === state32.filtro
+    (_vista, posto) => state33.filtro === "tutti" || voci3[posto].specie === state33.filtro
   );
-  const firma2 = `${state32.filtro}#${filtri2.map((voce3) => `${voce3.filtro}:${voce3.quante}`).join(",")}#${firmaDi(mostrate)}`;
-  if (state32.firma !== firma2 || !wrap.querySelector("[data-dm-animale]")) {
-    state32.firma = firma2;
-    state32.corpi.clear();
-    wrap.innerHTML = `${filtriMarkup(filtri2, state32.filtro)}${mostrate.map(schedaMarkup2).join("")}`;
+  const firma2 = `${state33.filtro}#${filtri2.map((voce3) => `${voce3.filtro}:${voce3.quante}`).join(",")}#${firmaDi(mostrate)}`;
+  if (state33.firma !== firma2 || !wrap.querySelector("[data-dm-animale]")) {
+    state33.firma = firma2;
+    state33.corpi.clear();
+    wrap.innerHTML = `${filtriMarkup(filtri2, state33.filtro)}${mostrate.map(schedaMarkup2).join("")}`;
     const fila = wrap.querySelector(".dm-animali-filtri");
     const scelta4 = fila?.querySelector('[aria-pressed="true"]');
     if (fila && scelta4 && fila.scrollWidth > fila.clientWidth)
@@ -29526,17 +31062,17 @@ function scegliIlFiltro(evento) {
   const pastiglia5 = evento.target?.closest?.("[data-dm-animali-filtro]");
   if (!pastiglia5 || !pastiglia5.closest(`#${ANIMALI_PAGE_ID}`)) return;
   evento.preventDefault();
-  state32.filtro = pastiglia5.dataset.dmAnimaliFiltro || "tutti";
+  state33.filtro = pastiglia5.dataset.dmAnimaliFiltro || "tutti";
   renderAnimali();
 }
 function paint3() {
-  state32.frame = 0;
+  state33.frame = 0;
   insegnaLaVisibilita();
   renderAnimali();
 }
 function schedule9() {
-  if (state32.frame) return;
-  state32.frame = root.requestAnimationFrame?.(paint3) || root.setTimeout?.(paint3, 0) || 0;
+  if (state33.frame) return;
+  state33.frame = root.requestAnimationFrame?.(paint3) || root.setTimeout?.(paint3, 0) || 0;
 }
 function installStyles12() {
   installStyle(
@@ -29627,8 +31163,8 @@ function premiIlTasto(evento) {
   }
 }
 function installAnimaliSection() {
-  if (!doc || state32.installed) return;
-  state32.installed = true;
+  if (!doc || state33.installed) return;
+  state33.installed = true;
   installStyles12();
   ensureAnimaliPage();
   doc.addEventListener("click", premiIlTasto);
@@ -29651,8 +31187,8 @@ function installAnimaliSection() {
 }
 
 // src/sections/contatori-section.js
-var KEY35 = "__DASHBOARDMODERN_CONTATORI__";
-var state33 = root[KEY35] ||= {
+var KEY36 = "__DASHBOARDMODERN_CONTATORI__";
+var state34 = root[KEY36] ||= {
   installed: false,
   frame: 0,
   firma: "",
@@ -29691,7 +31227,7 @@ function vistaDeiContatori(states = allStates(), { dentro: dentro2 } = {}) {
   return {
     letture,
     adesso: adesso3,
-    come: comeStannoIContatori(letture, state33.dati || {}, {
+    come: comeStannoIContatori(letture, state34.dati || {}, {
       adesso: adesso3,
       qualcunoInCasa: qualcunoInCasa(states)
     })
@@ -29778,42 +31314,42 @@ function firmaDellePortate(letture) {
 }
 async function aggiornaIDati2({ forza = false } = {}) {
   const letture = contatoriInPlancia();
-  if (!letture.length || state33.inVolo) return;
+  if (!letture.length || state34.inVolo) return;
   const adesso3 = Date.now();
   const portate2 = firmaDellePortate(letture);
-  const cambiate = Boolean(state33.dati) && portate2 !== state33.scorrevano && adesso3 - state33.chiestoAlle > 6e4;
+  const cambiate = Boolean(state34.dati) && portate2 !== state34.scorrevano && adesso3 - state34.chiestoAlle > 6e4;
   if (!forza && !cambiate) {
-    if (state33.dati && adesso3 - state33.chiestoAlle < OGNI_QUANTO_MS3) return;
-    if (!state33.dati && adesso3 - state33.fallitoAlle < DOPO_UN_ERRORE_MS2) return;
+    if (state34.dati && adesso3 - state34.chiestoAlle < OGNI_QUANTO_MS3) return;
+    if (!state34.dati && adesso3 - state34.fallitoAlle < DOPO_UN_ERRORE_MS2) return;
   }
-  state33.inVolo = true;
-  state33.chiestoAlle = adesso3;
-  state33.scorrevano = portate2;
+  state34.inVolo = true;
+  state34.chiestoAlle = adesso3;
+  state34.scorrevano = portate2;
   let riuscita = false;
   try {
-    state33.dati = await leggiIlRecorder(letture, adesso3);
-    state33.fallitoAlle = 0;
+    state34.dati = await leggiIlRecorder(letture, adesso3);
+    state34.fallitoAlle = 0;
     riuscita = true;
   } catch (errore) {
     if (errore?.message === "socket") {
-      state33.chiestoAlle = 0;
-      state33.scorrevano = "";
+      state34.chiestoAlle = 0;
+      state34.scorrevano = "";
     } else {
-      state33.fallitoAlle = Date.now();
+      state34.fallitoAlle = Date.now();
       root.console?.warn?.("[DashboardModern] contatori", errore);
     }
   } finally {
-    state33.inVolo = false;
+    state34.inVolo = false;
   }
   if (!riuscita) return;
-  state33.firma = "";
+  state34.firma = "";
   schedule10();
   root.dispatchEvent?.(new CustomEvent(EVENTO_CONTATORI));
 }
 function prossimoGiro2() {
-  if (state33.sveglia || !serveLeggere2()) return;
-  state33.sveglia = root.setTimeout?.(() => {
-    state33.sveglia = 0;
+  if (state34.sveglia || !serveLeggere2()) return;
+  state34.sveglia = root.setTimeout?.(() => {
+    state34.sveglia = 0;
     schedule10();
   }, OGNI_QUANTO_MS3) || 0;
 }
@@ -30316,14 +31852,14 @@ function dipingi4() {
   if (!dove3) return;
   if (!paginaVisibile(CONTATORI_PAGE_ID)) return;
   const markup7 = paginaDeiContatori(vistaDeiContatori());
-  if (state33.firma === markup7 && dove3.firstElementChild) return;
-  state33.firma = markup7;
+  if (state34.firma === markup7 && dove3.firstElementChild) return;
+  state34.firma = markup7;
   dove3.innerHTML = markup7;
 }
 function schedule10() {
-  if (state33.frame) return;
+  if (state34.frame) return;
   const giro2 = () => {
-    state33.frame = 0;
+    state34.frame = 0;
     try {
       accendiLaVoce3();
       dipingi4();
@@ -30335,12 +31871,12 @@ function schedule10() {
       root.console?.warn?.("[DashboardModern] contatori", error);
     }
   };
-  state33.frame = root.requestAnimationFrame?.(giro2) || 0;
-  if (!state33.frame) giro2();
+  state34.frame = root.requestAnimationFrame?.(giro2) || 0;
+  if (!state34.frame) giro2();
 }
 function renderContatori() {
-  state33.firma = "";
-  state33.chiestoAlle = 0;
+  state34.firma = "";
+  state34.chiestoAlle = 0;
   schedule10();
 }
 function installStyles13() {
@@ -30441,8 +31977,8 @@ function installStyles13() {
   );
 }
 function installContatori() {
-  if (!doc || state33.installed) return false;
-  state33.installed = true;
+  if (!doc || state34.installed) return false;
+  state34.installed = true;
   installStyles13();
   ensureContatoriPage();
   ensureContatoriTab();
@@ -30701,8 +32237,8 @@ function comeStannoLePiante(letture = [], dati = {}) {
 }
 
 // src/sections/piante-section.js
-var KEY36 = "__DASHBOARDMODERN_PIANTE__";
-var state34 = root[KEY36] ||= {
+var KEY37 = "__DASHBOARDMODERN_PIANTE__";
+var state35 = root[KEY37] ||= {
   installed: false,
   frame: 0,
   firma: "",
@@ -30732,7 +32268,7 @@ function vistaDellePiante(states = allStates(), { dentro: dentro2 } = {}) {
     (lettura4) => typeof dentro2 !== "function" || dentro2(lettura4.entity)
   );
   if (!letture.length) return null;
-  return { letture, adesso: Date.now(), come: comeStannoLePiante(letture, state34.dati || {}) };
+  return { letture, adesso: Date.now(), come: comeStannoLePiante(letture, state35.dati || {}) };
 }
 function laTesseraSiVede3() {
   if (!doc?.getElementById?.("page-home")?.classList?.contains("active")) return false;
@@ -30792,37 +32328,37 @@ async function leggiLaCasa(letture, adesso3) {
 }
 async function aggiornaIDati3({ forza = false } = {}) {
   const letture = pianteInPlancia();
-  if (!letture.length || letture.every((lettura4) => lettura4.muta) || state34.inVolo) return;
+  if (!letture.length || letture.every((lettura4) => lettura4.muta) || state35.inVolo) return;
   const adesso3 = Date.now();
   if (!forza) {
-    if (state34.dati && adesso3 - state34.chiestoAlle < OGNI_QUANTO_MS4) return;
-    if (!state34.dati && adesso3 - state34.fallitoAlle < DOPO_UN_ERRORE_MS3) return;
+    if (state35.dati && adesso3 - state35.chiestoAlle < OGNI_QUANTO_MS4) return;
+    if (!state35.dati && adesso3 - state35.fallitoAlle < DOPO_UN_ERRORE_MS3) return;
   }
-  state34.inVolo = true;
-  state34.chiestoAlle = adesso3;
+  state35.inVolo = true;
+  state35.chiestoAlle = adesso3;
   let riuscita = false;
   try {
-    state34.dati = await leggiLaCasa(letture, adesso3);
-    state34.fallitoAlle = 0;
+    state35.dati = await leggiLaCasa(letture, adesso3);
+    state35.fallitoAlle = 0;
     riuscita = true;
   } catch (errore) {
-    if (errore?.message === "socket") state34.chiestoAlle = 0;
+    if (errore?.message === "socket") state35.chiestoAlle = 0;
     else {
-      state34.fallitoAlle = Date.now();
+      state35.fallitoAlle = Date.now();
       root.console?.warn?.("[DashboardModern] piante", errore);
     }
   } finally {
-    state34.inVolo = false;
+    state35.inVolo = false;
   }
   if (!riuscita) return;
-  state34.firma = "";
+  state35.firma = "";
   schedule11();
   root.dispatchEvent?.(new CustomEvent(EVENTO_PIANTE));
 }
 function prossimoGiro3() {
-  if (state34.sveglia || !serveLeggere3()) return;
-  state34.sveglia = root.setTimeout?.(() => {
-    state34.sveglia = 0;
+  if (state35.sveglia || !serveLeggere3()) return;
+  state35.sveglia = root.setTimeout?.(() => {
+    state35.sveglia = 0;
     schedule11();
   }, OGNI_QUANTO_MS4) || 0;
 }
@@ -31070,14 +32606,14 @@ function dipingi5() {
   if (!dove3) return;
   if (!paginaVisibile(PIANTE_PAGE_ID)) return;
   const markup7 = paginaDellePiante(vistaDellePiante());
-  if (state34.firma === markup7 && dove3.firstElementChild) return;
-  state34.firma = markup7;
+  if (state35.firma === markup7 && dove3.firstElementChild) return;
+  state35.firma = markup7;
   dove3.innerHTML = markup7;
 }
 function schedule11() {
-  if (state34.frame) return;
+  if (state35.frame) return;
   const giro2 = () => {
-    state34.frame = 0;
+    state35.frame = 0;
     try {
       accendiLaVoce4();
       dipingi5();
@@ -31089,12 +32625,12 @@ function schedule11() {
       root.console?.warn?.("[DashboardModern] piante", error);
     }
   };
-  state34.frame = root.requestAnimationFrame?.(giro2) || 0;
-  if (!state34.frame) giro2();
+  state35.frame = root.requestAnimationFrame?.(giro2) || 0;
+  if (!state35.frame) giro2();
 }
 function renderPiante() {
-  state34.firma = "";
-  state34.chiestoAlle = 0;
+  state35.firma = "";
+  state35.chiestoAlle = 0;
   schedule11();
 }
 function installStyles14() {
@@ -31169,8 +32705,8 @@ function installStyles14() {
   );
 }
 function installPiante() {
-  if (!doc || state34.installed) return false;
-  state34.installed = true;
+  if (!doc || state35.installed) return false;
+  state35.installed = true;
   installStyles14();
   ensurePiantePage();
   ensurePianteTab();
@@ -32288,7 +33824,7 @@ var pulito29 = (valore3) => String(valore3 ?? "").trim();
 var minuscolo7 = (valore3) => pulito29(valore3).toLowerCase();
 var CHIAVE_RILEVAMENTI = "cd_rilevamenti";
 var TIPI_RILEVAMENTO = Object.freeze(["persona", "animale", "veicolo", "movimento"]);
-var PAROLE3 = Object.freeze({
+var PAROLE4 = Object.freeze({
   persona: (locale3) => pick("Persona", "Person", locale3),
   animale: (locale3) => pick("Animale", "Animal", locale3),
   veicolo: (locale3) => pick("Veicolo", "Vehicle", locale3),
@@ -32301,7 +33837,7 @@ var SEGNI = Object.freeze({
   movimento: "👁️"
 });
 function parolaDelTipo2(tipo, locale3 = "it") {
-  return (PAROLE3[minuscolo7(tipo)] || PAROLE3.movimento)(locale3);
+  return (PAROLE4[minuscolo7(tipo)] || PAROLE4.movimento)(locale3);
 }
 function segnoDelTipo(tipo) {
   return SEGNI[minuscolo7(tipo)] || SEGNI.movimento;
@@ -32649,7 +34185,7 @@ function stampantiConfigurate(stored) {
 }
 
 // src/core/macchine-e-rete.js
-var clean16 = (valore3) => String(valore3 ?? "").trim();
+var clean18 = (valore3) => String(valore3 ?? "").trim();
 var CHIAVE_MACCHINE = "cd_macchine";
 var FAMIGLIE = Object.freeze({
   macchine: { classe: "running", glifo: "server" },
@@ -32671,22 +34207,22 @@ var ACCESI3 = /* @__PURE__ */ new Set([
 ]);
 function normalizzaMacchine(stored) {
   const dato2 = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  const integrazioni = (Array.isArray(dato2.integrazioni) ? dato2.integrazioni : []).map(clean16).filter(Boolean);
-  const escluse = (Array.isArray(dato2.escluse) ? dato2.escluse : []).map(clean16).filter((entity2) => entity2.includes("."));
+  const integrazioni = (Array.isArray(dato2.integrazioni) ? dato2.integrazioni : []).map(clean18).filter(Boolean);
+  const escluse = (Array.isArray(dato2.escluse) ? dato2.escluse : []).map(clean18).filter((entity2) => entity2.includes("."));
   const aggiunte = {};
   for (const [entity2, famiglia] of Object.entries(
     dato2.aggiunte && typeof dato2.aggiunte === "object" ? dato2.aggiunte : {}
   )) {
-    const id = clean16(entity2);
-    const quale = clean16(famiglia);
+    const id = clean18(entity2);
+    const quale = clean18(famiglia);
     if (id.includes(".") && FAMIGLIE[quale]) aggiunte[id] = quale;
   }
   const nomi = {};
   for (const [entity2, nome] of Object.entries(
     dato2.nomi && typeof dato2.nomi === "object" ? dato2.nomi : {}
   )) {
-    const id = clean16(entity2);
-    const scritto3 = clean16(nome);
+    const id = clean18(entity2);
+    const scritto3 = clean18(nome);
     if (id.includes(".") && scritto3) nomi[id] = scritto3;
   }
   return {
@@ -32699,18 +34235,18 @@ function normalizzaMacchine(stored) {
 function candidateDaChiedere(states = {}) {
   const classi = new Set(Object.values(FAMIGLIE).map((dato2) => dato2.classe));
   return Object.entries(states || {}).filter(
-    ([entity2, stato]) => clean16(entity2).startsWith("binary_sensor.") && classi.has(clean16(stato?.attributes?.device_class))
-  ).map(([entity2]) => clean16(entity2));
+    ([entity2, stato]) => clean18(entity2).startsWith("binary_sensor.") && classi.has(clean18(stato?.attributes?.device_class))
+  ).map(([entity2]) => clean18(entity2));
 }
 function famigliaDi(entity2, stato, config, piattaforme) {
-  const id = clean16(entity2);
+  const id = clean18(entity2);
   const scelte5 = normalizzaMacchine(config);
   if (scelte5.escluse.includes(id)) return "";
   if (scelte5.aggiunte[id]) return scelte5.aggiunte[id];
   if (!id.startsWith("binary_sensor.")) return "";
-  const dominio9 = clean16(piattaforme?.[id]);
+  const dominio9 = clean18(piattaforme?.[id]);
   if (!dominio9 || !scelte5.integrazioni.includes(dominio9)) return "";
-  const classe3 = clean16(stato?.attributes?.device_class);
+  const classe3 = clean18(stato?.attributes?.device_class);
   for (const [famiglia, dato2] of Object.entries(FAMIGLIE))
     if (dato2.classe === classe3) return famiglia;
   return "";
@@ -32719,8 +34255,8 @@ function integrazioniDaScegliere(states = {}, piattaforme, config, nomi = {}, di
   const scelte5 = normalizzaMacchine(config);
   const conti2 = /* @__PURE__ */ new Map();
   for (const dispositivo3 of dispositivi || []) {
-    if (!dispositivo3 || clean16(dispositivo3.via_device)) continue;
-    const domini2 = Array.isArray(dispositivo3.integrations) ? dispositivo3.integrations.map(clean16) : [clean16(dispositivo3.integration)];
+    if (!dispositivo3 || clean18(dispositivo3.via_device)) continue;
+    const domini2 = Array.isArray(dispositivo3.integrations) ? dispositivo3.integrations.map(clean18) : [clean18(dispositivo3.integration)];
     for (const dominio9 of domini2) {
       if (!SERVER_PER_DISPOSITIVO.has(dominio9)) continue;
       const riga3 = conti2.get(dominio9) || { dominio: dominio9, nome: "", macchine: 0, rete: 0, totale: 0 };
@@ -32731,9 +34267,9 @@ function integrazioniDaScegliere(states = {}, piattaforme, config, nomi = {}, di
   }
   for (const entity2 of candidateDaChiedere(states)) {
     if (scelte5.escluse.includes(entity2)) continue;
-    const dominio9 = clean16(piattaforme?.[entity2]);
+    const dominio9 = clean18(piattaforme?.[entity2]);
     if (!dominio9) continue;
-    const classe3 = clean16(states[entity2]?.attributes?.device_class);
+    const classe3 = clean18(states[entity2]?.attributes?.device_class);
     const famiglia = Object.keys(FAMIGLIE).find((quale) => FAMIGLIE[quale].classe === classe3);
     if (!famiglia) continue;
     const riga3 = conti2.get(dominio9) || { dominio: dominio9, nome: "", macchine: 0, rete: 0, totale: 0 };
@@ -32743,19 +34279,19 @@ function integrazioniDaScegliere(states = {}, piattaforme, config, nomi = {}, di
   }
   return [...conti2.values()].map((riga3) => ({
     ...riga3,
-    nome: clean16(nomi?.[riga3.dominio]) || riga3.dominio,
+    nome: clean18(nomi?.[riga3.dominio]) || riga3.dominio,
     scelta: scelte5.integrazioni.includes(riga3.dominio)
   })).sort((a, b) => b.totale - a.totale || a.nome.localeCompare(b.nome));
 }
 var MODI_DELLO_STATO = Object.freeze(["auto", "mio"]);
 var ALTRIMENTI_DELLO_STATO = Object.freeze(["giu", "muto"]);
-var parolaPulita = (valore3) => clean16(valore3).toLowerCase();
+var parolaPulita = (valore3) => clean18(valore3).toLowerCase();
 function regolaDelloStato(grezza) {
   const dato2 = grezza && typeof grezza === "object" && !Array.isArray(grezza) ? grezza : {};
   const parole4 = (Array.isArray(dato2.inLinea) ? dato2.inLinea : []).map(parolaPulita).filter((parola2) => parola2 && !MUTI10.has(parola2));
   return {
     modo: dato2.modo === "mio" ? "mio" : "auto",
-    attributo: clean16(dato2.attributo),
+    attributo: clean18(dato2.attributo),
     inLinea: [...new Set(parole4)],
     altrimenti: dato2.altrimenti === "muto" ? "muto" : "giu"
   };
@@ -32787,7 +34323,7 @@ function comeSta(stato, grezza) {
   if (regola.inLinea.includes(letto.valore)) return "su";
   return regola.altrimenti === "muto" ? "" : "giu";
 }
-var oggetto2 = (entity2) => clean16(entity2).split(".").slice(1).join(".");
+var oggetto2 = (entity2) => clean18(entity2).split(".").slice(1).join(".");
 function comandiDellaMacchina(entity2, states = {}) {
   const nome = oggetto2(entity2).replace(/_(status|state|running|acceso)$/i, "");
   if (!nome) return null;
@@ -32804,7 +34340,7 @@ function integrazioniPerDispositivo(states = {}, piattaforme, config) {
   return scelte5.integrazioni.filter((dominio9) => SERVER_PER_DISPOSITIVO.has(dominio9));
 }
 function rappresentanteDi(entita3 = []) {
-  const ordinate2 = [...new Set(entita3.map(clean16).filter((id) => id.includes(".")))].sort();
+  const ordinate2 = [...new Set(entita3.map(clean18).filter((id) => id.includes(".")))].sort();
   return ordinate2.find((id) => /_(status|state|uptime)$/i.test(id)) || ordinate2[0] || "";
 }
 function giaContatoPerClasse(entita3 = [], states = {}, config, piattaforme) {
@@ -32826,21 +34362,21 @@ function macchineDeiDispositivi({
   if (!senza.size) return [];
   const righe5 = [];
   for (const dispositivo3 of dispositivi || []) {
-    if (!dispositivo3 || clean16(dispositivo3.via_device)) continue;
-    const domini2 = Array.isArray(dispositivo3.integrations) ? dispositivo3.integrations.map(clean16) : [clean16(dispositivo3.integration)];
+    if (!dispositivo3 || clean18(dispositivo3.via_device)) continue;
+    const domini2 = Array.isArray(dispositivo3.integrations) ? dispositivo3.integrations.map(clean18) : [clean18(dispositivo3.integration)];
     if (!domini2.some((dominio9) => senza.has(dominio9))) continue;
-    const suoi = (entita3[clean16(dispositivo3.id)] || []).map(clean16).filter(Boolean);
+    const suoi = (entita3[clean18(dispositivo3.id)] || []).map(clean18).filter(Boolean);
     if (giaContatoPerClasse(suoi, states, config, piattaforme)) continue;
     const rappresentante = rappresentanteDi(suoi);
     if (!rappresentante || scelte5.escluse.includes(rappresentante)) continue;
     righe5.push({
       entity: rappresentante,
       famiglia: "macchine",
-      name: scelte5.nomi[rappresentante] || clean16(dispositivo3.name) || rappresentante,
+      name: scelte5.nomi[rappresentante] || clean18(dispositivo3.name) || rappresentante,
       glifo: FAMIGLIE.macchine.glifo,
       stato: comeStaIlDispositivo(suoi, states),
       comandi: null,
-      dispositivo: clean16(dispositivo3.id)
+      dispositivo: clean18(dispositivo3.id)
     });
   }
   return righe5;
@@ -32852,18 +34388,18 @@ function lettureDellaRiga(riga3) {
 var CODA_DELLO_STATO = /_(status|state|running|online|connection|connectivity|connesso|ping|reachable|raggiungibile|acceso)$/i;
 var PAROLE_DELLO_STATO = /\s+(status|state|running|online|connection|connectivity|connesso|ping|reachable|raggiungibile|acceso)$/i;
 function lettureProposteDellaMacchina(riga3 = {}, states = {}) {
-  const entity2 = clean16(riga3?.entity);
+  const entity2 = clean18(riga3?.entity);
   const radice2 = oggetto2(entity2).replace(CODA_DELLO_STATO, "");
   const nomi = [
-    clean16(riga3?.name),
-    clean16(states?.[entity2]?.attributes?.friendly_name).replace(PAROLE_DELLO_STATO, "")
+    clean18(riga3?.name),
+    clean18(states?.[entity2]?.attributes?.friendly_name).replace(PAROLE_DELLO_STATO, "")
   ].map((nome) => nome.toLowerCase()).filter((nome) => nome.length >= 2);
   if (!radice2 && !nomi.length) return [];
   const candidate = [];
   for (const [id, stato] of Object.entries(states || {})) {
     if (id === entity2 || !eUnaLettura(id)) continue;
     const suo2 = oggetto2(id);
-    const suoNome = clean16(stato?.attributes?.friendly_name).toLowerCase();
+    const suoNome = clean18(stato?.attributes?.friendly_name).toLowerCase();
     if (radice2 && suo2.startsWith(`${radice2}_`) || nomi.some((nome) => suoNome.startsWith(`${nome} `)))
       candidate.push(id);
   }
@@ -32890,13 +34426,13 @@ function macchineERete(states = {}, config, nomeDi16 = (entity2) => entity2, pia
   if (dichiarate) {
     for (const riga3 of dichiarate.filter((voce3) => voce3.entity)) {
       const famiglia = FAMIGLIE[riga3.famiglia] ? riga3.famiglia : "macchine";
-      const name = clean16(riga3.name) || clean16(nomeDi16(riga3.entity)) || riga3.entity;
+      const name = clean18(riga3.name) || clean18(nomeDi16(riga3.entity)) || riga3.entity;
       const letture = lettureDellaRiga(riga3);
       elenchi[famiglia].push({
         entity: riga3.entity,
         famiglia,
         name,
-        glifo: clean16(riga3.icon) || FAMIGLIE[famiglia].glifo,
+        glifo: clean18(riga3.icon) || FAMIGLIE[famiglia].glifo,
         stato: comeSta(states?.[riga3.entity], riga3.stato),
         comandi: famiglia === "macchine" ? comandiDellaMacchina(riga3.entity, states) : null,
         /* Le altre letture, gia' scritte (#177): il nome senza quello della
@@ -32921,7 +34457,7 @@ function macchineERete(states = {}, config, nomeDi16 = (entity2) => entity2, pia
     elenchi[famiglia].push({
       entity: entity2,
       famiglia,
-      name: scelte5.nomi[entity2] || clean16(nomeDi16(entity2)) || entity2,
+      name: scelte5.nomi[entity2] || clean18(nomeDi16(entity2)) || entity2,
       glifo: FAMIGLIE[famiglia].glifo,
       stato: comeSta(stato),
       comandi: famiglia === "macchine" ? comandiDellaMacchina(entity2, states) : null
@@ -32935,1089 +34471,28 @@ function macchineERete(states = {}, config, nomeDi16 = (entity2) => entity2, pia
 function contoDelleMacchine(righe5 = []) {
   const tutte = Array.isArray(righe5) ? righe5 : [];
   const su2 = tutte.filter((riga3) => riga3?.stato === "su");
-  const muti = tutte.filter((riga3) => !clean16(riga3?.stato));
+  const muti = tutte.filter((riga3) => !clean18(riga3?.stato));
   return {
     su: su2.length,
     giu: tutte.length - su2.length - muti.length,
     muti: muti.length,
     totale: tutte.length,
-    fermi: tutte.filter((riga3) => riga3?.stato === "giu").map((riga3) => clean16(riga3.name))
+    fermi: tutte.filter((riga3) => riga3?.stato === "giu").map((riga3) => clean18(riga3.name))
   };
-}
-
-// src/core/appliance-device-binding.js
-var clean17 = (value) => String(value ?? "").trim();
-var lower = (value) => clean17(value).toLowerCase();
-var domainOf = (entityId2) => lower(entityId2).split(".")[0];
-var nomeRidotto = (value) => lower(value).normalize("NFKD").replaceAll(/[\u0300-\u036f]/g, "").replaceAll(/[^a-z0-9]+/g, " ").trim();
-var ENERGY_UNITS = /* @__PURE__ */ new Set(["kwh", "wh", "mwh"]);
-var POWER_UNITS = /* @__PURE__ */ new Set(["w", "kw"]);
-function entityClues(entity2 = {}) {
-  const parts = [
-    lower(entity2.entity_id).split(".").slice(1).join("."),
-    lower(entity2.name),
-    lower(entity2.translation_key),
-    lower(entity2.translation_key)
-  ];
-  return ` ${parts.join(" ").replaceAll(/[_\-./]+/g, " ")} `;
-}
-function unitOf(entity2, states) {
-  return lower(entity2.unit) || lower(states?.[entity2.entity_id]?.attributes?.unit_of_measurement);
-}
-function deviceClassOf(entity2, states) {
-  return lower(entity2.device_class) || lower(states?.[entity2.entity_id]?.attributes?.device_class);
-}
-function stateClassOf(entity2, states) {
-  return lower(entity2.state_class) || lower(states?.[entity2.entity_id]?.attributes?.state_class);
-}
-var isEnergy = (entity2, states) => ENERGY_UNITS.has(unitOf(entity2, states)) || deviceClassOf(entity2, states) === "energy";
-var isPower = (entity2, states) => POWER_UNITS.has(unitOf(entity2, states)) || deviceClassOf(entity2, states) === "power";
-var DAILY = /\b(today|daily|oggi|giorno|giornalier[ao]|day)\b/;
-var MONTHLY = /\b(month|monthly|mese|mensile)\b/;
-var YEARLY = /\b(year|yearly|annual|anno|annuale)\b/;
-var CYCLE = /\b(cycle|ciclo|current|corrente|last|ultimo|program|programma|run)\b/;
-var TOTAL = /\b(total|totale|lifetime|meter|contatore|consumption|consumo|cumulative)\b/;
-var DELAY = /\b(delay|delayed|ritard[oa]|start in|timer)\b/;
-var DIAGNOSTIC_ONLY = /\b(rssi|signal|wifi|ip|mac|firmware|version|uptime|battery)\b/;
-var ROLES = Object.freeze([
-  {
-    key: "power_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor" || !isPower(entity2, states)) return null;
-      let score = 10;
-      if (/\b(power|potenza|watt)\b/.test(clues)) score += 3;
-      if (/\b(voltage|current|apparent|reactive|factor|tension|amper)\b/.test(clues)) score -= 3;
-      if (entity2.category === "diagnostic") score -= 5;
-      return score;
-    }
-  },
-  {
-    key: "daily_energy_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor" || !isEnergy(entity2, states)) return null;
-      return DAILY.test(clues) ? 10 : null;
-    }
-  },
-  {
-    key: "monthly_energy_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor" || !isEnergy(entity2, states)) return null;
-      return MONTHLY.test(clues) ? 10 : null;
-    }
-  },
-  {
-    key: "last_energy_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor" || !isEnergy(entity2, states)) return null;
-      if (YEARLY.test(clues) || TOTAL.test(clues)) return null;
-      return CYCLE.test(clues) ? 8 : null;
-    }
-  },
-  {
-    key: "total_energy_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor" || !isEnergy(entity2, states)) return null;
-      if (YEARLY.test(clues) || CYCLE.test(clues)) return null;
-      let score = 2;
-      if (stateClassOf(entity2, states) === "total_increasing") score += 6;
-      else if (stateClassOf(entity2, states) === "total") score += 4;
-      if (TOTAL.test(clues)) score += 4;
-      return score;
-    }
-  },
-  {
-    key: "state_entity",
-    score(entity2, clues, states) {
-      const domain = domainOf(entity2.entity_id);
-      if (domain === "media_player") return 12;
-      if (domain === "binary_sensor") {
-        return /\b(running|active|working|operating|in funzione|attiv[oa])\b/.test(clues) ? 4 : null;
-      }
-      if (domain !== "sensor" || unitOf(entity2, states)) return null;
-      if (/\b(remote|door|connection|connectivity|lock|error|fault)\b/.test(clues)) return null;
-      if (/\b(machine (state|status)|machine_(state|status)|operation (state|status))\b/.test(clues))
-        return 9;
-      if (/\b(program (phase|status)|phase|fase)\b/.test(clues)) return 8;
-      if (/\b(status|stato|state|mode|modalita)\b/.test(clues)) return 5;
-      return null;
-    }
-  },
-  {
-    key: "remaining_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor" || DELAY.test(clues)) return null;
-      if (!/\b(remaining|remain|rimanente|rimanenti|left|end time|finish|fine)\b/.test(clues))
-        return null;
-      let score = 8;
-      const unit = unitOf(entity2, states);
-      if (["min", "minutes", "s", "h", "sec"].includes(unit)) score += 3;
-      if (["duration", "timestamp"].includes(deviceClassOf(entity2, states))) score += 2;
-      return score;
-    }
-  },
-  {
-    key: "cycle_duration_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor" || DELAY.test(clues)) return null;
-      if (/\b(remaining|elapsed|trascors[oa])\b/.test(clues)) return null;
-      if (!/\b(duration|durata|total time|program time|cycle time)\b/.test(clues)) return null;
-      return ["min", "minutes", "s", "h"].includes(unitOf(entity2, states)) ? 9 : 6;
-    }
-  },
-  {
-    key: "temperature_entity",
-    cold: true,
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor") return null;
-      if (deviceClassOf(entity2, states) !== "temperature" && !/°/.test(unitOf(entity2, states)))
-        return null;
-      if (/\b(target|setpoint|obiettivo|desired|set)\b/.test(clues)) return null;
-      let score = 6;
-      if (/\b(fridge|frigo|refrigerator|frigorifero|cooler)\b/.test(clues)) score += 4;
-      if (/\b(freezer|congelatore)\b/.test(clues)) score -= 2;
-      if (/\b(ambient|room|ambiente|external|esterna)\b/.test(clues)) score -= 3;
-      return score;
-    }
-  },
-  {
-    key: "temperature_entity_2",
-    cold: true,
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor") return null;
-      if (deviceClassOf(entity2, states) !== "temperature" && !/°/.test(unitOf(entity2, states)))
-        return null;
-      if (/\b(target|setpoint|obiettivo|desired|set)\b/.test(clues)) return null;
-      if (/\b(ambient|room|ambiente|external|esterna)\b/.test(clues)) return null;
-      return /\b(freezer|congelatore)\b/.test(clues) ? 10 : 3;
-    }
-  },
-  {
-    key: "control_entity",
-    /* Il tasto acceso/spento, che e' il piu' difficile da indovinare.
-     *
-     * Una lavatrice connessa espone dieci interruttori — pausa, prelavaggio,
-     * acquaplus, un risciacquo in piu', due, il vapore, le ore notturne — e
-     * uno solo accende la macchina. Le liste di parole sotto sono utili ma
-     * parlano una lingua: su una casa italiana, «Pausa» non e' `pause` e
-     * «Prelavaggio» non e' `prewash`, e tutti gli interruttori finivano a
-     * pari punteggio, col tasto scelto in pratica a sorte.
-     *
-     * Il segnale che non dipende dalla lingua e' un altro: l'interruttore
-     * principale porta il nome del dispositivo. hOn chiama «Lavatrice»
-     * l'interruttore della lavatrice, Home Connect chiama «Forno» quello del
-     * forno; le opzioni del programma no, quelle hanno il loro nome. Vale
-     * piu' di ogni parola, quindi pesa piu' di ogni parola. */
-    score(entity2, clues, states, contesto2) {
-      const domain = domainOf(entity2.entity_id);
-      if (!["switch", "light", "fan", "input_boolean"].includes(domain)) return null;
-      const suo2 = nomeRidotto(entity2.name);
-      const del = nomeRidotto(contesto2?.deviceName);
-      const portaIlNome = Boolean(suo2 && del && suo2 === del);
-      const diceAvvio = /\b(wash|start|run|power|on off|onoff|main|operation|dry|cook|oven|dish|remote start|working|avvio|avvia|accensione|accendi|marcia|funzionamento)\b/.test(
-        clues
-      );
-      if (!portaIlNome && !diceAvvio && Number(contesto2?.interruttori) > 1) return null;
-      let score = domain === "switch" ? 6 : 3;
-      if (portaIlNome) score += 9;
-      if (diceAvvio) score += 5;
-      if (/\b(pause|child lock|lock|eco|steam|delay|extra|silent|anti|dose|dosage|led|light|buzzer|sound|remote control|keep fresh|night|standby|auto)\b/.test(
-        clues
-      ))
-        score -= 4;
-      if (/(pausa|prelavagg|risciacqu|vapore|acquaplus|ammollo|notturn|notte|blocco|bambin|antipieg|stiro|detersiv|ritard|sporco|silenzios|centrifug|temperatur|programm|efficienz|capacit|carico|lingua|igien|hygiene)/.test(
-        clues
-      ))
-        score -= 4;
-      if (entity2.category) score -= 6;
-      return score;
-    }
-  },
-  {
-    /* La porta (#471): «il classico sensore porte». Un `device_class: door`
-     * non lascia dubbi; senza quello vale il nome, ma solo se dice porta e non
-     * qualcos'altro che si apre — un oblo' e' una porta, un blocco bambini no. */
-    key: "door_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "binary_sensor") return null;
-      const classe3 = deviceClassOf(entity2, states);
-      if (classe3 === "door" || classe3 === "opening") return 9;
-      return /\b(door|porta|sportello|oblo)\b/.test(clues) ? 6 : null;
-    }
-  },
-  {
-    key: "alert_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "binary_sensor") return null;
-      if (deviceClassOf(entity2, states) === "problem") return 9;
-      return /\b(error|errore|fault|guasto|problem|problema|anomal|alarm|allarme)\b/.test(clues) ? 6 : null;
-    }
-  },
-  {
-    key: "last_start_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor" || DELAY.test(clues)) return null;
-      if (!/\b(start time|started|last start|avvio|begin|inizio)\b/.test(clues)) return null;
-      return deviceClassOf(entity2, states) === "timestamp" ? 9 : 5;
-    }
-  },
-  {
-    key: "last_cost_entity",
-    score(entity2, clues, states) {
-      if (domainOf(entity2.entity_id) !== "sensor") return null;
-      if (!/\b(cost|costo)\b/.test(clues)) return null;
-      return /€|eur|\$|£/.test(unitOf(entity2, states)) ? 9 : 4;
-    }
-  }
-]);
-var COLD_TYPES = /* @__PURE__ */ new Set(["frigo", "congelatore"]);
-var ROLE_KEYS = Object.freeze(ROLES.map((role) => role.key));
-function candidates(entities = []) {
-  return entities.filter(
-    (entity2) => entity2 && clean17(entity2.entity_id).includes(".") && !entity2.disabled && !DIAGNOSTIC_ONLY.test(entityClues(entity2))
-  );
-}
-function proposeRoles(entities = [], states = {}, { type = "", deviceName = "" } = {}) {
-  const cold = COLD_TYPES.has(lower(type));
-  const contesto2 = {
-    deviceName,
-    /* Quanti interruttori ha davanti chi deve sceglierne uno: con uno solo non
-     * c'e' niente da confondere, con dieci si indovina — e il perche' conti
-     * sta scritto nel punteggio dell'interruttore. */
-    interruttori: candidates(entities).filter(
-      (entity2) => ["switch", "light", "fan", "input_boolean"].includes(domainOf(entity2.entity_id))
-    ).length
-  };
-  const taken = /* @__PURE__ */ new Set();
-  const proposal = {};
-  for (const role of ROLES) {
-    if (role.cold && !cold) continue;
-    let best = null;
-    for (const entity2 of candidates(entities)) {
-      if (taken.has(entity2.entity_id)) continue;
-      const score = role.score(entity2, entityClues(entity2), states, contesto2);
-      if (score == null || score <= 0) continue;
-      if (!best || score > best.score || score === best.score && entity2.entity_id.length < best.entity.entity_id.length)
-        best = { entity: entity2, score };
-    }
-    if (!best) continue;
-    taken.add(best.entity.entity_id);
-    proposal[role.key] = best.entity.entity_id;
-  }
-  if (!proposal.control_entity && /^media_player\./.test(clean17(proposal.state_entity)))
-    proposal.control_entity = proposal.state_entity;
-  return proposal;
-}
-var RUOLI_FUORI = Object.freeze([
-  "power_entity",
-  "daily_energy_entity",
-  "monthly_energy_entity",
-  "total_energy_entity"
-]);
-function recordDalloStato(entity_id, stato) {
-  const attributes = stato?.attributes || {};
-  return {
-    entity_id,
-    name: clean17(attributes.friendly_name),
-    translation_key: "",
-    unit: clean17(attributes.unit_of_measurement),
-    device_class: clean17(attributes.device_class),
-    state_class: clean17(attributes.state_class),
-    category: "",
-    disabled: false
-  };
-}
-function cercaFuoriDalDispositivo({
-  deviceName = "",
-  states = {},
-  escludi = [],
-  ruoli = RUOLI_FUORI
-} = {}) {
-  const token = nomeRidotto(deviceName).split(" ").filter((pezzo3) => pezzo3.length >= 4);
-  if (!token.length) return {};
-  const gia = new Set(escludi.map(clean17).filter(Boolean));
-  const parenti = Object.entries(states).filter(([id]) => id.startsWith("sensor.") && !gia.has(id)).map(([id, stato]) => recordDalloStato(id, stato)).filter((record2) => {
-    const parole4 = nomeRidotto(`${record2.entity_id} ${record2.name}`);
-    return token.every((pezzo3) => parole4.includes(pezzo3));
-  });
-  if (!parenti.length) return {};
-  const presi = /* @__PURE__ */ new Set();
-  const trovati = {};
-  for (const chiave2 of ruoli) {
-    const role = ROLES.find((item) => item.key === chiave2);
-    if (!role) continue;
-    let best = null;
-    for (const record2 of parenti) {
-      if (presi.has(record2.entity_id)) continue;
-      const score = role.score(record2, entityClues(record2), states, {});
-      if (score == null || score <= 0) continue;
-      if (!best || score > best.score || score === best.score && record2.entity_id.length < best.record.entity_id.length)
-        best = { record: record2, score };
-    }
-    if (!best) continue;
-    presi.add(best.record.entity_id);
-    trovati[chiave2] = best.record;
-  }
-  return trovati;
-}
-var TYPE_CLUES = Object.freeze([
-  ["lavatrice", /\b(washer dryer|lavasciuga)\b/],
-  ["asciugatrice", /\b(dryer|tumble|asciugatrice|asciug)\b/],
-  ["lavatrice", /\b(washing machine|washer|washing|lavatrice|lavatr|wash)\b/],
-  ["lavastoviglie", /\b(dishwasher|dish|lavastoviglie|lavastov)\b/],
-  ["forno", /\b(oven|forno|cooker)\b/],
-  ["microonde", /\b(microwave|microonde)\b/],
-  ["congelatore", /\b(freezer|congelatore)\b/],
-  ["frigo", /\b(fridge|refrigerator|frigorifero|frigo|cooler)\b/],
-  ["piano_cottura", /\b(hob|cooktop|induction|piano cottura|induzione)\b/],
-  ["cappa", /\b(hood|cappa|extractor)\b/],
-  ["caffe", /\b(coffee|caffe|espresso)\b/],
-  [
-    "condizionatore",
-    /\b(air conditioner|air conditioning|conditioner|condizionatore|clima|ac unit)\b/
-  ],
-  ["robot", /\b(robot|vacuum|aspirapolvere)\b/],
-  ["scaldabagno", /\b(water heater|scaldabagno|boiler)\b/],
-  ["tv", /\b(tv|television|televisore)\b/],
-  ["bollitore", /\b(kettle|bollitore)\b/],
-  ["friggitrice", /\b(air fryer|fryer|friggitrice)\b/],
-  ["ferro", /\b(iron|ferro da stiro)\b/],
-  ["ventilatore", /\b(fan|ventilatore)\b/]
-]);
-var ENTITY_TYPE_CLUES = Object.freeze([
-  ["asciugatrice", /\b(dry level|dryness|drying|tumble)\b/],
-  ["lavatrice", /\b(spin speed|spin|rinse|detergent|softener|prewash|wash)\b/],
-  ["lavastoviglie", /\b(rinse aid|salt|tabs|half load|dishwasher)\b/],
-  ["forno", /\b(oven|preheat|cavity|meat probe)\b/],
-  ["frigo", /\b(fridge|refrigerator|super cool|freezer)\b/]
-]);
-function guessApplianceType({ name, model: model2, manufacturer, entities = [] } = {}) {
-  const words = ` ${[name, model2, manufacturer].map(lower).join(" ").replaceAll(/[_\-./]+/g, " ")} `;
-  const known = new Set(APPLIANCE_CATALOG.map((item) => item.key));
-  for (const [key, pattern] of TYPE_CLUES) {
-    if (pattern.test(words) && known.has(key)) return key;
-  }
-  const clues = entities.map(entityClues).join(" ");
-  for (const [key, pattern] of ENTITY_TYPE_CLUES) {
-    if (pattern.test(clues) && known.has(key)) return key;
-  }
-  return "generico";
-}
-function roomForArea(area2, rooms2 = []) {
-  const wanted = lower(area2).normalize("NFKD").replaceAll(/[̀-ͯ]/g, "");
-  if (!wanted) return "";
-  const found = rooms2.find(
-    (room) => lower(room?.name).normalize("NFKD").replaceAll(/[̀-ͯ]/g, "") === wanted
-  );
-  return found ? clean17(found.id || found.name) : "";
-}
-function domini(device) {
-  const tutte = Array.isArray(device?.integrations) ? device.integrations.map(clean17) : [];
-  const principale = clean17(device?.integration);
-  const insieme3 = new Set(tutte.filter(Boolean));
-  if (principale) insieme3.add(principale);
-  return insieme3;
-}
-function integrationsWithDevices(catalog = {}) {
-  const devices3 = (catalog.devices || []).filter((device) => device && device.entities > 0);
-  const per = /* @__PURE__ */ new Map();
-  for (const device of devices3)
-    for (const dominio9 of domini(device)) {
-      const elenco10 = per.get(dominio9);
-      if (elenco10) elenco10.push(device);
-      else per.set(dominio9, [device]);
-    }
-  return (catalog.integrations || []).map((integration) => ({
-    ...integration,
-    devices: per.get(clean17(integration.domain)) || []
-  })).filter((integration) => integration.devices.length).sort((a, b) => lower(a.name).localeCompare(lower(b.name)));
-}
-function bindingLabel(appliance = {}, locale3 = "it") {
-  const integration = clean17(appliance.integration_name) || clean17(appliance.integration);
-  const maker = [appliance.device_manufacturer, appliance.device_model].map(clean17).filter(Boolean);
-  const count = Array.isArray(appliance.device_entities) ? appliance.device_entities.length : 0;
-  const parts = [integration, maker.join(" ")].filter(Boolean);
-  if (count)
-    parts.push(
-      count === 1 ? pick("1 entità", "1 entity", locale3) : `${count} ${pick("entità", "entities", locale3)}`
-    );
-  return parts.join(" · ");
-}
-function bindApplianceToDevice(appliance = {}, { device = {}, entities = [], integration = null, states = {}, rooms: rooms2 = [], outside = null } = {}) {
-  const next = {
-    ...appliance,
-    metadata: { ...appliance.metadata || {}, [CAMPI_SCELTI]: true }
-  };
-  const enabled = candidates(entities).map((entity2) => entity2.entity_id);
-  next.device_id = clean17(device.id);
-  next.integration = clean17(integration?.domain || device.integration);
-  next.integration_name = clean17(integration?.name) || next.integration;
-  next.device_name = clean17(device.name);
-  next.device_manufacturer = clean17(device.manufacturer);
-  next.device_model = clean17(device.model);
-  next.device_entities = [
-    ...new Set(
-      entities.filter((entity2) => !entity2?.disabled).map((entity2) => clean17(entity2.entity_id)).filter(Boolean)
-    )
-  ];
-  if (!clean17(next.name)) next.name = clean17(device.name);
-  const currentType = lower(next.visual_key || next.device_type || next.icon);
-  if (!currentType || currentType === "generico" || currentType === "appliance") {
-    const type = guessApplianceType({
-      name: device.name,
-      model: device.model,
-      manufacturer: device.manufacturer,
-      entities
-    });
-    next.icon = type;
-    next.visual_key = type;
-    next.device_type = type;
-    next.visual_type = "asset";
-  }
-  if (!clean17(next.room_id)) {
-    const room = roomForArea(device.area, rooms2);
-    if (room) next.room_id = room;
-  }
-  const proposal = proposeRoles(entities, states, {
-    type: next.visual_key,
-    deviceName: device.name
-  });
-  for (const [role, record2] of Object.entries(outside || {})) {
-    if (!proposal[role] && record2?.entity_id) proposal[role] = record2.entity_id;
-  }
-  const filled = [];
-  const kept = [];
-  for (const [role, entity2] of Object.entries(proposal)) {
-    if (clean17(next[role])) {
-      kept.push(role);
-      continue;
-    }
-    next[role] = entity2;
-    filled.push(role);
-  }
-  const total = clean17(next.total_energy_entity);
-  if (total) {
-    if (!clean17(next.history_entity)) next.history_entity = total;
-    if (!clean17(next.report_entity)) next.report_entity = total;
-  }
-  if (!clean17(next.energy_entity))
-    next.energy_entity = total || clean17(next.monthly_energy_entity) || clean17(next.daily_energy_entity);
-  next.entities = [
-    ...new Set(
-      [
-        ...(Array.isArray(appliance.entities) ? appliance.entities : []).map(
-          (entry) => clean17(typeof entry === "string" ? entry : entry?.entity || entry?.entity_id)
-        ),
-        ...ROLE_KEYS.map((role) => clean17(next[role]))
-      ].filter((entity2) => entity2.includes("."))
-    )
-  ];
-  return { appliance: next, filled, kept, enabled };
-}
-var MUTE = /^(unknown|unavailable|none|)$/i;
-var INTERACTIVE = /* @__PURE__ */ new Set([
-  "switch",
-  "select",
-  "number",
-  "button",
-  "input_boolean",
-  "light",
-  "fan",
-  /* Uno script o una scena non sono accesi o spenti: si avviano. */
-  "input_button",
-  "script",
-  "scene"
-]);
-var SI_AVVIA = /* @__PURE__ */ new Set(["button", "input_button", "script", "scene"]);
-function readableName(entity2, states) {
-  const own = clean17(entity2.name);
-  if (own) return own.charAt(0).toUpperCase() + own.slice(1);
-  const friendly = clean17(states?.[entity2.entity_id]?.attributes?.friendly_name);
-  if (friendly) return friendly;
-  const tail = clean17(entity2.entity_id).split(".").slice(1).join(".").replaceAll("_", " ");
-  return tail.charAt(0).toUpperCase() + tail.slice(1);
-}
-function readableValue(entity2, states, locale3) {
-  const state202 = states?.[entity2.entity_id];
-  const raw = clean17(state202?.state);
-  if (!state202 || MUTE.test(raw))
-    return { value: "—", numeric: Boolean(clean17(entity2.unit)), on: false };
-  const unit = clean17(state202.attributes?.unit_of_measurement) || clean17(entity2.unit);
-  const number = Number.parseFloat(raw.replace(",", "."));
-  if (Number.isFinite(number) && /^-?\d+([.,]\d+)?$/.test(raw))
-    return { value: `${raw}${unit ? ` ${unit}` : ""}`, numeric: true, on: false };
-  const apertura = /^(door|window|opening|garage_door)$/i.test(
-    clean17(state202.attributes?.device_class) || clean17(entity2.device_class)
-  );
-  if (/^(on|off)$/i.test(raw))
-    return {
-      value: apertura ? raw.toLowerCase() === "on" ? pick("Aperto", "Open", locale3) : pick("Chiuso", "Closed", locale3) : raw.toLowerCase() === "on" ? pick("Acceso", "On", locale3) : pick("Spento", "Off", locale3),
-      numeric: false,
-      on: raw.toLowerCase() === "on"
-    };
-  return {
-    value: raw.replaceAll("_", " "),
-    numeric: false,
-    on: /^(open|running|active|cleaning|heating|cooling|playing)$/i.test(raw)
-  };
-}
-function deviceEntityGroups(entities = [], states = {}, { mapped = [], locale: locale3 = "it", readOnly = false } = {}) {
-  const already = new Set((mapped || []).map(clean17));
-  const groups = { state: [], readings: [], controls: [], diagnostics: [] };
-  for (const entity2 of entities) {
-    const id = clean17(entity2?.entity_id);
-    if (!id.includes(".") || entity2.disabled) continue;
-    const domain = domainOf(id);
-    const { value, numeric, on } = readableValue(entity2, states, locale3);
-    const row = {
-      entity: id,
-      domain,
-      name: readableName(entity2, states),
-      value,
-      on,
-      mapped: already.has(id),
-      category: clean17(entity2.category),
-      control: null
-    };
-    if (INTERACTIVE.has(domain) && !readOnly) {
-      const attributes = states?.[id]?.attributes || {};
-      if (domain === "select")
-        row.control = {
-          kind: "select",
-          options: Array.isArray(attributes.options) ? attributes.options.map(clean17) : [],
-          current: clean17(states?.[id]?.state)
-        };
-      else if (domain === "number")
-        row.control = {
-          kind: "number",
-          min: attributes.min,
-          max: attributes.max,
-          step: attributes.step,
-          current: clean17(states?.[id]?.state)
-        };
-      else if (SI_AVVIA.has(domain)) row.control = { kind: "press" };
-      else row.control = { kind: "toggle", on };
-    }
-    if (entity2.category === "diagnostic") groups.diagnostics.push(row);
-    else if (row.control) groups.controls.push(row);
-    else if (numeric) groups.readings.push(row);
-    else if (value !== "—") groups.state.push(row);
-  }
-  for (const list of Object.values(groups))
-    list.sort((a, b) => a.name.localeCompare(b.name, locale3));
-  return groups;
-}
-
-// src/sections/appliance-integration-section.js
-var KEY37 = "__DASHBOARDMODERN_APPLIANCE_INTEGRATION__";
-var state35 = root[KEY37] ||= {
-  installed: false,
-  catalog: null,
-  catalogAt: 0,
-  catalogInflight: null,
-  catalogError: "",
-  entities: /* @__PURE__ */ new Map(),
-  entitiesInflight: /* @__PURE__ */ new Map()
-};
-var FRESH_MS = 5 * 60 * 1e3;
-var EVENTO_CATALOGO = "dashboardmodern:integrations-catalog";
-var EVENT = EVENTO_CATALOGO;
-function annuncia4() {
-  try {
-    root.dispatchEvent?.(new CustomEvent(EVENT));
-  } catch (_error) {
-  }
-}
-async function caricaCatalogo({ force = false } = {}) {
-  const now = Date.now();
-  if (!force && state35.catalog && now - state35.catalogAt < FRESH_MS) return state35.catalog;
-  if (state35.catalogInflight) return state35.catalogInflight;
-  state35.catalogInflight = (async () => {
-    try {
-      const result = await chiediAlCatalogo({ type: TIPO_CATALOGO });
-      state35.catalog = {
-        integrations: Array.isArray(result?.integrations) ? result.integrations : [],
-        devices: Array.isArray(result?.devices) ? result.devices : []
-      };
-      state35.catalogAt = Date.now();
-      state35.catalogError = "";
-      annuncia4();
-      return state35.catalog;
-    } catch (error) {
-      state35.catalogError = clean(error?.message) || "socket";
-      throw error;
-    } finally {
-      state35.catalogInflight = null;
-    }
-  })();
-  return state35.catalogInflight;
-}
-var MAX_IDS_PER_RICHIESTA = 200;
-var lotto = null;
-function prenotaEntita(id) {
-  if (!lotto) {
-    const ids = /* @__PURE__ */ new Set();
-    const promise = new Promise((resolve, reject) => {
-      const parti2 = () => {
-        lotto = null;
-        const tutti = [...ids];
-        const richieste = [];
-        for (let da = 0; da < tutti.length; da += MAX_IDS_PER_RICHIESTA)
-          richieste.push(
-            chiediAlCatalogo({
-              type: TIPO_CATALOGO,
-              device_ids: tutti.slice(da, da + MAX_IDS_PER_RICHIESTA)
-            })
-          );
-        Promise.all(richieste).then(
-          (risposte) => resolve(
-            risposte.flatMap(
-              (result) => Array.isArray(result?.entities) ? result.entities : []
-            )
-          ),
-          reject
-        );
-      };
-      if (typeof root.setTimeout === "function") root.setTimeout(parti2, 0);
-      else Promise.resolve().then(parti2);
-    });
-    lotto = { ids, promise };
-  }
-  lotto.ids.add(id);
-  return lotto.promise;
-}
-async function caricaEntita(deviceId) {
-  const id = clean(deviceId);
-  if (!id) return [];
-  if (state35.entities.has(id)) return state35.entities.get(id);
-  if (state35.entitiesInflight.has(id)) return state35.entitiesInflight.get(id);
-  const promise = (async () => {
-    try {
-      const entities = await prenotaEntita(id);
-      const list = entities.filter((entity2) => clean(entity2?.device_id) === id);
-      state35.entities.set(id, list);
-      annuncia4();
-      return list;
-    } finally {
-      state35.entitiesInflight.delete(id);
-    }
-  })();
-  state35.entitiesInflight.set(id, promise);
-  return promise;
-}
-function entitaDelDispositivo(deviceId) {
-  const id = clean(deviceId);
-  if (!id) return null;
-  if (state35.entities.has(id)) return state35.entities.get(id);
-  caricaEntita(id).catch(() => {
-  });
-  return null;
-}
-function nomiDelleIntegrazioni() {
-  const nomi = {};
-  for (const riga3 of state35.catalog?.integrations || []) {
-    const dominio9 = clean(riga3?.domain);
-    if (dominio9) nomi[dominio9] = clean(riga3?.name) || dominio9;
-  }
-  return nomi;
-}
-function dispositiviDelCatalogo() {
-  if (state35.catalog) return state35.catalog.devices || [];
-  caricaCatalogo().catch(() => {
-  });
-  return [];
-}
-function badge(integration) {
-  if (integration?.custom === true)
-    return `<span class="dm-integ-badge dm-integ-badge-hacs">${t("HACS / personalizzata", "HACS / custom")}</span>`;
-  if (integration?.custom === false)
-    return `<span class="dm-integ-badge dm-integ-badge-core">${t("Ufficiale", "Official")}</span>`;
-  return "";
-}
-function rigaDispositivo(device) {
-  const dettagli = [device.manufacturer, device.model].map(clean).filter(Boolean).join(" ");
-  const stanza2 = clean(device.area);
-  const quante2 = device.entities === 1 ? t("1 entità", "1 entity") : `${device.entities} ${t("entità", "entities")}`;
-  return `<button type="button" class="dm-integ-device" data-device-id="${esc(device.id)}" data-search="${esc(`${device.name} ${dettagli} ${stanza2}`.toLowerCase())}">
-    <span class="dm-integ-device-name">${esc(device.name || device.id)}</span>
-    <span class="dm-integ-device-meta">${esc(dettagli)}${dettagli && stanza2 ? " · " : ""}${stanza2 ? `🏠 ${esc(stanza2)}` : ""}</span>
-    <span class="dm-integ-device-count">${quante2}</span>
-  </button>`;
-}
-function anteprimaEntita(entities) {
-  const accese = entities.filter((entity2) => !entity2.disabled);
-  const spente = entities.length - accese.length;
-  const nomi = accese.slice(0, 14).map((entity2) => clean(entity2.name) || entity2.entity_id.split(".")[1]).map((name) => `<span class="dm-integ-chip">${esc(name)}</span>`).join("");
-  const altre = accese.length > 14 ? `<span class="dm-integ-chip dm-integ-chip-more">+${accese.length - 14}</span>` : "";
-  const nota2 = spente ? `<small>${spente === 1 ? t("1 entità è disabilitata in Home Assistant: abilitala da lì per vederla anche qui.", "1 entity is disabled in Home Assistant: enable it there to see it here too.") : t(`${spente} entità sono disabilitate in Home Assistant: abilitale da lì per vederle anche qui.`, `${spente} entities are disabled in Home Assistant: enable them there to see them here too.`)}</small>` : "";
-  return `<div class="dm-integ-chips">${nomi}${altre}</div>${nota2}`;
-}
-function anteprimaFuori(fuori) {
-  const voci3 = Object.values(fuori);
-  if (!voci3.length) return "";
-  const elenco10 = voci3.map((record2) => `<code>${esc(record2.entity_id)}</code>`).join('<span aria-hidden="true"> · </span>');
-  return `<label class="dm-integ-fuori">
-    <input type="checkbox" data-outside checked>
-    <span>
-      <b>${voci3.length === 1 ? t("Prendi anche 1 sensore che sta fuori dal dispositivo", "Also take 1 sensor that lives outside the device") : t(`Prendi anche ${voci3.length} sensori che stanno fuori dal dispositivo`, `Also take ${voci3.length} sensors that live outside the device`)}</b>
-      <small>${t("Portano il nome di questo apparecchio ma appartengono a un'altra voce del registro: quasi sempre la presa smart sotto la macchina, o un sensore che ti sei costruito.", "They carry this appliance's name but belong to another registry entry: almost always the smart plug under the machine, or a sensor you built yourself.")}</small>
-      <small class="dm-integ-fuori-ids">${elenco10}</small>
-    </span>
-  </label>`;
-}
-function anteprimaElettrodomestico({ device, entities, integration }) {
-  const dentro2 = entities.map((entity2) => entity2.entity_id);
-  const collegato = bindApplianceToDevice(
-    {},
-    { device, entities, integration, states: allStates() }
-  ).appliance;
-  const fuori = cercaFuoriDalDispositivo({
-    deviceName: device.name,
-    states: allStates(),
-    escludi: dentro2,
-    ruoli: [
-      "power_entity",
-      "daily_energy_entity",
-      "monthly_energy_entity",
-      "total_energy_entity"
-    ].filter((ruolo) => !clean(collegato[ruolo]))
-  });
-  return {
-    etichetta: applianceCatalogLabel(collegato.visual_key, activeLocale()),
-    corpo: `${anteprimaEntita(entities)}${anteprimaFuori(fuori)}`,
-    scegli: (nodo4) => ({
-      outside: nodo4.querySelector("[data-outside]")?.checked !== false ? fuori : null
-    })
-  };
-}
-function apriMenuIntegrazioni({
-  onScelto,
-  titolo: titolo3 = "",
-  intro = "",
-  anteprima: disegnaAnteprima = anteprimaElettrodomestico,
-  /* Quali integrazioni mostrare: chi apre «Collega evcc» non vuole scegliere
-   * fra quaranta voci, vuole evcc. Senza filtro si vede tutto. */
-  filtra: filtra2 = null,
-  /* Cosa dire quando il filtro non lascia niente. */
-  vuoto: vuoto5 = "",
-  /* Oppure, quando il filtro non lascia niente, mostrare tutto lo stesso. */
-  altrimentiTutte = false
-} = {}) {
-  doc?.getElementById("dm-integ-menu")?.remove();
-  const modal = doc.createElement("div");
-  modal.id = "dm-integ-menu";
-  modal.className = "dm-section-modal dm-integ-modal";
-  modal.innerHTML = `<section class="dm-section-dialog dm-integ-dialog" role="dialog" aria-modal="true" aria-labelledby="dm-integ-title">
-    <header><strong id="dm-integ-title">🔗 ${esc(titolo3 || t("Collega a un'integrazione", "Link to an integration"))}</strong><button type="button" data-close aria-label="${t("Chiudi", "Close")}">✕</button></header>
-    <div class="dm-integ-body">
-      <p class="dm-integ-intro">${esc(intro) || t("Le integrazioni di Home Assistant, ufficiali o da HACS, con i dispositivi che portano. Scegli il tuo elettrodomestico: le sue entità entrano tutte, e le caselle della card si compilano da sole.", "Home Assistant integrations, official or from HACS, with the devices they bring. Pick your appliance: every entity comes along, and the card fields fill themselves in.")}</p>
-      <div class="dm-integ-status" data-status>${t("Leggo le integrazioni di Home Assistant…", "Reading Home Assistant integrations…")}</div>
-      <div class="dm-integ-columns" data-columns hidden>
-        <nav class="dm-integ-list" data-integrations aria-label="${t("Integrazioni", "Integrations")}"></nav>
-        <div class="dm-integ-devices">
-          <input class="ed-input dm-integ-search" type="search" data-search placeholder="🔎 ${t("Cerca un dispositivo…", "Search a device…")}" autocomplete="off">
-          <div class="dm-integ-device-list" data-devices></div>
-        </div>
-      </div>
-      <div class="dm-integ-preview" data-preview hidden></div>
-    </div>
-  </section>`;
-  doc.body.append(modal);
-  const stato = modal.querySelector("[data-status]");
-  const colonne2 = modal.querySelector("[data-columns]");
-  const navigazione = modal.querySelector("[data-integrations]");
-  const elenco10 = modal.querySelector("[data-devices]");
-  const ricerca = modal.querySelector("[data-search]");
-  const anteprima3 = modal.querySelector("[data-preview]");
-  const close = () => modal.remove();
-  modal.querySelector("[data-close]")?.addEventListener("click", close);
-  modal.addEventListener("click", (event) => {
-    if (event.target === modal) close();
-  });
-  let menu = [];
-  let scelta4 = null;
-  let dispositivo3 = null;
-  const disegnaDispositivi = () => {
-    const filtro = clean(ricerca.value).toLowerCase();
-    const voci3 = (scelta4?.devices || []).filter(
-      (device) => !filtro || [device.name, device.manufacturer, device.model, device.area].map(clean).join(" ").toLowerCase().includes(filtro)
-    );
-    elenco10.innerHTML = voci3.length ? voci3.map(rigaDispositivo).join("") : `<div class="dm-integ-empty">${t("Nessun dispositivo con questo nome.", "No device by that name.")}</div>`;
-    for (const button of elenco10.querySelectorAll("[data-device-id]"))
-      button.setAttribute("aria-pressed", String(button.dataset.deviceId === dispositivo3?.id));
-  };
-  const disegnaIntegrazioni = () => {
-    navigazione.innerHTML = menu.map(
-      (integration) => `<button type="button" class="dm-integ-item" data-domain="${esc(integration.domain)}" aria-pressed="${String(integration.domain === scelta4?.domain)}">
-          <span class="dm-integ-item-name">${esc(integration.name)}</span>
-          ${badge(integration)}
-          <span class="dm-integ-item-count">${integration.devices.length}</span>
-        </button>`
-    ).join("");
-  };
-  const mostraAnteprima = async (device) => {
-    dispositivo3 = device;
-    disegnaDispositivi();
-    anteprima3.hidden = false;
-    anteprima3.innerHTML = `<div class="dm-integ-status">${t("Leggo le entità del dispositivo…", "Reading the device's entities…")}</div>`;
-    let entities = [];
-    try {
-      entities = await caricaEntita(device.id);
-    } catch (error) {
-      anteprima3.innerHTML = `<div class="dm-integ-status dm-integ-error">${esc(t("Non riesco a leggere le entità: ", "Cannot read the entities: "))}${esc(error?.message || error)}</div>`;
-      return;
-    }
-    if (dispositivo3 !== device) return;
-    const letta2 = disegnaAnteprima({ device, entities, integration: scelta4 });
-    anteprima3.innerHTML = `<div class="dm-integ-preview-head">
-        <strong>${esc(device.name)}</strong>
-        <span>${esc([device.manufacturer, device.model].map(clean).filter(Boolean).join(" "))}</span>
-        ${letta2.etichetta ? `<span class="dm-integ-preview-type">${esc(t("Riconosciuto come", "Recognised as"))}: <b>${esc(letta2.etichetta)}</b></span>` : ""}
-      </div>
-      ${letta2.corpo || ""}
-      <button type="button" class="ed-btn-add dm-integ-confirm" data-confirm>🔗 ${t("Usa questo dispositivo", "Use this device")}</button>`;
-    anteprima3.querySelector("[data-confirm]")?.addEventListener("click", () => {
-      close();
-      try {
-        onScelto?.({
-          integration: scelta4,
-          device,
-          entities,
-          ...letta2.scegli?.(anteprima3) || {}
-        });
-      } catch (error) {
-        root.console?.warn?.("[DashboardModern] integrazione", error);
-      }
-    });
-  };
-  navigazione.addEventListener("click", (event) => {
-    const item = event.target.closest("[data-domain]");
-    if (!item) return;
-    scelta4 = menu.find((integration) => integration.domain === item.dataset.domain) || null;
-    dispositivo3 = null;
-    anteprima3.hidden = true;
-    anteprima3.innerHTML = "";
-    ricerca.value = "";
-    disegnaIntegrazioni();
-    disegnaDispositivi();
-  });
-  elenco10.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-device-id]");
-    if (!button) return;
-    const device = (scelta4?.devices || []).find((item) => item.id === button.dataset.deviceId);
-    if (device) mostraAnteprima(device);
-  });
-  ricerca.addEventListener("input", disegnaDispositivi);
-  caricaCatalogo().then((catalog) => {
-    if (!modal.isConnected) return;
-    const tutte = integrationsWithDevices(catalog);
-    const filtrate = typeof filtra2 === "function" ? tutte.filter((voce3) => filtra2(voce3)) : tutte;
-    menu = filtrate.length || !altrimentiTutte ? filtrate : tutte;
-    if (!menu.length) {
-      stato.textContent = tutte.length && vuoto5 || t(
-        "Nessuna integrazione con dispositivi trovata: in Home Assistant non c'è ancora un dispositivo con delle entità.",
-        "No integration with devices found: Home Assistant does not have a device with entities yet."
-      );
-      return;
-    }
-    stato.hidden = true;
-    colonne2.hidden = false;
-    scelta4 = menu[0];
-    disegnaIntegrazioni();
-    disegnaDispositivi();
-  }).catch((error) => {
-    if (!modal.isConnected) return;
-    stato.classList.add("dm-integ-error");
-    stato.textContent = `${t("Non riesco a leggere le integrazioni: ", "Cannot read the integrations: ")}${clean(error?.message) || error}`;
-  });
-  return modal;
-}
-function appliances2() {
-  const stored = dashboardStore()?.getSection?.("appliances");
-  return Array.isArray(stored) ? stored.slice() : readJson("cd_appliances", []);
-}
-async function creaDaDispositivo({ integration, device, entities, outside }) {
-  const rooms2 = section("rooms", readJson("cd_stanze", []));
-  const { appliance, filled } = bindApplianceToDevice(
-    {
-      id: `appl_${Date.now().toString(36)}`,
-      name: "",
-      icon: "generico",
-      entities: [],
-      threshold_run: 5,
-      threshold_standby: 1
-    },
-    { integration, device, entities, outside, states: allStates(), rooms: rooms2 }
-  );
-  if (tipoACiclo(appliance)) {
-    delete appliance.threshold_run;
-    delete appliance.threshold_standby;
-  }
-  const store = dashboardStore();
-  let indice = -1;
-  if (store?.addItem) {
-    await store.addItem("appliances", appliance);
-    indice = appliances2().findIndex((item) => item.id === appliance.id);
-  } else {
-    const list = appliances2();
-    list.push(appliance);
-    writeJsonIfChanged("cd_appliances", list);
-    indice = list.length - 1;
-    root.cdMarkDirty?.();
-    root.cdSyncPush?.();
-  }
-  root.cdEnsureSectionVisible?.("appliances");
-  root.renderAppliances?.();
-  root.renderApplianceSection?.(true);
-  root.cdRebuildReportDevices?.();
-  root.buildReportSelect?.();
-  root.editorSwitch?.("appliances");
-  const quante2 = filled.length;
-  root.edToast?.(
-    quante2 ? t(
-      `${appliance.name} aggiunto: ${quante2} caselle compilate dall'integrazione`,
-      `${appliance.name} added: ${quante2} fields filled from the integration`
-    ) : t(
-      `${appliance.name} aggiunto dall'integrazione`,
-      `${appliance.name} added from the integration`
-    )
-  );
-  if (indice >= 0) root.setTimeout?.(() => root.edApplEdit?.(indice), 120);
-}
-function vesteLaScheda() {
-  const body = doc?.getElementById("ed-body");
-  const nome = body?.querySelector?.("#appl-name");
-  if (!body || !nome) return;
-  const form = nome.closest(".ed-form");
-  if (form && !form.querySelector(".dm-integ-invito")) {
-    const invito = doc.createElement("div");
-    invito.className = "dm-integ-invito";
-    invito.innerHTML = `<button type="button" class="ed-btn-add dm-integ-add" data-dm-integ-add>🔗 ${t("Aggiungi da un'integrazione", "Add from an integration")}</button>
-      <small>${t("hOn, Home Connect, Miele, LG ThinQ, SmartThings, una presa Shelly… scegli il dispositivo e l'apparecchio arriva con tutte le sue entità già al posto giusto. Oppure, qui sotto, una entità alla volta.", "hOn, Home Connect, Miele, LG ThinQ, SmartThings, a Shelly plug… pick the device and the appliance arrives with all its entities in the right place. Or, below, one entity at a time.")}</small>`;
-    invito.querySelector("[data-dm-integ-add]")?.addEventListener("click", () => {
-      apriMenuIntegrazioni({
-        titolo: t("Aggiungi da un'integrazione", "Add from an integration"),
-        onScelto: (scelta4) => creaDaDispositivo(scelta4).catch(
-          (error) => root.alert?.(
-            `${t("Salvataggio fallito: ", "Save failed: ")}${error?.message || error}`
-          )
-        )
-      });
-    });
-    form.prepend(invito);
-  }
-  const lista7 = appliances2();
-  const righe5 = body.querySelectorAll(".ed-list > .ed-row");
-  if (righe5.length !== lista7.length) return;
-  righe5.forEach((riga3, indice) => {
-    const appliance = lista7[indice];
-    const testa = riga3.querySelector(".ed-row-new");
-    if (!testa || !appliance || !clean(appliance.integration)) return;
-    if (testa.querySelector(".dm-integ-pin")) return;
-    const pin = doc.createElement("span");
-    pin.className = "dm-integ-pin";
-    pin.title = bindingLabel(appliance, activeLocale());
-    pin.textContent = `🔗 ${clean(appliance.integration_name) || clean(appliance.integration)}`;
-    testa.append(" ", pin);
-  });
-}
-function css2() {
-  return `
-    .dm-integ-invito{display:grid;gap:6px;margin:0 0 12px;padding:12px;border-radius:14px;border:1px dashed color-mix(in srgb,#0ea5e9 45%,transparent);background:color-mix(in srgb,#0ea5e9 7%,transparent)}
-    /* Il fondo scuro va insieme alla scritta chiara: la classe di base nasce
-       celeste con la scritta blu, e qui si cambiava solo il fondo — restava
-       blu su blu, e il tasto si vedeva ma la scritta no. */
-    .dm-integ-invito .dm-integ-add{margin:0!important;background:linear-gradient(135deg,#0369a1,#075985)!important;color:#fff!important}
-    .dm-integ-invito small{font-size:11px;line-height:1.45;color:var(--text-dim,#64748b);font-weight:600}
-    .dm-integ-pin{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.3px;vertical-align:middle;color:#0369a1;background:rgba(14,165,233,.14)}
-    /* La colonna del dialogo e' una sola e non puo' crescere.
-       Senza dirlo, la traccia implicita e' larga quanto il contenuto piu'
-       largo che non sa stringersi — qui l'intestazione, che tiene titolo e
-       chiusura su una riga sola: su un telefono da 390 la finestra usciva a
-       424 e il tasto CHIUDI restava mezzo fuori. */
-    .dm-integ-modal .dm-integ-dialog{grid-template-rows:auto minmax(0,1fr)!important;grid-template-columns:minmax(0,1fr)!important}
-    .dm-integ-modal .dm-integ-dialog>header{min-width:0!important}
-    .dm-integ-modal .dm-integ-dialog>header>strong{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-    .dm-integ-body{display:flex;flex-direction:column;gap:10px;min-height:0;padding:14px 18px 18px;overflow:hidden}
-    .dm-integ-intro,.dm-integ-status{flex:0 0 auto}
-    .dm-integ-intro{margin:0;font-size:12.5px;line-height:1.5;color:var(--text-dim,#64748b);font-weight:600}
-    .dm-integ-status{padding:10px 12px;border-radius:12px;font-size:12.5px;font-weight:700;color:var(--text-dim,#64748b);background:color-mix(in srgb,var(--secondary-background-color,#f1f5f9) 70%,transparent)}
-    .dm-integ-status[hidden]{display:none}
-    .dm-integ-error{color:#b91c1c;background:rgba(239,68,68,.1)}
-    .dm-integ-columns{flex:1 1 auto;display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:12px;min-height:0}
-    .dm-integ-columns[hidden]{display:none}
-    .dm-integ-list{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0;overflow-y:auto;padding-right:2px}
-    .dm-integ-item{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name count" "badge count";align-items:center;gap:2px 8px;padding:8px 10px;border:1px solid var(--divider-color,#e2e8f0);border-radius:12px;background:var(--card-background-color,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer}
-    .dm-integ-item[aria-pressed="true"]{border-color:#0ea5e9;box-shadow:0 0 0 2px color-mix(in srgb,#0ea5e9 18%,transparent);background:color-mix(in srgb,#0ea5e9 8%,var(--card-background-color,#fff))}
-    .dm-integ-item-name{grid-area:name;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .dm-integ-item-count{grid-area:count;min-width:22px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:900;text-align:center;color:#0369a1;background:rgba(14,165,233,.14)}
-    .dm-integ-badge{grid-area:badge;justify-self:start;padding:1px 7px;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:.6px;text-transform:uppercase}
-    .dm-integ-badge-core{color:#166534;background:rgba(22,163,74,.14)}
-    .dm-integ-badge-hacs{color:#6d28d9;background:rgba(139,92,246,.16)}
-    .dm-integ-devices{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-width:0;min-height:0}
-    .dm-integ-search{margin:0!important;width:100%!important;box-sizing:border-box!important}
-    .dm-integ-device-list{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;padding-right:2px}
-    .dm-integ-device{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name count" "meta count";gap:2px 10px;align-items:center;padding:10px 12px;border:1px solid var(--divider-color,#e2e8f0);border-radius:14px;background:var(--card-background-color,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer}
-    .dm-integ-device[aria-pressed="true"]{border-color:#0ea5e9;box-shadow:0 0 0 2px color-mix(in srgb,#0ea5e9 18%,transparent)}
-    .dm-integ-device-name{grid-area:name;font-size:13.5px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .dm-integ-device-meta{grid-area:meta;font-size:11px;font-weight:650;color:var(--text-dim,#64748b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .dm-integ-device-count{grid-area:count;font-size:10.5px;font-weight:900;white-space:nowrap;color:#0369a1}
-    .dm-integ-empty{padding:14px;font-size:12px;font-weight:700;color:var(--text-dim,#64748b);text-align:center}
-    .dm-integ-preview{flex:0 1 auto;display:grid;align-content:start;gap:8px;max-height:46%;overflow-y:auto;padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,#0ea5e9 35%,transparent);background:color-mix(in srgb,#0ea5e9 6%,transparent)}
-    .dm-integ-preview[hidden]{display:none}
-    .dm-integ-preview-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:12px;color:var(--text-dim,#64748b);font-weight:650}
-    .dm-integ-preview-head strong{font-size:14px;color:var(--text,#0f172a)}
-    .dm-integ-preview-type b{color:#0369a1}
-    .dm-integ-chips{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:4px}
-    .dm-integ-chip{padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:750;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#e2e8f0)}
-    .dm-integ-chip-more{color:#0369a1;border-color:transparent;background:rgba(14,165,233,.14)}
-    .dm-integ-fuori{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;gap:2px 10px!important;align-items:start!important;margin:12px 0 0!important;padding:11px 13px!important;border-radius:14px!important;border:1px solid color-mix(in srgb,#0ea5e9 32%,transparent)!important;background:color-mix(in srgb,#0ea5e9 7%,transparent)!important;cursor:pointer!important}
-    .dm-integ-fuori input{margin:3px 0 0!important;width:16px!important;height:16px!important;accent-color:#0ea5e9!important}
-    .dm-integ-fuori>span{display:grid!important;gap:3px!important;min-width:0!important}
-    .dm-integ-fuori b{font-size:12.5px!important;font-weight:850!important}
-    .dm-integ-fuori small{font-size:11px!important;line-height:1.45!important;color:var(--secondary-text-color,#64748b)!important}
-    .dm-integ-fuori-ids code{font-size:10.5px!important;color:#0369a1!important;overflow-wrap:anywhere!important}
-    .dm-integ-preview small{font-size:11px;font-weight:650;color:var(--text-dim,#64748b)}
-    .dm-integ-confirm{margin:2px 0 0!important;padding:12px!important;background:linear-gradient(135deg,#0ea5e9,#0369a1)!important}
-    @media(max-width:640px){
-      .dm-integ-modal .dm-integ-dialog>header{padding:14px!important}
-      .dm-integ-body{padding:12px 14px 14px}
-      .dm-integ-columns{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-      /* Una fila che scorre di lato: senza la larghezza minima azzerata, la
-         sua larghezza naturale — tutte le integrazioni una accanto all'altra —
-         allargava la griglia, e con lei la finestra, oltre lo schermo del
-         telefono. */
-      .dm-integ-list{flex-direction:row;flex-wrap:nowrap;max-width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
-      .dm-integ-item{flex:0 0 auto;min-width:150px;max-width:70vw}
-    }
-  `;
-}
-function installApplianceIntegrationSection() {
-  if (!doc || state35.installed) return;
-  state35.installed = true;
-  installStyle("dm-appliance-integration-style", css2());
-  onEditorRedraw("__dmApplIntegrazione", () => root.queueMicrotask?.(vesteLaScheda));
-  for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:editor-rendered"])
-    root.addEventListener?.(evento, () => root.queueMicrotask?.(vesteLaScheda));
-  vesteLaScheda();
-}
-if (doc?.readyState === "loading") {
-  doc.addEventListener("DOMContentLoaded", installApplianceIntegrationSection, { once: true });
-} else {
-  senzaCadere(installApplianceIntegrationSection);
 }
 
 // src/core/proxmox.js
 var DOMINIO_PROXMOX = "proxmoxve";
-var clean18 = (valore3) => String(valore3 ?? "").trim();
+var clean19 = (valore3) => String(valore3 ?? "").trim();
 var MUTI11 = /* @__PURE__ */ new Set(["unavailable", "unknown", "none", ""]);
 var numero21 = (stato) => {
-  const s = clean18(stato?.state);
+  const s = clean19(stato?.state);
   if (MUTI11.has(s.toLowerCase())) return null;
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 };
 function eProxmox(dispositivo3) {
-  const domini2 = Array.isArray(dispositivo3?.integrations) ? dispositivo3.integrations.map(clean18) : [clean18(dispositivo3?.integration)];
+  const domini2 = Array.isArray(dispositivo3?.integrations) ? dispositivo3.integrations.map(clean19) : [clean19(dispositivo3?.integration)];
   return domini2.includes(DOMINIO_PROXMOX);
 }
 var CHIAVI_DEL_NODO = /* @__PURE__ */ new Set([
@@ -34029,25 +34504,25 @@ var CHIAVI_DEL_NODO = /* @__PURE__ */ new Set([
   "node_update"
 ]);
 function tipoDelDispositivo2(dispositivo3, entita3 = []) {
-  const nome = clean18(dispositivo3?.name);
-  const modello = clean18(dispositivo3?.model).toUpperCase();
+  const nome = clean19(dispositivo3?.name);
+  const modello = clean19(dispositivo3?.model).toUpperCase();
   if (/^QEMU\s/i.test(nome) || modello === "QEMU" || modello === "VM") return "qemu";
   if (/^LXC\s/i.test(nome) || modello === "LXC" || modello === "CONTAINER") return "lxc";
   if (/^Disk\s/i.test(nome)) return "disco";
   if (modello === "STORAGE" || /^Storage\s/i.test(nome)) return "storage";
   if (/^ZFS\s/i.test(nome)) return "storage";
   if (/^Node\s/i.test(nome) || modello === "NODE") return "nodo";
-  if ((entita3 || []).some((e) => CHIAVI_DEL_NODO.has(clean18(e?.translation_key)))) return "nodo";
+  if ((entita3 || []).some((e) => CHIAVI_DEL_NODO.has(clean19(e?.translation_key)))) return "nodo";
   return "";
 }
 function perChiave(entita3 = []) {
   const mappa2 = /* @__PURE__ */ new Map();
   for (const e of entita3 || []) {
     if (!e || e.disabled) continue;
-    const id = clean18(e.entity_id);
+    const id = clean19(e.entity_id);
     if (!id.includes(".")) continue;
     const dominio9 = id.split(".")[0];
-    let chiave2 = clean18(e.translation_key);
+    let chiave2 = clean19(e.translation_key);
     if (!chiave2 && /_node$/.test(id)) chiave2 = "node";
     if (!chiave2 && dominio9 === "sensor" && /_uptime$/.test(id)) chiave2 = "uptime";
     if (!chiave2 && dominio9 === "button" && /_(restart|reboot)$/.test(id)) chiave2 = "reboot";
@@ -34065,10 +34540,10 @@ function lettura3(mappa2, chiave2, states) {
   return {
     entity: id,
     valore: numero21(stato),
-    testo: clean18(stato.state),
-    unita: clean18(stato.attributes?.unit_of_measurement),
+    testo: clean19(stato.state),
+    unita: clean19(stato.attributes?.unit_of_measurement),
     attributi: stato.attributes || {},
-    muto: MUTI11.has(clean18(stato.state).toLowerCase())
+    muto: MUTI11.has(clean19(stato.state).toLowerCase())
   };
 }
 var percento3 = (l) => l && l.valore != null ? Math.max(0, Math.min(100, l.valore)) : null;
@@ -34093,11 +34568,11 @@ function tasti(mappa2, chiavi) {
 function pacchettiDa(l) {
   const grezzo2 = l?.attributi?.updates_list;
   const elenco10 = Array.isArray(grezzo2) ? grezzo2 : typeof grezzo2 === "string" ? grezzo2.split(/[\n,]+/) : [];
-  return elenco10.map(clean18).filter(Boolean).slice(0, 200);
+  return elenco10.map(clean19).filter(Boolean).slice(0, 200);
 }
 function aggiornamentiDelNodoNuovo(l) {
   if (!l || l.muto) return { quanti: null, ci: null };
-  const riassunto4 = clean18(l.attributi?.release_summary);
+  const riassunto4 = clean19(l.attributi?.release_summary);
   const conto = riassunto4.match(/\btotal of\s+(\d+)\s+package/i);
   const quanti3 = conto ? Number(conto[1]) : null;
   const ci = l.testo === "on" ? true : l.testo === "off" ? false : null;
@@ -34111,16 +34586,16 @@ function laPrima(l, ...chiavi) {
   return null;
 }
 function nomeDelNodo(dispositivo3) {
-  return clean18(dispositivo3?.name).replace(/^Node\s+/i, "") || clean18(dispositivo3?.name);
+  return clean19(dispositivo3?.name).replace(/^Node\s+/i, "") || clean19(dispositivo3?.name);
 }
 function nomeDelGuest(dispositivo3) {
-  const nome = clean18(dispositivo3?.name);
+  const nome = clean19(dispositivo3?.name);
   const m = /^(?:QEMU|LXC)\s+(.*?)\s*\((\d+)\)\s*$/i.exec(nome);
   if (m) return { nome: m[1], vmid: m[2] };
   return { nome: nome.replace(/^(?:QEMU|LXC)\s+/i, ""), vmid: "" };
 }
 function nomeDelDisco(dispositivo3) {
-  const nome = clean18(dispositivo3?.name);
+  const nome = clean19(dispositivo3?.name);
   const m = /^Disk\s+([^:]+):\s*(.*)$/i.exec(nome);
   return m ? { nodo: m[1].trim(), nome: m[2].trim() } : { nodo: "", nome };
 }
@@ -34131,21 +34606,21 @@ function serverProxmox({ dispositivi = [], entita: entita3 = {}, states = {} } =
   const storage = [];
   for (const dispositivo3 of dispositivi || []) {
     if (!eProxmox(dispositivo3) || dispositivo3.disabled) continue;
-    const sue = entita3?.[clean18(dispositivo3.id)] || [];
+    const sue = entita3?.[clean19(dispositivo3.id)] || [];
     const tipo = tipoDelDispositivo2(dispositivo3, sue);
     const m = perChiave(sue);
     const l = (chiave2) => lettura3(m, chiave2, states);
-    const ids = sue.map((e) => clean18(e?.entity_id)).filter(Boolean);
+    const ids = sue.map((e) => clean19(e?.entity_id)).filter(Boolean);
     if (tipo === "nodo") {
       const conto = l("updates_total");
       const nuovo = aggiornamentiDelNodoNuovo(l("node_update"));
       const ci = l("update_avail") || (nuovo.ci == null ? null : { testo: nuovo.ci ? "on" : "off" });
       const quanti3 = conto?.valore ?? nuovo.quanti;
       nodi2.push({
-        id: clean18(dispositivo3.id),
+        id: clean19(dispositivo3.id),
         nome: nomeDelNodo(dispositivo3),
         /* Il modello del processore; «Node» e' solo cosa e', non lo si scrive. */
-        processore: /^node$/i.test(clean18(dispositivo3.model)) ? "" : clean18(dispositivo3.model),
+        processore: /^node$/i.test(clean19(dispositivo3.model)) ? "" : clean19(dispositivo3.model),
         stato: statoDi(l("status")),
         cpu: percento3(laPrima(l, "cpu_used", "node_cpu")),
         memoria: {
@@ -34163,7 +34638,7 @@ function serverProxmox({ dispositivi = [], entita: entita3 = {}, states = {} } =
         /* La temperatura del nodo, se l'integrazione la da' (non tutte):
          * altrimenti la plancia ci mette quella del mini PC. */
         temperatura: l("cpu_temperature")?.valore ?? l("temperature")?.valore ?? null,
-        temperaturaEntita: clean18((l("cpu_temperature") || l("temperature"))?.entity),
+        temperaturaEntita: clean19((l("cpu_temperature") || l("temperature"))?.entity),
         avvio: avvioDi(l("uptime")),
         vmAccese: l("qemu_on")?.valore ?? null,
         ctAccesi: l("lxc_on")?.valore ?? null,
@@ -34183,14 +34658,14 @@ function serverProxmox({ dispositivi = [], entita: entita3 = {}, states = {} } =
       const salute2 = l("health");
       const p = tipo === "qemu" ? "vm" : "container";
       guest.push({
-        id: clean18(dispositivo3.id),
+        id: clean19(dispositivo3.id),
         tipo,
         nome,
         vmid,
-        nodo: clean18(l("node")?.testo),
-        nodoId: clean18(dispositivo3.via_device),
+        nodo: clean19(l("node")?.testo),
+        nodoId: clean19(dispositivo3.via_device),
         stato: statoDi(l("status")),
-        dettaglio: clean18(laPrima(l, "status_raw", `${p}_status`)?.testo),
+        dettaglio: clean19(laPrima(l, "status_raw", `${p}_status`)?.testo),
         problema: salute2 && !salute2.muto ? salute2.testo === "on" : false,
         cpu: percento3(laPrima(l, "cpu_used", `${p}_cpu`)),
         memoria: {
@@ -34211,25 +34686,25 @@ function serverProxmox({ dispositivi = [], entita: entita3 = {}, states = {} } =
       const { nodo: nodo4, nome } = nomeDelDisco(dispositivo3);
       const salute2 = l("health");
       dischi.push({
-        id: clean18(dispositivo3.id),
+        id: clean19(dispositivo3.id),
         nodo: nodo4,
         nome,
-        modello: clean18(dispositivo3.model),
+        modello: clean19(dispositivo3.model),
         /* «health» e' un sensore di problema: acceso vuol dire guasto. */
         sano: salute2 && !salute2.muto ? salute2.testo !== "on" : null,
         temperatura: l("temperature")?.valore ?? l("temperature_air")?.valore ?? null,
-        temperaturaEntita: clean18((l("temperature") || l("temperature_air"))?.entity),
+        temperaturaEntita: clean19((l("temperature") || l("temperature_air"))?.entity),
         vita: l("life_left")?.valore ?? (l("disk_wearout")?.valore != null ? 100 - l("disk_wearout").valore : null),
         ore: l("power_hours")?.valore ?? null,
         entita: ids
       });
     } else if (tipo === "storage") {
       storage.push({
-        id: clean18(dispositivo3.id),
-        nodo: clean18(l("node")?.testo),
-        nodoId: clean18(dispositivo3.via_device),
+        id: clean19(dispositivo3.id),
+        nodo: clean19(l("node")?.testo),
+        nodoId: clean19(dispositivo3.via_device),
         /* «Storage local-lvm» di prima, «Storage (local-lvm)» di adesso. */
-        nome: clean18(dispositivo3.name).replace(/^(Storage|ZFS)\s*/i, "").replace(/^\((.*)\)$/, "$1").trim(),
+        nome: clean19(dispositivo3.name).replace(/^(Storage|ZFS)\s*/i, "").replace(/^\((.*)\)$/, "$1").trim(),
         perc: percento3(l("disk_used_perc")) ?? percento3(l("zfs_used_perc")) ?? percento3(l("storage_used_percentage")) ?? quota(l("storage_used"), l("storage_total")),
         usato: l("disk_used") || l("zfs_used") || l("storage_used"),
         totale: l("disk_total") || l("zfs_total") || l("storage_total"),
@@ -35927,7 +36402,7 @@ function eChiusa(riga3) {
   const valore3 = numero23(riga3?.raw);
   return valore3 != null && valore3 === 0;
 }
-var RUOTE2 = Object.freeze({
+var RUOTE3 = Object.freeze({
   "dm.ev_pneumatico_ant_sx": "fl",
   "dm.ev_pneumatico_ant_dx": "fr",
   "dm.ev_pneumatico_post_sx": "rl",
@@ -35935,7 +36410,7 @@ var RUOTE2 = Object.freeze({
 });
 function ruotaDellaRiga(riga3) {
   const rif = clean(riga3?.rif);
-  if (RUOTE2[rif]) return RUOTE2[rif];
+  if (RUOTE3[rif]) return RUOTE3[rif];
   const testo4 = ` ${`${rif} ${clean(riga3?.entity)} ${clean(riga3?.name)}`.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
   if (!/ (tire|tires|tyre|tyres|pneumatic\w*|gomm\w*|wheel\w*|ruot\w*) /.test(testo4)) return "";
   const corta = testo4.match(/ (fl|fr|rl|rr|lf|rf|lr) /)?.[1];
@@ -43162,7 +43637,7 @@ registraFinestra("sport", {
 });
 
 // src/core/strava.js
-var clean19 = (v) => String(v ?? "").trim();
+var clean20 = (v) => String(v ?? "").trim();
 var numero25 = (v) => {
   if (v === null || v === void 0 || v === "") return null;
   const n = Number(v);
@@ -43198,7 +43673,7 @@ var MISURE_ATTIVITA = Object.freeze({
   date: "data"
 });
 function famigliaDelloSport(tipo) {
-  const t2 = clean19(tipo).toLowerCase();
+  const t2 = clean20(tipo).toLowerCase();
   if (/swim/.test(t2)) return "swim";
   if (/ride|bike|cycl|velomobile|handcycle/.test(t2)) return "ride";
   if (/run|walk|hike/.test(t2)) return "run";
@@ -43206,12 +43681,12 @@ function famigliaDelloSport(tipo) {
 }
 function eDiStrava(stato) {
   const a = stato?.attributes || {};
-  return URL_ATTIVITA.test(clean19(a.activity_url)) || Boolean(a.activity_id) || STATISTICA.test(clean19(a.friendly_name));
+  return URL_ATTIVITA.test(clean20(a.activity_url)) || Boolean(a.activity_id) || STATISTICA.test(clean20(a.friendly_name));
 }
 var CODE_MISURE = Object.keys(MISURE_ATTIVITA).sort((a, b) => b.length - a.length);
 function chiaveDellaMisura2(entity2, nome) {
-  const id = clean19(entity2).toLowerCase();
-  const daNome = clean19(nome).toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  const id = clean20(entity2).toLowerCase();
+  const daNome = clean20(nome).toLowerCase().replace(/[^a-z0-9]+/g, "_");
   const coda = CODE_MISURE.find(
     (c) => id.endsWith(`_${c}`) || daNome.endsWith(`_${c}`) || daNome === c
   );
@@ -43221,15 +43696,15 @@ function leMisure(activityId, states) {
   const misure = {};
   for (const [id, stato] of Object.entries(states || {})) {
     const a = stato?.attributes || {};
-    if (clean19(a.activity_id) !== activityId || a.activity_url) continue;
+    if (clean20(a.activity_id) !== activityId || a.activity_url) continue;
     const chiave2 = chiaveDellaMisura2(id, a.friendly_name);
     if (!chiave2 || misure[chiave2]) continue;
-    const s = clean19(stato?.state);
+    const s = clean20(stato?.state);
     if (!s || s === "unknown" || s === "unavailable") continue;
     misure[chiave2] = chiave2 === "data" ? s : {
       valore: numero25(s),
-      unita: clean19(a.unit_of_measurement),
-      testo: clean19(a.formatted_time || a.formatted_pace)
+      unita: clean20(a.unit_of_measurement),
+      testo: clean20(a.formatted_time || a.formatted_pace)
     };
   }
   return misure;
@@ -43238,10 +43713,10 @@ function attivitaDiStrava(states = {}) {
   const viste2 = /* @__PURE__ */ new Map();
   for (const [entity2, stato] of Object.entries(states || {})) {
     const a = stato?.attributes || {};
-    const url = clean19(a.activity_url);
+    const url = clean20(a.activity_url);
     if (!URL_ATTIVITA.test(url)) continue;
-    const id = clean19(a.activity_id) || url.split("/").pop();
-    const titolo3 = clean19(stato?.state);
+    const id = clean20(a.activity_id) || url.split("/").pop();
+    const titolo3 = clean20(stato?.state);
     if (!titolo3 || titolo3 === "unavailable" || titolo3 === "unknown") continue;
     const misure = leMisure(id, states);
     const gia = viste2.get(id);
@@ -43250,10 +43725,10 @@ function attivitaDiStrava(states = {}) {
       id,
       entity: entity2,
       titolo: titolo3,
-      tipo: clean19(a.sport_type),
+      tipo: clean20(a.sport_type),
       famiglia: famigliaDelloSport(a.sport_type),
       url,
-      luogo: clean19(a.location),
+      luogo: clean20(a.location),
       data: typeof misure.data === "string" ? misure.data : "",
       misure
     });
@@ -43265,23 +43740,23 @@ function statisticheDiStrava(states = {}) {
   const lunghe = {};
   for (const [entity2, stato] of Object.entries(states || {})) {
     const a = stato?.attributes || {};
-    const nome = clean19(a.friendly_name);
+    const nome = clean20(a.friendly_name);
     const valore3 = numero25(stato?.state);
     if (valore3 === null) continue;
     const m = STATISTICA.exec(nome);
     if (m) {
-      const [, periodo, sport, misura8] = m.map((x) => clean19(x).toLowerCase());
+      const [, periodo, sport, misura8] = m.map((x) => clean20(x).toLowerCase());
       ((fuori[sport] ||= {})[periodo] ||= {})[MISURE_STATISTICHE[misura8]] = {
         valore: valore3,
-        unita: clean19(a.unit_of_measurement),
+        unita: clean20(a.unit_of_measurement),
         entity: entity2
       };
       continue;
     }
     if (/(biggest|longest) ride distance$/i.test(nome))
-      lunghe.giro = { valore: valore3, unita: clean19(a.unit_of_measurement), entity: entity2 };
+      lunghe.giro = { valore: valore3, unita: clean20(a.unit_of_measurement), entity: entity2 };
     else if (/biggest (ride )?climb elevation gain$/i.test(nome))
-      lunghe.salita = { valore: valore3, unita: clean19(a.unit_of_measurement), entity: entity2 };
+      lunghe.salita = { valore: valore3, unita: clean20(a.unit_of_measurement), entity: entity2 };
   }
   return { sport: fuori, lunghe };
 }
@@ -43328,7 +43803,7 @@ function settimaneDalleStatistiche(righe5 = []) {
 // src/core/salute.js
 var CHIAVE_SALUTE = "cd_salute";
 var OBIETTIVO_PASSI = 1e4;
-var clean20 = (v) => String(v ?? "").trim();
+var clean21 = (v) => String(v ?? "").trim();
 var numero26 = (v) => {
   if (v === null || v === void 0 || v === "") return null;
   const n = Number(v);
@@ -43423,21 +43898,21 @@ var MISURE5 = Object.freeze([
 var MISURE_SALUTE = Object.freeze(MISURE5.map((m) => m.chiave));
 var PAROLE_DELLE_MISURE = /\b(health connect|apple health|healthkit|health|withings|garmin connect|garmin|fitbit|walking running distance|walking distance|distance walked|flights climbed|floors climbed|floors ascended|exercise time|exercise minutes|stand hours|stand hour|basal energy burned|basal energy|resting energy|resting calories|resting heart rate|heart rate|heart pulse|resting|blood pressure|systolic|diastolic|blood oxygen|oxygen saturation|spo2|body fat|fat ratio|fat percentage|total sleep time|sleep duration|sleep time|sleep|total steps|daily steps|steps today|steps|step count|weight|body mass|calories burned|active calories|total calories|calories|energy burned|today|daily|oggi|giornalieri|passi|peso|battito cardiaco|battito|frequenza cardiaca|pressione|sistolica|diastolica|sonno|ossigeno|saturazione|calorie|massa grassa|grasso|burned|bruciate|active|attive|sensor)\b/gi;
 function chiDalNome(nome) {
-  return clean20(
+  return clean21(
     String(nome).replace(PAROLE_DELLE_MISURE, " ").replace(/[_·:()-]+/g, " ").replace(/\s+/g, " ")
   );
 }
 function testo2(entity2, nome) {
-  return `${clean20(entity2).replace(/^sensor\./, "").replace(/_/g, " ")} ${clean20(nome)}`.toLowerCase();
+  return `${clean21(entity2).replace(/^sensor\./, "").replace(/_/g, " ")} ${clean21(nome)}`.toLowerCase();
 }
 function misuraDelSensore(entity2, stato) {
-  if (!/^sensor\./.test(clean20(entity2))) return "";
+  if (!/^sensor\./.test(clean21(entity2))) return "";
   if (eDiStrava(stato)) return "";
   const a = stato?.attributes || {};
-  const nome = clean20(a.friendly_name) || clean20(entity2);
+  const nome = clean21(a.friendly_name) || clean21(entity2);
   if (/strava/i.test(nome)) return "";
   const parole4 = testo2(entity2, nome);
-  const unita3 = clean20(a.unit_of_measurement).toLowerCase();
+  const unita3 = clean21(a.unit_of_measurement).toLowerCase();
   for (const m of MISURE5) {
     if (!m.parole.test(parole4)) continue;
     if (m.escludi?.test(parole4)) continue;
@@ -43451,13 +43926,13 @@ function configurazioneSalute(grezza) {
   const obiettivo = Math.round(numero26(c.obiettivoPassi) ?? OBIETTIVO_PASSI);
   const scelte5 = {};
   for (const chiave2 of MISURE_SALUTE) {
-    const v = clean20(c.scelte?.[chiave2]);
+    const v = clean21(c.scelte?.[chiave2]);
     if (v === "-" || /^sensor\.[a-z0-9_]+$/.test(v)) scelte5[chiave2] = v;
   }
   const nomi = {};
   for (const [chi, nome] of Object.entries(c.nomi && typeof c.nomi === "object" ? c.nomi : {})) {
-    const n = clean20(nome).slice(0, 40);
-    if (clean20(chi) && n) nomi[clean20(chi)] = n;
+    const n = clean21(nome).slice(0, 40);
+    if (clean21(chi) && n) nomi[clean21(chi)] = n;
   }
   return {
     obiettivoPassi: obiettivo >= 1e3 && obiettivo <= 1e5 ? obiettivo : OBIETTIVO_PASSI,
@@ -43472,7 +43947,7 @@ function candidatiSalute(states = {}) {
     if (!chiave2) continue;
     fuori[chiave2].push({
       entity: entity2,
-      nome: clean20(stato?.attributes?.friendly_name) || entity2
+      nome: clean21(stato?.attributes?.friendly_name) || entity2
     });
   }
   for (const k of MISURE_SALUTE) fuori[k].sort((a, b) => a.nome.localeCompare(b.nome));
@@ -43480,10 +43955,10 @@ function candidatiSalute(states = {}) {
 }
 function letturaDi(entity2, stato, chiave2) {
   const a = stato?.attributes || {};
-  const s = clean20(stato?.state);
+  const s = clean21(stato?.state);
   const valore3 = numero26(s);
   if (valore3 === null) return null;
-  let unita3 = clean20(a.unit_of_measurement);
+  let unita3 = clean21(a.unit_of_measurement);
   let v = valore3;
   if (chiave2 === "distanza") {
     const u = unita3.toLowerCase();
@@ -43499,14 +43974,14 @@ function letturaDi(entity2, stato, chiave2) {
   }
   return {
     entity: entity2,
-    nome: clean20(a.friendly_name) || entity2,
+    nome: clean21(a.friendly_name) || entity2,
     valore: v,
     unita: unita3,
     /* I sensori che scrive il ponte dal telefono (`il-corpo-dal-telefono.js`)
      * dicono quando la misura e' stata presa: vale piu' di quando e' arrivata. */
-    quando: clean20(a.misurato_il || stato?.last_updated || stato?.last_changed),
+    quando: clean21(a.misurato_il || stato?.last_updated || stato?.last_changed),
     statistiche: Boolean(a.state_class),
-    classe: clean20(a.state_class)
+    classe: clean21(a.state_class)
   };
 }
 function personeDellaSalute(states = {}, config = {}) {
@@ -43515,7 +43990,7 @@ function personeDellaSalute(states = {}, config = {}) {
   const metti7 = (entity2, stato, chiave2) => {
     const lettura4 = letturaDi(entity2, stato, chiave2);
     if (!lettura4) return;
-    const chi = clean20(stato?.attributes?.gdahome_persona) || chiDalNome(lettura4.nome);
+    const chi = clean21(stato?.attributes?.gdahome_persona) || chiDalNome(lettura4.nome);
     const persona = persone3.get(chi) || { chi, misure: {} };
     const gia = persona.misure[chiave2];
     if (!gia) persona.misure[chiave2] = lettura4;
@@ -43545,7 +44020,7 @@ function personeDellaSalute(states = {}, config = {}) {
     (a, b) => Object.keys(b.misure).length - Object.keys(a.misure).length || a.chi.localeCompare(b.chi)
   );
 }
-var minuscolo9 = (v) => clean20(v).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+var minuscolo9 = (v) => clean21(v).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 function padroneDelTelefono(nome) {
   const n = minuscolo9(nome);
   const di = n.match(/^.+?\s+(?:di|de|del|della|von|van|of)\s+(.+)$/);
@@ -43568,27 +44043,27 @@ function passaLeMisure(sua, altra) {
   }
 }
 function laSuaPersona(p, states) {
-  const utente = Object.values(p.misure).map((m) => clean20(states?.[m.entity]?.attributes?.gdahome_utente)).find(Boolean);
+  const utente = Object.values(p.misure).map((m) => clean21(states?.[m.entity]?.attributes?.gdahome_utente)).find(Boolean);
   if (!utente) return null;
   for (const [entity2, stato] of Object.entries(states || {})) {
-    if (entity2.startsWith("person.") && clean20(stato?.attributes?.user_id) === utente) return stato;
+    if (entity2.startsWith("person.") && clean21(stato?.attributes?.user_id) === utente) return stato;
   }
   return null;
 }
 function iSuoiTelefoni(persona) {
   const tracker2 = persona?.attributes?.device_trackers;
-  return (Array.isArray(tracker2) ? tracker2 : []).map((t2) => clean20(t2)).filter((t2) => t2.startsWith("device_tracker.")).map((t2) => `sensor.${t2.slice("device_tracker.".length)}_`);
+  return (Array.isArray(tracker2) ? tracker2 : []).map((t2) => clean21(t2)).filter((t2) => t2.startsWith("device_tracker.")).map((t2) => `sensor.${t2.slice("device_tracker.".length)}_`);
 }
 function unisciITelefoni(persone3, states) {
   const diGdahome = [...persone3.values()].filter(
-    (p) => Object.values(p.misure).some((m) => clean20(states?.[m.entity]?.attributes?.gdahome_persona))
+    (p) => Object.values(p.misure).some((m) => clean21(states?.[m.entity]?.attributes?.gdahome_persona))
   );
   if (!diGdahome.length) return;
   const telefoniDi = /* @__PURE__ */ new Map();
   for (const p of diGdahome) {
     const persona = laSuaPersona(p, states);
     telefoniDi.set(p, iSuoiTelefoni(persona));
-    const nome = clean20(persona?.attributes?.friendly_name);
+    const nome = clean21(persona?.attributes?.friendly_name);
     if (p.chi === "GdAHome" && nome && !persone3.has(nome)) {
       persone3.delete(p.chi);
       p.eraChi = p.chi;
@@ -43597,7 +44072,7 @@ function unisciITelefoni(persone3, states) {
     }
   }
   const delSuoTelefono = (p, altra) => Object.values(altra.misure).some(
-    (m) => (telefoniDi.get(p) || []).some((inizio) => clean20(m.entity).startsWith(inizio))
+    (m) => (telefoniDi.get(p) || []).some((inizio) => clean21(m.entity).startsWith(inizio))
   );
   for (const [chi, altra] of [...persone3]) {
     if (diGdahome.includes(altra)) continue;
@@ -43611,7 +44086,7 @@ function unisciITelefoni(persone3, states) {
 function unisciGliStessiNomi(elenco10, states) {
   const fuori = [];
   const perNome = /* @__PURE__ */ new Map();
-  const diGdahome = (p) => Object.values(p.misure).some((m) => clean20(states?.[m.entity]?.attributes?.gdahome_persona));
+  const diGdahome = (p) => Object.values(p.misure).some((m) => clean21(states?.[m.entity]?.attributes?.gdahome_persona));
   const ordinate2 = [...elenco10].sort((a, b) => Number(diGdahome(b)) - Number(diGdahome(a)));
   for (const p of ordinate2) {
     const chiave2 = minuscolo9(p.nome);
@@ -43625,7 +44100,7 @@ function unisciGliStessiNomi(elenco10, states) {
   return fuori;
 }
 function giorniUniti(principali = [], altri = [], classe3 = "") {
-  const somma4 = /^total/.test(clean20(classe3));
+  const somma4 = /^total/.test(clean21(classe3));
   const perGiorno = new Map(principali.map((g) => [g.inizio, { ...g }]));
   for (const lista7 of altri) {
     for (const g of lista7 || []) {
@@ -43658,7 +44133,7 @@ function istante3(v) {
   return Number.isFinite(t2) ? t2 : null;
 }
 function giorniDalleStatistiche(righe5 = [], classe3 = "") {
-  const somma4 = /^total/.test(clean20(classe3));
+  const somma4 = /^total/.test(clean21(classe3));
   return (Array.isArray(righe5) ? righe5 : []).map((r) => {
     const inizio = istante3(r?.start);
     if (inizio === null) return null;
@@ -43680,12 +44155,12 @@ function riassuntoDeiGiorni(giorni = [], classe3 = "") {
     media: somma4 / valori.length,
     minimo: Math.min(...valori),
     massimo: Math.max(...valori),
-    totale: /^total/.test(clean20(classe3)) ? somma4 : null,
+    totale: /^total/.test(clean21(classe3)) ? somma4 : null,
     quanti: valori.length
   };
 }
 function puntiConFascia(righe5 = [], classe3 = "") {
-  const somma4 = /^total/.test(clean20(classe3));
+  const somma4 = /^total/.test(clean21(classe3));
   const conFascia = new Map(
     (Array.isArray(righe5) ? righe5 : []).map((r) => [
       istante3(r?.start),
@@ -55141,12 +55616,12 @@ function acceseNelPiano(gruppo2, conti2 = {}) {
 }
 
 // src/core/la-stanza-a-tessere.js
-var clean21 = (value) => String(value ?? "").trim();
+var clean22 = (value) => String(value ?? "").trim();
 var CHIAVE_VISTA_STANZA = "cd_stanze_vista";
 var VISTA_TESSERE = "tessere";
 var VISTA_RIGHE = "righe";
 function vistaDellaStanza(valore3) {
-  return clean21(valore3).toLowerCase() === VISTA_RIGHE ? VISTA_RIGHE : VISTA_TESSERE;
+  return clean22(valore3).toLowerCase() === VISTA_RIGHE ? VISTA_RIGHE : VISTA_TESSERE;
 }
 var ORDINE_DELLE_TESSERE = Object.freeze([
   "luci",
@@ -55163,32 +55638,32 @@ var ORDINE_DELLE_TESSERE = Object.freeze([
 ]);
 var TESSERE_LARGHE = Object.freeze(["clima", "media"]);
 function tesseraLarga(chiave2) {
-  return TESSERE_LARGHE.includes(clean21(chiave2));
+  return TESSERE_LARGHE.includes(clean22(chiave2));
 }
 function blocchiDellaTavola(pagina3 = null) {
   const blocchi = (Array.isArray(pagina3?.blocchi) ? pagina3.blocchi : []).filter(
     (blocco3) => Array.isArray(blocco3?.voci) && blocco3.voci.length
   );
   const posto = (blocco3) => {
-    const indice = ORDINE_DELLE_TESSERE.indexOf(clean21(blocco3.key));
+    const indice = ORDINE_DELLE_TESSERE.indexOf(clean22(blocco3.key));
     return indice < 0 ? ORDINE_DELLE_TESSERE.length : indice;
   };
   return blocchi.map((blocco3, arrivo) => ({ blocco: blocco3, arrivo })).sort((a, b) => posto(a.blocco) - posto(b.blocco) || a.arrivo - b.arrivo).map(({ blocco: blocco3 }) => blocco3);
 }
 var numero27 = (valore3) => {
-  const n = Number.parseFloat(clean21(valore3).replace(",", "."));
+  const n = Number.parseFloat(clean22(valore3).replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
 var ACCESO3 = /^(heat|cool|auto|dry|fan_only|heat_cool)$/i;
 function climaDellaStanza(entita3 = [], states = {}) {
-  const elenco10 = (Array.isArray(entita3) ? entita3 : []).map(clean21).filter(Boolean);
+  const elenco10 = (Array.isArray(entita3) ? entita3 : []).map(clean22).filter(Boolean);
   const vivi = elenco10.filter((entity2) => {
-    const stato2 = clean21(states?.[entity2]?.state).toLowerCase();
+    const stato2 = clean22(states?.[entity2]?.state).toLowerCase();
     return stato2 && stato2 !== "unavailable" && stato2 !== "unknown";
   });
   if (!vivi.length) return null;
-  const scelta4 = vivi.find((entity2) => ACCESO3.test(clean21(states?.[entity2]?.state))) || vivi[0];
-  const stato = clean21(states?.[scelta4]?.state).toLowerCase();
+  const scelta4 = vivi.find((entity2) => ACCESO3.test(clean22(states?.[entity2]?.state))) || vivi[0];
+  const stato = clean22(states?.[scelta4]?.state).toLowerCase();
   const attributi = states?.[scelta4]?.attributes || {};
   return {
     entity: scelta4,
@@ -55463,13 +55938,13 @@ function nomeDelModo3(valore3, locale3 = "it") {
   if (voce3) return scegli(voce3.nome[0], voce3.nome[1], locale3);
   return nomeAlNaturale(valore3);
 }
-var dominio2 = (id) => {
+var dominio3 = (id) => {
   const testo4 = pulito35(id);
   const punto3 = testo4.indexOf(".");
   return punto3 > 0 ? testo4.slice(0, punto3).toLowerCase() : "";
 };
 function comandoPer(id, attributi) {
-  const dom = dominio2(id);
+  const dom = dominio3(id);
   if (dom === "select" || dom === "input_select") {
     const scelte5 = Array.isArray(attributi?.options) ? attributi.options : [];
     return { servizio: `${dom}.select_option`, campo: "option", scelte: scelte5 };
@@ -55481,7 +55956,7 @@ function comandoPer(id, attributi) {
   return null;
 }
 function valoreDelModo(id, stato) {
-  if (dominio2(id) === "climate") return pulito35(stato?.attributes?.preset_mode);
+  if (dominio3(id) === "climate") return pulito35(stato?.attributes?.preset_mode);
   return pulito35(stato?.state);
 }
 function letturaDelModo(id, stato, locale3 = "it") {
@@ -63765,7 +64240,7 @@ if (doc?.readyState === "loading")
 else senzaCadere(installEnergyFlowSection);
 
 // src/core/carichi-travasati.js
-var clean22 = (value) => String(value ?? "").trim();
+var clean23 = (value) => String(value ?? "").trim();
 var CASELLE = Object.freeze(["boiler", "wb", "clima", "lav", "cuc"]);
 var CODE2 = [
   "power",
@@ -63791,13 +64266,13 @@ var CODE2 = [
   "w"
 ];
 function radiceDellEntita(entity2) {
-  const testo4 = clean22(entity2).toLowerCase();
+  const testo4 = clean23(entity2).toLowerCase();
   const oggetto4 = testo4.includes(".") ? testo4.slice(testo4.indexOf(".") + 1) : testo4;
   const pezzi2 = oggetto4.split("_").filter(Boolean);
   while (pezzi2.length > 1 && CODE2.includes(pezzi2[pezzi2.length - 1])) pezzi2.pop();
   return pezzi2.join("_");
 }
-var impiantoDi = (load) => clean22(load?.plant);
+var impiantoDi = (load) => clean23(load?.plant);
 function altreEntita(load) {
   return [
     load?.total_energy_entity,
@@ -63808,7 +64283,7 @@ function altreEntita(load) {
     load?.history_entity,
     load?.daily_energy_entity,
     load?.monthly_energy_entity
-  ].map(clean22).filter(Boolean);
+  ].map(clean23).filter(Boolean);
 }
 function laRiconosce(load, entity2) {
   const radice2 = radiceDellEntita(entity2);
@@ -63820,13 +64295,13 @@ function carichiTravasati({ loads = [], flowNodes = null } = {}) {
   const dalloSpecchio = /* @__PURE__ */ new Set();
   if (flowNodes && typeof flowNodes === "object" && !Array.isArray(flowNodes))
     for (const casella7 of CASELLE) {
-      const potenza2 = clean22(flowNodes?.[casella7]?.pwr);
+      const potenza2 = clean23(flowNodes?.[casella7]?.pwr);
       if (potenza2) dalloSpecchio.add(potenza2);
     }
   if (!dalloSpecchio.size) return [];
   const perEntita = /* @__PURE__ */ new Map();
   for (const load of elenco10) {
-    const potenza2 = clean22(load?.power_entity);
+    const potenza2 = clean23(load?.power_entity);
     if (!potenza2 || !dalloSpecchio.has(potenza2)) continue;
     if (!perEntita.has(potenza2)) perEntita.set(potenza2, []);
     perEntita.get(potenza2).push(load);
@@ -63839,7 +64314,7 @@ function carichiTravasati({ loads = [], flowNodes = null } = {}) {
     for (const load of portatori) {
       const certo = riconoscono.length > 0 && !laRiconosce(load, entita3);
       trovati.push({
-        id: clean22(load?.id),
+        id: clean23(load?.id),
         impianto: impiantoDi(load),
         entita: entita3,
         certo,
@@ -63856,7 +64331,7 @@ function togliLePotenzeTravasate(loads = [], flowNodes = null) {
   );
   if (!daPulire.size) return lista7;
   return lista7.map(
-    (load) => daPulire.has(clean22(load?.id)) ? { ...load, power_entity: "" } : load
+    (load) => daPulire.has(clean23(load?.id)) ? { ...load, power_entity: "" } : load
   );
 }
 
@@ -65091,7 +65566,7 @@ if (doc?.readyState === "loading")
 else senzaCadere(installEnergyLoadsEditor);
 
 // src/core/subload-popup-model.js
-var clean23 = (value) => String(value ?? "").trim();
+var clean24 = (value) => String(value ?? "").trim();
 var clamp012 = (value) => Math.min(1, Math.max(0, value));
 var SUBLOAD_STATES = Object.freeze({
   running: { key: "running", color: "#059669", tint: "#d1fae5" },
@@ -65122,8 +65597,8 @@ function comeInElettrodomestici(child, states) {
   const device = {
     ...child,
     power_entity: potenza2,
-    state_entity: clean23(child.state_entity || child.status_entity || child.state || child.bin),
-    control_entity: clean23(child.control_entity || child.switch_entity || child.switch)
+    state_entity: clean24(child.state_entity || child.status_entity || child.state || child.bin),
+    control_entity: clean24(child.control_entity || child.switch_entity || child.switch)
   };
   if (!potenza2 || watt5 === null) return { device, letture: states || {}, watt: watt5 };
   const letture = Object.create(states || null);
@@ -65155,7 +65630,7 @@ var CASELLE_DEL_PERIODO2 = Object.freeze({
 });
 function energiaDi(child, states, periodo) {
   for (const campo7 of CASELLE_DEL_PERIODO2[periodo] || []) {
-    const valore3 = stateNumber3(states, clean23(child?.[campo7]));
+    const valore3 = stateNumber3(states, clean24(child?.[campo7]));
     if (valore3 !== null) return valore3;
   }
   return null;
@@ -65174,7 +65649,7 @@ function subloadPopupModel({
     const powerEntity = campoDiPotenza(child, states);
     const power = wattDi(states, powerEntity);
     const status = subloadState(child, states);
-    const id = clean23(child.id) || `sub-${index + 1}`;
+    const id = clean24(child.id) || `sub-${index + 1}`;
     const monthly = finiteOrNull4(
       typeof monthlyValues?.get === "function" ? monthlyValues.get(id) : monthlyValues?.[id]
     ) ?? energiaDi(child, states, "month");
@@ -65183,8 +65658,8 @@ function subloadPopupModel({
     ) ?? energiaDi(child, states, "day");
     return {
       id,
-      name: clean23(child.name) || `Carico ${index + 1}`,
-      icon: clean23(child.icon) || clean23(child.emoji_icon) || "🔌",
+      name: clean24(child.name) || `Carico ${index + 1}`,
+      icon: clean24(child.icon) || clean24(child.emoji_icon) || "🔌",
       /* Che elettrodomestico e'.
        *
        * «Nel popup energetico dei carichi elettrodomestici le icone riportate
@@ -65195,7 +65670,7 @@ function subloadPopupModel({
        * E' la stessa cosa che l'elenco della scheda Carichi si porta dietro
        * per lo stesso motivo: due posti che parlano della stessa lavatrice
        * devono mostrare la stessa lavatrice. */
-      visual: clean23(child.visual_key || child.visual || child.device_type || child.type),
+      visual: clean24(child.visual_key || child.visual || child.device_type || child.type),
       entity: powerEntity,
       power,
       powerText: formatWatts2(power, locale3),
@@ -65226,10 +65701,10 @@ function subloadPopupModel({
     share: peak > 0 && item.valore !== null ? clamp012(Math.abs(item.valore) / peak) : 0
   }));
   return {
-    id: clean23(load.id),
-    name: clean23(load.name) || "Carico",
-    icon: clean23(load.icon || load.emoji_icon) || "🔌",
-    color: clean23(load.color) || "#0ea5e9",
+    id: clean24(load.id),
+    name: clean24(load.name) || "Carico",
+    icon: clean24(load.icon || load.emoji_icon) || "🔌",
+    color: clean24(load.color) || "#0ea5e9",
     periodo,
     total,
     totalText: periodo === "instant" ? formatWatts2(total, locale3) : formatKwh(total, locale3),
@@ -65670,14 +66145,14 @@ if (doc?.readyState === "loading")
 else senzaCadere(installSubloadPopupSection);
 
 // src/core/le-voci-nascoste.js
-var clean24 = (valore3) => String(valore3 ?? "").trim();
+var clean25 = (valore3) => String(valore3 ?? "").trim();
 var CAMPO_NASCOSTE = "nascoste";
 function elencoNascoste(scritto3) {
-  const grezzo2 = Array.isArray(scritto3) ? scritto3 : clean24(scritto3).split(",");
+  const grezzo2 = Array.isArray(scritto3) ? scritto3 : clean25(scritto3).split(",");
   const viste2 = /* @__PURE__ */ new Set();
   const elenco10 = [];
   for (const voce3 of grezzo2) {
-    const id = clean24(typeof voce3 === "string" ? voce3 : voce3?.entity || voce3?.entity_id);
+    const id = clean25(typeof voce3 === "string" ? voce3 : voce3?.entity || voce3?.entity_id);
     if (!id || !id.includes(".") || viste2.has(id)) continue;
     viste2.add(id);
     elenco10.push(id);
@@ -65692,7 +66167,7 @@ function soloQuelleViste(elenco10 = [], apparecchio = {}, prendi3) {
   if (!nascoste.size) return Array.isArray(elenco10) ? [...elenco10] : [];
   const identificativo2 = typeof prendi3 === "function" ? prendi3 : (voce3) => typeof voce3 === "string" ? voce3 : voce3?.entity || voce3?.entity_id;
   return (Array.isArray(elenco10) ? elenco10 : []).filter(
-    (voce3) => !nascoste.has(clean24(identificativo2(voce3)))
+    (voce3) => !nascoste.has(clean25(identificativo2(voce3)))
   );
 }
 
@@ -84560,26 +85035,26 @@ function nomeDi7(id) {
   return clean(s?.attributes?.friendly_name) || nomeDaId(id) || "—";
 }
 var detto = (coppia2) => activeLocale() === "it" ? coppia2.it : coppia2.en;
-var dominio3 = (id) => clean(id).split(".")[0];
-var classe = (s) => clean(s?.attributes?.device_class);
-var unita = (s) => clean(s?.attributes?.unit_of_measurement);
+var dominio4 = (id) => clean(id).split(".")[0];
+var classe2 = (s) => clean(s?.attributes?.device_class);
+var unita2 = (s) => clean(s?.attributes?.unit_of_measurement);
 var SCELTE2 = {
-  accendi: (id) => DOMINI.accendi.includes(dominio3(id)),
-  spegni: (id) => DOMINI.spegni.includes(dominio3(id)),
-  luce: (id) => dominio3(id) === "light",
-  tapparella: (id) => dominio3(id) === "cover",
-  clima: (id) => dominio3(id) === "climate",
-  apertura: (id, s) => dominio3(id) === "binary_sensor" && ["door", "window", "garage_door", "opening"].includes(classe(s)) || dominio3(id) === "cover" || dominio3(id) === "lock",
-  finestra: (id, s) => dominio3(id) === "binary_sensor" && ["window", "door", "opening"].includes(classe(s)),
-  movimento: (id, s) => dominio3(id) === "binary_sensor" && ["motion", "occupancy", "presence"].includes(classe(s)),
-  valore: (id, s) => DOMINI.valore.includes(dominio3(id)) && (Boolean(unita(s)) || Number.isFinite(Number(s?.state))),
-  potenza: (id, s) => dominio3(id) === "sensor" && (classe(s) === "power" || /^k?w$/i.test(unita(s))),
-  antifurto: (id) => dominio3(id) === "alarm_control_panel",
-  persona: (id) => dominio3(id) === "person",
+  accendi: (id) => DOMINI.accendi.includes(dominio4(id)),
+  spegni: (id) => DOMINI.spegni.includes(dominio4(id)),
+  luce: (id) => dominio4(id) === "light",
+  tapparella: (id) => dominio4(id) === "cover",
+  clima: (id) => dominio4(id) === "climate",
+  apertura: (id, s) => dominio4(id) === "binary_sensor" && ["door", "window", "garage_door", "opening"].includes(classe2(s)) || dominio4(id) === "cover" || dominio4(id) === "lock",
+  finestra: (id, s) => dominio4(id) === "binary_sensor" && ["window", "door", "opening"].includes(classe2(s)),
+  movimento: (id, s) => dominio4(id) === "binary_sensor" && ["motion", "occupancy", "presence"].includes(classe2(s)),
+  valore: (id, s) => DOMINI.valore.includes(dominio4(id)) && (Boolean(unita2(s)) || Number.isFinite(Number(s?.state))),
+  potenza: (id, s) => dominio4(id) === "sensor" && (classe2(s) === "power" || /^k?w$/i.test(unita2(s))),
+  antifurto: (id) => dominio4(id) === "alarm_control_panel",
+  persona: (id) => dominio4(id) === "person",
   /* Qualunque entita' di Home Assistant: per i QUANDO e i SOLO SE generici. */
   tutte: () => true,
-  imposta: (id) => DOMINI.imposta.includes(dominio3(id)),
-  media: (id) => dominio3(id) === "media_player",
+  imposta: (id) => DOMINI.imposta.includes(dominio4(id)),
+  media: (id) => dominio4(id) === "media_player",
   stato: (id) => [
     "light",
     "switch",
@@ -84591,7 +85066,7 @@ var SCELTE2 = {
     "media_player",
     "person",
     "lock"
-  ].includes(dominio3(id))
+  ].includes(dominio4(id))
 };
 function opzioni(quale) {
   const prova2 = SCELTE2[quale] || (() => false);
@@ -84759,7 +85234,7 @@ function eDetti(parti2) {
   return `${pulite.slice(0, -1).join(", ")} ${t("e", "and")} ${pulite.at(-1)}`;
 }
 function misuraDi(id) {
-  const u = unita(stati()[id]);
+  const u = unita2(stati()[id]);
   return u ? ` ${u}` : "";
 }
 var nomiDi = (elenco10) => eDetti((Array.isArray(elenco10) ? elenco10 : elenco10 ? [elenco10] : []).map(nomeDi7));
@@ -84872,7 +85347,7 @@ function fraseDellAzione(a) {
   if (a.tipo === "azione") return t(`lancia «${a.nome}»`, `run «${a.nome}»`);
   if (a.tipo === "accendi") {
     const elenco10 = Array.isArray(a.entita) ? a.entita : [a.entita];
-    if (elenco10.length && elenco10.every((e) => SI_ATTIVANO.includes(dominio3(e))))
+    if (elenco10.length && elenco10.every((e) => SI_ATTIVANO.includes(dominio4(e))))
       return t(`attiva ${chi}`, `activate ${chi}`);
     return a.livello ? t(`accendi ${chi} al ${a.livello}%`, `turn on ${chi} at ${a.livello}%`) : t(`accendi ${chi}`, `turn on ${chi}`);
   }
@@ -86019,7 +86494,7 @@ function bozzaDelModello(chiave2) {
       fasce: {
         ...calendarioPulito({}),
         entita: [
-          Object.keys(stati()).find((id2) => dominio3(id2) === "switch") || primaDi("luce")
+          Object.keys(stati()).find((id2) => dominio4(id2) === "switch") || primaDi("luce")
         ].filter(Boolean)
       }
     };
@@ -86150,7 +86625,7 @@ function bozzaDelModello(chiave2) {
 }
 var sel = (via, valore3, voci3, { vuota: vuota2 = null, classe: c = "", cerca: cerca5 = false } = {}) => `<select class="au-sel${c ? ` ${c}` : ""}" data-au-campo="${esc(via)}">${vuota2 !== null ? `<option value="">${esc(vuota2)}</option>` : ""}${voci3.map(
   ([v, testo4]) => `<option value="${esc(v)}"${String(v) === String(valore3) ? " selected" : ""}>${esc(testo4)}</option>`
-).join("")}${valore3 && !voci3.some(([v]) => String(v) === String(valore3)) ? `<option value="${esc(valore3)}" selected>${esc(dominio3(valore3) && valore3.includes(".") ? nomeDi7(valore3) : valore3)}</option>` : ""}${cerca5 ? `<option value="__cerca__">🔍 ${esc(t("Tutte le entità…", "All entities…"))}</option>` : ""}</select>${cerca5 ? `<input type="text" hidden class="au-cerca-in" data-au-campo="${esc(via)}" data-au-cerca-di="${esc(via)}" value="">` : ""}`;
+).join("")}${valore3 && !voci3.some(([v]) => String(v) === String(valore3)) ? `<option value="${esc(valore3)}" selected>${esc(dominio4(valore3) && valore3.includes(".") ? nomeDi7(valore3) : valore3)}</option>` : ""}${cerca5 ? `<option value="__cerca__">🔍 ${esc(t("Tutte le entità…", "All entities…"))}</option>` : ""}</select>${cerca5 ? `<input type="text" hidden class="au-cerca-in" data-au-campo="${esc(via)}" data-au-cerca-di="${esc(via)}" value="">` : ""}`;
 var numeroIn = (via, valore3, { passo = 1, min = "", max = "", largo = 70 } = {}) => `<input class="au-sel au-num-in" type="number" inputmode="decimal" step="${passo}" min="${min}" max="${max}" style="width:${largo}px" data-au-campo="${esc(via)}" value="${esc(valore3)}">`;
 var oraIn = (via, valore3, segnaposto = "") => `<input class="au-sel au-ora-in" type="time" data-au-campo="${esc(via)}" value="${esc(valore3)}" placeholder="${esc(segnaposto)}">`;
 var testoIn = (via, valore3, segnaposto = "", largo = 130, lista7 = "") => `<input class="au-sel au-scritto-in" type="text" autocomplete="off" spellcheck="false" style="width:${largo}px" data-au-testo="${esc(via)}" value="${esc(valore3 ?? "")}" placeholder="${esc(segnaposto)}"${lista7 ? ` list="${lista7}"` : ""}>`;
@@ -86189,7 +86664,7 @@ function attributiDi2(id) {
 function statiPossibili(id) {
   const s = stati()[id];
   const a = s?.attributes || {};
-  const d = dominio3(id);
+  const d = dominio4(id);
   if (Array.isArray(a.options)) return a.options.map(String);
   if (["light", "switch", "fan", "input_boolean", "binary_sensor", "automation"].includes(d))
     return ["on", "off"];
@@ -86448,7 +86923,7 @@ function campiDellAzione(a, i, base = "allora") {
   }
   if (a.tipo === "accendi") {
     const elenco10 = Array.isArray(a.entita) ? a.entita : [];
-    const luce3 = elenco10.some((e) => dominio3(e) === "light");
+    const luce3 = elenco10.some((e) => dominio4(e) === "light");
     return `${entitaInsieme(`${via}.entita`, elenco10, "accendi")}${luce3 ? ` <span class="au-o">${esc(t("al", "at level"))}</span> ${sel(
       `${via}.livello`,
       a.livello || "",
@@ -89854,13 +90329,13 @@ function reportDaiGiorni({
 var pulito51 = (valore3) => String(valore3 ?? "").trim();
 var minuscolo10 = (valore3) => pulito51(valore3).toLowerCase();
 var UNITA_DI_POTENZA2 = /* @__PURE__ */ new Set(["w", "kw"]);
-var UNITA_DI_ENERGIA = /* @__PURE__ */ new Set(["wh", "kwh", "mwh"]);
+var UNITA_DI_ENERGIA2 = /* @__PURE__ */ new Set(["wh", "kwh", "mwh"]);
 var CLASSI_DELL_ENERGIA = /* @__PURE__ */ new Set(["total", "total_increasing"]);
 var PAROLE_GIUSTE = /\b(power|potenza|consumo|consumption|energy|energia|watt)\b/;
 var PAROLE_SBAGLIATE = /\b(cost|costo|price|prezzo)\b/;
 var DEL_GIORNO = /\b(today|oggi|daily|giornalier[ao])\b/;
 var DI_IERI = /\b(yesterday|ieri)\b/;
-var parole = (id, attributi) => ` ${[id.split(".").slice(1).join("."), attributi?.friendly_name].map(minuscolo10).join(" ").replaceAll(/[_\-./]+/g, " ")} `;
+var parole2 = (id, attributi) => ` ${[id.split(".").slice(1).join("."), attributi?.friendly_name].map(minuscolo10).join(" ").replaceAll(/[_\-./]+/g, " ")} `;
 function tipoDelConsumo(stato) {
   const attributi = stato?.attributes || {};
   const unita3 = minuscolo10(attributi.unit_of_measurement);
@@ -89868,7 +90343,7 @@ function tipoDelConsumo(stato) {
   const statistica = minuscolo10(attributi.state_class);
   if ((classe3 === "power" || UNITA_DI_POTENZA2.has(unita3)) && statistica === "measurement")
     return "potenza";
-  if ((classe3 === "energy" || UNITA_DI_ENERGIA.has(unita3)) && CLASSI_DELL_ENERGIA.has(statistica))
+  if ((classe3 === "energy" || UNITA_DI_ENERGIA2.has(unita3)) && CLASSI_DELL_ENERGIA.has(statistica))
     return "energia";
   return "";
 }
@@ -89883,7 +90358,7 @@ function consumoDelDispositivo(entity2, { di = {}, stato = () => null } = {}) {
     const letto = stato(altra);
     const tipo = tipoDelConsumo(letto);
     if (!tipo) continue;
-    const dette = parole(altra, letto?.attributes);
+    const dette = parole2(altra, letto?.attributes);
     if (PAROLE_SBAGLIATE.test(dette) || DI_IERI.test(dette)) continue;
     candidati.push({
       entity: altra,
@@ -108100,420 +108575,6 @@ function bozzaNuova2(tipo = "una", adesso3 = Date.now()) {
     prepara: { clima: null, garage: null },
     stima: null
   };
-}
-
-// src/core/auto-device-binding.js
-var clean25 = (value) => String(value ?? "").trim();
-var CHIAVI_DI_GDAAUTO = Object.freeze([
-  ["batteria", "dm.ev_batteria_auto"],
-  ["autonomia", "dm.ev_autonomia"],
-  ["energia_residua", "dm.ev_energia_residua"],
-  ["capacita_batteria", "dm.ev_capacita_batteria"],
-  /* La salute della batteria, che GdAAuto ricava dalle ricariche: la capacita'
-   * stimata, la salute in percento e la resistenza interna del pacco. Ognuna
-   * ha la sua chiave, quindi la «capacita» nuda della card non se le prende. */
-  ["capacita_stimata", "dm.ev_capacita_stimata"],
-  ["salute_batteria", "dm.ev_salute_batteria"],
-  ["resistenza_batteria", "dm.ev_resistenza_batteria"],
-  /* La tensione del pacco: non si mostra da sola, ma dice che l'auto manda i
-   * volt del pacco, e quindi che la salute si potra' stimare. Col pacco che
-   * parla ma la stima non ancora pronta, la card nasce lo stesso, in attesa. */
-  ["tensione_batteria", "dm.ev_tensione_batteria"],
-  ["consumo_medio", "dm.ev_consumo_medio"],
-  ["temperatura_esterna", "dm.ev_temperatura_esterna"],
-  ["temperatura_batteria", "dm.ev_temperatura_batteria"],
-  ["temperatura_interna", "dm.ev_temperatura_interna"],
-  ["potenza_riscaldatore", "dm.ev_potenza_riscaldatore"],
-  ["clima_acceso", "dm.ev_clima"],
-  ["batteria_in_riscaldamento", "dm.ev_batteria_in_riscaldamento"],
-  ["velocita", "dm.ev_velocita"],
-  ["potenza", "dm.ev_potenza_istantanea"],
-  ["odometro", "dm.ev_odometro"],
-  ["autonomia_nominale", "dm.ev_autonomia_nominale"],
-  ["stato_ricarica", "dm.ev_stato_ricarica"],
-  ["in_carica", "dm.ev_stato_ricarica"],
-  ["cavo_collegato", "dm.ev_cavo_collegato"],
-  ["potenza_ricarica", "dm.ev_potenza_ricarica"],
-  ["tempo_ricarica", "dm.ev_tempo_ricarica"],
-  ["limite_ricarica", "dm.ev_target_soc"],
-  ["ricarica_rapida", "dm.ev_ricarica_rapida"],
-  ["ricarica_programmata", "dm.ev_ricarica_programmata"],
-  ["ricarica_inizio", "dm.ev_ricarica_inizio"],
-  ["ricarica_fine", "dm.ev_ricarica_fine"],
-  ["v2l", "dm.ev_v2l"],
-  ["comando_ricarica", "dm.ev_comando_ricarica"],
-  ["energia_oggi_guida", "dm.ev_energia_oggi_guida"],
-  ["energia_oggi_clima", "dm.ev_energia_oggi_clima"],
-  ["energia_oggi_altro", "dm.ev_energia_oggi_altro"],
-  ["km_7_giorni", "dm.ev_km_7_giorni"],
-  ["energia_7_giorni", "dm.ev_energia_7_giorni"],
-  ["ultima_ricarica_energia", "dm.ev_ultima_ricarica_energia"],
-  ["ultima_ricarica_tipo", "dm.ev_ultima_ricarica_tipo"],
-  ["ultima_ricarica_inizio", "dm.ev_ultima_ricarica_inizio"],
-  ["ultima_ricarica_fine", "dm.ev_ultima_ricarica_fine"],
-  ["serratura", "dm.ev_portiere"],
-  ["portiere", "dm.ev_portiere"],
-  ["bagagliaio", "dm.ev_bagagliaio"],
-  ["finestrini", "dm.ev_finestrini"],
-  ["quadro", "dm.ev_motore"],
-  ["marcia", "dm.ev_marcia"],
-  ["posizione", "dm.ev_posizione"],
-  ["pneumatici_ant_sx", "dm.ev_pneumatico_ant_sx"],
-  ["pneumatici_ant_dx", "dm.ev_pneumatico_ant_dx"],
-  ["pneumatici_post_sx", "dm.ev_pneumatico_post_sx"],
-  ["pneumatici_post_dx", "dm.ev_pneumatico_post_dx"],
-  ["pneumatici_allarme", "dm.ev_pneumatici"],
-  ["antifurto", "dm.ev_allarme"],
-  ["sentinella", "dm.ev_sentinella"],
-  ["freno_stazionamento", "dm.ev_freno_stazionamento"],
-  ["sbrinamento", "dm.ev_sbrinamento"],
-  ["in_sonno", "dm.ev_in_sonno"],
-  ["ultimo_aggiornamento", "dm.ev_ultimo_aggiornamento"],
-  ["clima", "dm.ev_comando_clima"],
-  ["carburante", "dm.ev_carburante"],
-  ["autonomia_carburante", "dm.ev_autonomia_carburante"],
-  ["autonomia_totale", "dm.ev_autonomia_totale"],
-  ["batteria_servizio", "dm.ev_batteria_servizio"]
-]);
-var PIATTAFORMA_GDAAUTO = "gdaauto";
-var eDiGdaauto = (voce3) => clean25(voce3?.platform).toLowerCase() === PIATTAFORMA_GDAAUTO && Boolean(clean25(voce3?.translation_key));
-function mezzoDalleEntita(entities = [], states = {}) {
-  const elenco10 = Array.isArray(entities) ? entities : [];
-  const moto = elenco10.some(
-    (voce3) => eDiGdaauto(voce3) && clean25(states?.[clean25(voce3.entity_id)]?.attributes?.mezzo).toLowerCase() === "moto"
-  );
-  return moto ? "moto" : "";
-}
-var PAROLE4 = Object.freeze({
-  batteria: /\b(soc|state of charge|batteria(?! di servizio| 12| ausiliari)|battery(?! voltage| 12)|hv batt|traction batt)\b/i,
-  batteriaServizio: /\b(12\s?v|aux(iliary)? batt|batteria (di )?servizio|batteria ausiliaria|starter batt|bordbatterie)\b/i,
-  carburante: /\b(fuel|carburante|benzina|gasolio|diesel|tank|serbatoio|kraftstoff|combustible|niveau de carburant)\b/i,
-  autonomia: /\b(range|autonomia|reichweite|autonomie|autonom[ií]a|dte|distance to empty)\b/i,
-  odometro: /\b(odometer|odometro|contachilometri|kilometerstand|kilometraje|totalizzatore)\b/i,
-  ultimoViaggio: /\b(last trip|ultimo viaggio|trip distance|letzte fahrt|dernier trajet)\b/i,
-  carburanteTotale: /\b(fuel (used|consumed)|carburante (consumato|totale)|verbrauch(t)?|consommation totale)\b/i,
-  ricarica: /\b(charging|charge state|stato (di )?ricarica|ladezustand|estado de carga|en charge|plug|cavo|cable)\b/i,
-  potenza: /\b(charg\w* power|potenza (di )?ricarica|ladeleistung|puissance)\b/i,
-  target: /\b(target|limite|soglia|ladeziel|objetivo|charg\w* limit)\b/i,
-  motore: /\b(engine|motore|ignition|quadro|z[üu]ndung|encendido|moteur)\b/i,
-  /* Le portiere si chiedono in due tempi: prima «e' chiusa a chiave?», che e'
-   * il riepilogo che la card vuole (bloccate/aperte), e solo dopo la singola
-   * porta. Su un'auto vera ci sono quattro `Door ...` e una `Locked`: senza
-   * questa distinzione la card raccontava lo sportello del guidatore. */
-  serratura: /\b(lock(ed)?|serratur|bloccat|verrouill|verriegel|cerrad)\b/i,
-  portiere: /\b(door|portier|porte|t[üu]r|puerta)\b/i,
-  finestrini: /\b(window|finestrin|fenster|ventana|vitre)\b/i,
-  bagagliaio: /\b(trunk|boot|bagagliaio|kofferraum|maletero|coffre|tailgate|hatch|liftgate)\b/i,
-  cofano: /\b(hood|bonnet|cofano|motorhaube|cap[óo]|capot|frunk)\b/i,
-  allarme: /\b(alarm|allarm|antifurt|alarma|alarme)\b/i,
-  olio: /\b(oil|olio|[öo]l\b|aceite|huile)\b/i,
-  esterna: /\b(outside|outdoor|external|ambient|esterna|au(ss|ß)en|exterior|ext[ée]rieur)\b/i,
-  interna: /\b(interior|inside|indoor|cabin|abitacolo|interna|innen\w*|habitacle|int[ée]rieur)\b/i,
-  pneumatici: /\b(tyre|tire|pneumatic|pneumatici|reifen|neum[áa]tic|pneu)\b/i,
-  freno: /\b(parking brake|hand ?brake|freno (di )?stazionamento|freno a mano|feststellbremse|handbremse|frein (de stationnement|à main)|freno de (mano|estacionamiento))\b/i,
-  aggiornamento: /\b(last update\w*|updated at|last (seen|report\w*|contact)|ultimo (aggiornamento|report|snapshot)|aggiornat\w*|letzte aktualisierung|derni[èe]re mise à jour|[úu]ltima actualizaci[óo]n)\b/i,
-  /* Chi parla dell'auto che manda, e chi di quello che arriva. */
-  dallAuto: /\b(veicolo|vehicle|car|auto|report\w*|fahrzeug|v[ée]hicule)\b/i,
-  ricevuto: /\b(ricevut\w*|received|snapshot|fetched|polled|empfangen|re[çc]u)\b/i,
-  /* Le autonomie che NON sono quella di adesso (#2d del resoconto): quella
-   * di omologazione, quella a carburante, quella totale di un'ibrida e quella
-   * al limite di carica. Prima arrivavano in ordine alfabetico, e «Autonomia
-   * di omologazione» batteva «Autonomia stimata» per una «d» prima della «s»:
-   * il consumo che se ne ricava usciva basso, e la pagina prometteva
-   * chilometri che l'auto non fa. Ognuna ha la sua casella. */
-  autonomiaNominale: /\b(rated|nominal\w*|omologazion\w*|wltp|epa|nedc|cltc|ideal|typical)\b/i,
-  autonomiaCarburante: /\b(fuel|carburante|benzina|gasolio|diesel|kraftstoff|combustible|petrol|gas)\b/i,
-  autonomiaTotale: /\b(total\w*|combined|combinat\w*|gesamt\w*)\b/i,
-  autonomiaAlLimite: /\b(at (the )?(charge )?limit|al limite|at target|al target)\b/i,
-  /* Quello che non e' dell'auto, anche se ne usa le parole: l'additivo dei
-   * diesel ha un «tank» e un «range» suoi (#444). */
-  adblue: /\b(adblue|urea|def)\b/i,
-  /* Un consumo, comunque lo si scriva: non e' una distanza e non e' carburante
-   * usato, anche se dice «ultimo viaggio» o «Verbrauch». */
-  consumo: /\b(consum\w*|consumption|verbrauch\w*|consommation|efficien\w*|economy)\b/i,
-  capacita: /\b(capacit\w*|capacity|kapazit\w*|capacidad)\b/i,
-  energiaResidua: /\b(energia residua|remaining energy|energy remaining|available energy|restenergie|[ée]nergie restante)\b/i,
-  rimanente: /\b(remaining|rimanent\w*|left|to full|alla fine|manca\w*|restzeit|restante)\b/i
-});
-var UNITA_DEL_CONSUMO = /^(k?wh\s?\/\s?100\s?(km|mi)|wh\s?\/\s?(km|mi)|(km|mi)\s?\/\s?kwh)$/i;
-var UNITA_DI_DISTANZA = /^(k?m|mi|ft)$/i;
-var UNITA_DI_VOLUME = /^(l|gal|ml)$/i;
-var UNITA_DI_ENERGIA2 = /^(k?wh|mwh)$/i;
-var UNITA_DI_TEMPO = /^(s|min|h|d)$/i;
-var RUOTE3 = Object.freeze([
-  [
-    "dm.ev_pneumatico_ant_sx",
-    /\b(front[- _]?left|ant\w*[- _]?(sx|sinistr)|vorne links|avant gauche|fl)\b/i
-  ],
-  [
-    "dm.ev_pneumatico_ant_dx",
-    /\b(front[- _]?right|ant\w*[- _]?(dx|destr)|vorne rechts|avant droit|fr)\b/i
-  ],
-  [
-    "dm.ev_pneumatico_post_sx",
-    /\b(rear[- _]?left|post\w*[- _]?(sx|sinistr)|hinten links|arri[èe]re gauche|rl)\b/i
-  ],
-  [
-    "dm.ev_pneumatico_post_dx",
-    /\b(rear[- _]?right|post\w*[- _]?(dx|destr)|hinten rechts|arri[èe]re droit|rr)\b/i
-  ]
-]);
-var SOLO_IMPOSTAZIONE = (voce3) => clean25(voce3?.category).toLowerCase() === "config";
-var dominio4 = (voce3) => clean25(voce3?.entity_id).split(".")[0];
-var parole2 = (voce3, states) => `${clean25(voce3?.entity_id)} ${clean25(voce3?.name)} ${clean25(
-  states?.[clean25(voce3?.entity_id)]?.attributes?.friendly_name
-)}`.replace(/_/g, " ");
-var classe2 = (voce3, states) => clean25(
-  voce3?.device_class || states?.[clean25(voce3?.entity_id)]?.attributes?.device_class
-).toLowerCase();
-var unita2 = (voce3, states) => clean25(voce3?.unit || states?.[clean25(voce3?.entity_id)]?.attributes?.unit_of_measurement);
-function legaLAutoAlDispositivo({ entities = [], states = {} } = {}) {
-  const elenco10 = (Array.isArray(entities) ? entities : []).filter(
-    (voce3) => voce3 && !voce3.disabled && clean25(voce3.entity_id).includes(".")
-  );
-  const libere = new Set(elenco10.map((voce3) => clean25(voce3.entity_id)));
-  const mappa2 = {};
-  const prendi3 = (ref, domanda2, { ancheImpostazioni = false } = {}) => {
-    if (mappa2[ref]) return false;
-    for (const voce3 of elenco10) {
-      const id = clean25(voce3.entity_id);
-      if (!libere.has(id) || !ancheImpostazioni && SOLO_IMPOSTAZIONE(voce3)) continue;
-      if (!domanda2(voce3)) continue;
-      mappa2[ref] = id;
-      libere.delete(id);
-      return true;
-    }
-    return false;
-  };
-  const chiave2 = (voce3) => clean25(voce3?.translation_key);
-  for (const [nome2, ref] of CHIAVI_DI_GDAAUTO) {
-    const sua = (voce3) => eDiGdaauto(voce3) && chiave2(voce3) === nome2;
-    prendi3(ref, (voce3) => sua(voce3) && dominio4(voce3) === "lock", { ancheImpostazioni: true });
-    prendi3(ref, sua, { ancheImpostazioni: true });
-  }
-  for (const voce3 of elenco10) if (eDiGdaauto(voce3)) libere.delete(clean25(voce3.entity_id));
-  const conClasse = (nome2) => (voce3) => classe2(voce3, states) === nome2;
-  const conParola = (chiave3, dom) => (voce3) => (!dom || dominio4(voce3) === dom) && PAROLE4[chiave3].test(parole2(voce3, states));
-  const percentuale4 = (voce3) => unita2(voce3, states) === "%";
-  const distanza3 = (voce3) => conClasse("distance")(voce3) || UNITA_DI_DISTANZA.test(unita2(voce3, states));
-  const gradi11 = (voce3) => conClasse("temperature")(voce3) || /°\s?[cf]$/i.test(unita2(voce3, states));
-  const nome = (voce3) => clean25(voce3?.name);
-  prendi3("dm.ev_posizione", (voce3) => dominio4(voce3) === "device_tracker");
-  const diServizio = (voce3) => PAROLE4.batteriaServizio.test(parole2(voce3, states)) || /\b(car battery level|lv batt\w*|low voltage)\b/i.test(nome(voce3));
-  prendi3("dm.ev_batteria_servizio", (voce3) => percentuale4(voce3) && diServizio(voce3));
-  prendi3(
-    "dm.ev_batteria_servizio",
-    (voce3) => (conClasse("voltage")(voce3) || /^m?v$/i.test(unita2(voce3, states))) && PAROLE4.batteriaServizio.test(parole2(voce3, states))
-  );
-  prendi3("dm.ev_batteria_servizio", (voce3) => {
-    const n = Number(states?.[clean25(voce3?.entity_id)]?.state);
-    return dominio4(voce3) === "sensor" && !unita2(voce3, states) && /\b12\s?v\b/i.test(parole2(voce3, states)) && Number.isFinite(n) && !Number.isInteger(n) && n >= 9 && n <= 16;
-  });
-  prendi3(
-    "dm.ev_batteria_auto",
-    (voce3) => conClasse("battery")(voce3) && dominio4(voce3) === "sensor" && !diServizio(voce3) && !conParola("target")(voce3)
-  );
-  prendi3(
-    "dm.ev_batteria_auto",
-    (voce3) => percentuale4(voce3) && conParola("batteria")(voce3) && !conParola("target")(voce3)
-  );
-  prendi3(
-    "dm.ev_carburante",
-    (voce3) => percentuale4(voce3) && PAROLE4.carburante.test(parole2(voce3, states)) && !conParola("adblue")(voce3)
-  );
-  const unAutonomia = (voce3) => dominio4(voce3) === "sensor" && conParola("autonomia")(voce3) && !conParola("adblue")(voce3);
-  const qualificata = (voce3) => conParola("autonomiaNominale")(voce3) || conParola("autonomiaCarburante")(voce3) || conParola("autonomiaTotale")(voce3) || conParola("autonomiaAlLimite")(voce3);
-  prendi3(
-    "dm.ev_autonomia_al_limite_di_carica",
-    (voce3) => unAutonomia(voce3) && distanza3(voce3) && conParola("autonomiaAlLimite")(voce3)
-  );
-  prendi3(
-    "dm.ev_autonomia_nominale",
-    (voce3) => unAutonomia(voce3) && distanza3(voce3) && conParola("autonomiaNominale")(voce3)
-  );
-  prendi3(
-    "dm.ev_autonomia_carburante",
-    (voce3) => unAutonomia(voce3) && distanza3(voce3) && conParola("autonomiaCarburante")(voce3)
-  );
-  prendi3(
-    "dm.ev_autonomia_totale",
-    (voce3) => unAutonomia(voce3) && distanza3(voce3) && conParola("autonomiaTotale")(voce3)
-  );
-  prendi3(
-    "dm.ev_autonomia",
-    (voce3) => conClasse("distance")(voce3) && unAutonomia(voce3) && !qualificata(voce3)
-  );
-  prendi3("dm.ev_autonomia", (voce3) => unAutonomia(voce3) && !qualificata(voce3));
-  prendi3("dm.ev_odometro", conParola("odometro", "sensor"));
-  const unConsumo = (voce3) => conParola("consumo")(voce3) || UNITA_DEL_CONSUMO.test(unita2(voce3, states));
-  prendi3(
-    "dm.ev_ultimo_viaggio",
-    (voce3) => conParola("ultimoViaggio", "sensor")(voce3) && !unConsumo(voce3) && (distanza3(voce3) || !unita2(voce3, states))
-  );
-  prendi3(
-    "dm.ev_consumo_medio",
-    (voce3) => dominio4(voce3) === "sensor" && UNITA_DEL_CONSUMO.test(unita2(voce3, states)) && !conParola("ultimoViaggio")(voce3)
-  );
-  prendi3(
-    "dm.ev_carburante_totale",
-    (voce3) => conParola("carburanteTotale", "sensor")(voce3) && !conParola("ultimoViaggio")(voce3) && (UNITA_DI_VOLUME.test(unita2(voce3, states)) || !unita2(voce3, states))
-  );
-  const inKwh2 = (voce3) => conClasse("energy_storage")(voce3) || UNITA_DI_ENERGIA2.test(unita2(voce3, states));
-  prendi3(
-    "dm.ev_capacita_batteria",
-    (voce3) => dominio4(voce3) === "sensor" && inKwh2(voce3) && conParola("capacita")(voce3)
-  );
-  prendi3(
-    "dm.ev_energia_residua",
-    (voce3) => dominio4(voce3) === "sensor" && inKwh2(voce3) && conParola("energiaResidua")(voce3)
-  );
-  const nuda = (voce3) => !/\bbatter/i.test(clean25(voce3?.name));
-  const lettera = (voce3) => eUnaLettera(states?.[clean25(voce3?.entity_id)]?.state);
-  const apertura = (voce3) => ["door", "window", "opening", "lock", "garage_door"].includes(classe2(voce3, states));
-  prendi3(
-    "dm.ev_cavo_collegato",
-    (voce3) => dominio4(voce3) === "binary_sensor" && conClasse("plug")(voce3)
-  );
-  prendi3(
-    "dm.ev_cavo_collegato",
-    (voce3) => parlaDelCavo(parole2(voce3, states)) && !apertura(voce3) && (dominio4(voce3) === "binary_sensor" || lettera(voce3))
-  );
-  const NON_STATI = /* @__PURE__ */ new Set([
-    "button",
-    "lock",
-    "number",
-    "input_number",
-    "select",
-    "input_select",
-    "cover",
-    "device_tracker",
-    "image",
-    "camera",
-    "event",
-    "update",
-    "text",
-    "input_text",
-    "datetime",
-    "date",
-    "time"
-  ]);
-  const CLASSI_DA_MISURA = /* @__PURE__ */ new Set([
-    "power",
-    "energy",
-    "energy_storage",
-    "duration",
-    "timestamp",
-    "date",
-    "current",
-    "voltage",
-    "battery",
-    "distance",
-    "temperature",
-    "speed",
-    "door",
-    "window",
-    "opening",
-    "lock",
-    "plug"
-  ]);
-  const ALTRO_DALLO_STATO = /\b(sched\w*|programmat\w*|timer|start\w*|inizio|end|fine|stop\w*|time|tempo|remaining|rimanent\w*|left|until|limit\w*|current|corrente|power|potenza|energy|energia|cost\w*|rate|rapid\w*|fast|speed|veloc\w*|lock\w*)\b/i;
-  const unoStato = (voce3) => conParola("ricarica")(voce3) && !NON_STATI.has(dominio4(voce3)) && !unita2(voce3, states) && !CLASSI_DA_MISURA.has(classe2(voce3, states)) && !ALTRO_DALLO_STATO.test(parole2(voce3, states));
-  prendi3(
-    "dm.ev_stato_ricarica",
-    (voce3) => dominio4(voce3) === "binary_sensor" && conClasse("battery_charging")(voce3)
-  );
-  prendi3(
-    "dm.ev_stato_ricarica",
-    (voce3) => unoStato(voce3) && nuda(voce3) && dominio4(voce3) !== "sensor"
-  );
-  prendi3("dm.ev_stato_ricarica", (voce3) => unoStato(voce3) && nuda(voce3));
-  prendi3("dm.ev_stato_ricarica", (voce3) => unoStato(voce3) && dominio4(voce3) !== "sensor");
-  prendi3("dm.ev_stato_ricarica", (voce3) => unoStato(voce3) && dominio4(voce3) === "sensor");
-  prendi3(
-    "dm.ev_potenza_ricarica",
-    (voce3) => conClasse("power")(voce3) && conParola("potenza")(voce3)
-  );
-  prendi3("dm.ev_potenza_ricarica", conParola("potenza", "sensor"));
-  prendi3(
-    "dm.ev_tempo_ricarica",
-    (voce3) => dominio4(voce3) === "sensor" && (conClasse("duration")(voce3) || UNITA_DI_TEMPO.test(unita2(voce3, states))) && /\b(charg\w*|ricaric\w*|carica|lade\w*|recharge)\b/i.test(parole2(voce3, states)) && conParola("rimanente")(voce3)
-  );
-  const comandabile = (voce3) => ["select", "input_select", "number", "input_number"].includes(dominio4(voce3));
-  const parlaDiCarica = (voce3) => /\b(soc|charg\w*|carica|limit\w*|ladeziel|ladelimit)\b/i.test(parole2(voce3, states));
-  const corrente = (voce3) => /^m?a$/i.test(unita2(voce3, states)) || conClasse("current")(voce3) || /\b(corrente|current|ampere|amps?|strom|courant)\b/i.test(parole2(voce3, states));
-  prendi3(
-    "dm.ev_target_soc",
-    (voce3) => comandabile(voce3) && conParola("target")(voce3) && !corrente(voce3) && (percentuale4(voce3) || parlaDiCarica(voce3))
-  );
-  prendi3(
-    "dm.ev_target_soc",
-    (voce3) => percentuale4(voce3) && conParola("target")(voce3) && !corrente(voce3)
-  );
-  const delCavo = (voce3) => /\b(cable|cavo|kabel|charg\w*|ricaric\w*|port|presa)\b/i.test(parole2(voce3, states));
-  prendi3("dm.ev_portiere", (voce3) => dominio4(voce3) === "lock" && !delCavo(voce3));
-  prendi3("dm.ev_portiere", (voce3) => dominio4(voce3) === "lock");
-  prendi3("dm.ev_portiere", (voce3) => classe2(voce3, states) === "lock");
-  prendi3("dm.ev_portiere", conParola("serratura"));
-  prendi3("dm.ev_portiere", (voce3) => classe2(voce3, states) === "door");
-  prendi3("dm.ev_portiere", conParola("portiere"));
-  prendi3("dm.ev_finestrini", (voce3) => classe2(voce3, states) === "window");
-  prendi3(
-    "dm.ev_finestrini",
-    (voce3) => conParola("finestrini")(voce3) && !["switch", "button"].includes(dominio4(voce3)) && !/\b(heat\w*|riscald\w*|beheiz\w*|defrost\w*|sbrin\w*|d[ée]givr\w*)\b/i.test(
-      parole2(voce3, states)
-    )
-  );
-  prendi3("dm.ev_bagagliaio", conParola("bagagliaio"));
-  prendi3("dm.ev_cofano", conParola("cofano"));
-  prendi3("dm.ev_allarme", conParola("allarme"));
-  prendi3(
-    "dm.ev_motore",
-    (voce3) => conParola("motore")(voce3) && dominio4(voce3) !== "button" && !unita2(voce3, states) && !gradi11(voce3)
-  );
-  prendi3("dm.ev_temperatura_olio", (voce3) => gradi11(voce3) && conParola("olio")(voce3));
-  prendi3("dm.ev_temperatura_esterna", (voce3) => gradi11(voce3) && conParola("esterna")(voce3));
-  prendi3(
-    "dm.ev_temperatura_esterna",
-    (voce3) => dominio4(voce3) === "sensor" && !unita2(voce3, states) && /\b(temperatur\w*|temp)\b/i.test(parole2(voce3, states)) && conParola("esterna")(voce3) && Number.isFinite(Number(states?.[clean25(voce3?.entity_id)]?.state))
-  );
-  prendi3("dm.ev_temperatura_interna", (voce3) => gradi11(voce3) && conParola("interna")(voce3));
-  prendi3(
-    "dm.ev_temperatura_batteria",
-    (voce3) => gradi11(voce3) && /\b(batter\w*|pack|hv|akku|bms|cell\w*)\b/i.test(parole2(voce3, states)) && !diServizio(voce3)
-  );
-  const unaGomma = (voce3) => PAROLE4.pneumatici.test(parole2(voce3, states)) && !gradi11(voce3) && !["battery", "voltage", "signal_strength"].includes(classe2(voce3, states)) && !/^(%|m?v)$/i.test(unita2(voce3, states)) && !/\b(temperatur\w*|temp|batter\w*)\b/i.test(parole2(voce3, states));
-  for (const [ref, ruota] of RUOTE3)
-    prendi3(ref, (voce3) => unaGomma(voce3) && ruota.test(parole2(voce3, states)));
-  prendi3("dm.ev_pneumatici", unaGomma);
-  prendi3(
-    "dm.ev_freno_stazionamento",
-    (voce3) => ["binary_sensor", "sensor"].includes(dominio4(voce3)) && !unita2(voce3, states) && PAROLE4.freno.test(parole2(voce3, states))
-  );
-  const unIstante = (voce3) => dominio4(voce3) === "sensor" && conClasse("timestamp")(voce3);
-  prendi3(
-    "dm.ev_ultimo_aggiornamento",
-    (voce3) => unIstante(voce3) && PAROLE4.aggiornamento.test(parole2(voce3, states)) && PAROLE4.dallAuto.test(parole2(voce3, states)) && !PAROLE4.ricevuto.test(parole2(voce3, states))
-  );
-  prendi3(
-    "dm.ev_ultimo_aggiornamento",
-    (voce3) => unIstante(voce3) && PAROLE4.aggiornamento.test(parole2(voce3, states)) && !PAROLE4.ricevuto.test(parole2(voce3, states))
-  );
-  prendi3(
-    "dm.ev_ultimo_aggiornamento",
-    (voce3) => unIstante(voce3) && PAROLE4.aggiornamento.test(parole2(voce3, states))
-  );
-  if (!mappa2["dm.ev_autonomia"] && !mappa2["dm.ev_batteria_auto"] && mappa2["dm.ev_autonomia_carburante"]) {
-    mappa2["dm.ev_autonomia"] = mappa2["dm.ev_autonomia_carburante"];
-    delete mappa2["dm.ev_autonomia_carburante"];
-  }
-  return { mappa: mappa2, tipo: motoreDalleCaselle(mappa2), mezzo: mezzoDalleEntita(elenco10, states) };
-}
-function motoreDalleCaselle(mappa2 = {}) {
-  const serbatoio = Boolean(clean25(mappa2["dm.ev_carburante"]));
-  const batteria = Boolean(clean25(mappa2["dm.ev_batteria_auto"]));
-  if (serbatoio && batteria) return "ibrida";
-  if (serbatoio) return "termica";
-  return "";
 }
 
 // src/core/il-clima-dell-auto.js
@@ -138828,7 +138889,18 @@ function flussoMarkup3(f) {
   const binari = (quale) => Object.entries(BINARI).map(
     ([id, strade]) => `<path class="oc-binario" data-acceso="${acceso4[id]}" style="--c:${strade[0]}" d="${strade[quale]}"/><path class="oc-linea" pathLength="100" data-linea="${id}" data-acceso="${acceso4[id]}" style="--c:${strade[0]}" d="${strade[quale]}"/>`
   ).join("");
-  const nodo4 = (chi, nome, icona2, colore4, corpo7, extra = "") => `<div class="oc-n" data-nodo="${chi}" data-attivo="${attivo[chi]}" data-doppio="${corpo7.includes("oc-n-doppio")}" style="--n:${colore4};--arco:${arco4(chi)}">
+  const ETICHETTE5 = {
+    adesso: t("Istantanea", "Live"),
+    giorno: t("Giornaliera", "Daily"),
+    mese: t("Mensile", "Monthly")
+  };
+  const storicoAttr = (chi, nome) => {
+    const ent = f.storico?.[chi];
+    if (!ent) return "";
+    const titolo3 = `${nome} · ${ETICHETTE5[f.periodo] || ""}`.trim();
+    return ` data-oc="storico-energia" data-oc-ent="${esc(ent)}" data-oc-nome="${esc(titolo3)}" role="button" tabindex="0" title="${esc(t("Apri lo storico", "Open the history"))} — ${esc(titolo3)}"`;
+  };
+  const nodo4 = (chi, nome, icona2, colore4, corpo7, extra = "") => `<div class="oc-n${f.storico?.[chi] ? " oc-n-storico" : ""}" data-nodo="${chi}"${storicoAttr(chi, nome)} data-attivo="${attivo[chi]}" data-doppio="${corpo7.includes("oc-n-doppio")}" style="--n:${colore4};--arco:${arco4(chi)}">
       <span class="oc-n-nome">${esc(nome)}</span><span class="oc-n-ic" aria-hidden="true">${icona2}</span>${corpo7}${extra}
     </div>`;
   const carica2 = f.unita === "W" && f.soc != null ? `<span class="oc-n-soc">${esc(numero44(f.soc))}%</span>` : "";
@@ -139143,6 +139215,7 @@ function tela() {
     nodo4.innerHTML = `<div class="oc-pagina"></div><div class="oc-sopra"></div><div class="oc-avviso" role="status" aria-live="polite"></div>`;
     doc.body.appendChild(nodo4);
     nodo4.addEventListener("click", alClic4);
+    nodo4.addEventListener("keydown", alTasto);
     nodo4.addEventListener("change", alCambio5);
     nodo4.addEventListener("input", allInput);
   }
@@ -139387,6 +139460,13 @@ function apriIlCancello(r, bottone, { confermato = false } = {}) {
   root.setTimeout?.(() => bottone?.classList.remove("oc-pulsa"), 1200);
   avviso2(t(`${nomeDelRiquadro(r)}: comando inviato`, `${nomeDelRiquadro(r)}: command sent`));
 }
+function alTasto(evento) {
+  if (evento.key !== "Enter" && evento.key !== " ") return;
+  const el = evento.target?.closest?.('[data-oc="storico-energia"]');
+  if (!el) return;
+  evento.preventDefault();
+  alClic4(evento);
+}
 function alClic4(evento) {
   const el = evento.target?.closest?.("[data-oc]");
   if (!el) return;
@@ -139418,6 +139498,16 @@ function alClic4(evento) {
     state183.periodo = el.dataset.ocPeriodo;
     vibra(6);
     return ridisegna32();
+  }
+  if (cosa === "storico-energia") {
+    const ent = clean(el.dataset.ocEnt);
+    if (!ent) return;
+    vibra(8);
+    try {
+      root.apriStorico?.(evento, ent, clean(el.dataset.ocNome) || ent);
+    } catch (_errore) {
+    }
+    return;
   }
   if (cosa === "telecamere") return apriFinestra({ tipo: "telecamere" });
   if (cosa === "telecamera")
@@ -139508,6 +139598,10 @@ function installaLoStile8() {
     html.dm-occhio-acceso:not(:has(#editor-modal)),html.dm-occhio-acceso:not(:has(#editor-modal)) body{overflow:hidden!important}
     html:has(#editor-modal) #${ID3}{display:none!important}
     html.dm-occhio-acceso #custom-keypad{z-index:2147483600!important}
+    /* Lo storico di un cerchio usa il modale del guscio, che di suo sta molto
+       piu' in basso del Colpo d'occhio: qui lo fa salire sopra la tela, come
+       il tastierino. */
+    html.dm-occhio-acceso #history-modal{z-index:2147483600!important}
     /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
      * schermo intero e' finto: il guscio stacca il riquadro del video dalla
      * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
@@ -139729,6 +139823,10 @@ function installaLoStile8() {
     ${P13} .oc-n[data-nodo="rete"]{left:25%;top:185px}
     ${P13} .oc-n[data-nodo="batteria"]{left:75%;top:185px}
     ${P13} .oc-n[data-nodo="casa"]{left:50%;top:279px;width:145px;height:145px}
+    /* Un cerchio che apre lo storico: la mano del mouse e l'anello col tasto di
+       tabulazione, come i carichi della plancia principale. */
+    ${P13} .oc-n-storico{cursor:pointer}
+    ${P13} .oc-n-storico:focus-visible{outline:2px solid var(--primary-color,#0ea5e9);outline-offset:3px}
     /* (Il maiuscolo e la spaziatura col punto esclamativo: il nuovo aspetto li
      * toglie a tutto quello che non e' il flusso della plancia, e questo lo e'.) */
     ${P13} .oc-n-nome{width:90%;font-size:9.5px;font-weight:800;letter-spacing:-.2px!important;line-height:1.1;text-transform:uppercase!important;white-space:nowrap;
@@ -141083,7 +141181,7 @@ async function caricaIlMotore() {
   const [THREE, caricatori, scena2] = await Promise.all([
     import(MOTORE.tre),
     import(MOTORE.caricatori),
-    import("../../scena-modello-CVIMGOQH.js")
+    import("../../scena-modello-YCSDGXR4.js")
   ]);
   return { THREE, caricatori, scena: scena2 };
 }
@@ -142305,7 +142403,7 @@ async function avviaLaPianta(admin, come) {
   state186.caricando = true;
   state186.guasto = "";
   try {
-    const { creaPianta } = await import("../../pianta-R6YDVUKD.js");
+    const { creaPianta } = await import("../../pianta-ICMPPBPR.js");
     const nodo4 = doc.getElementById(ID5);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -142353,7 +142451,7 @@ async function avviaLaScena(admin) {
   state186.caricando = true;
   state186.guasto = "";
   try {
-    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-VRONNYRK.js")]);
+    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-OSCEUDH4.js")]);
     const nodo4 = doc.getElementById(ID5);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -154073,7 +154171,7 @@ function chiudi9(salvato2 = false) {
   nodo3()?.remove();
   doc?.documentElement?.classList?.remove("dm-c3c-aperta");
 }
-function alTasto(ev) {
+function alTasto2(ev) {
   if (ev.key === "Escape" && state188.S) chiudi9();
 }
 function alRidimensionare() {
@@ -154336,7 +154434,7 @@ function installCasa3DCrea() {
   if (!doc || state188.installed) return false;
   state188.installed = true;
   root.__DM_CASA3D_CREA__ = apriCreaCasa;
-  doc.addEventListener?.("keydown", alTasto);
+  doc.addEventListener?.("keydown", alTasto2);
   root.addEventListener?.("resize", alRidimensionare);
   return true;
 }

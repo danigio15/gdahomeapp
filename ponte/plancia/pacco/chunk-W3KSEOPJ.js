@@ -54,7 +54,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-IKYB7BJD.js";
+} from "./chunk-7H7RWJTH.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +94,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-3AFN3GAI.js";
+} from "./chunk-FUCB7HCI.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -49285,6 +49285,11 @@ export {
   minutiDallaDurata,
   durataInParole,
   quandoFinisce,
+  TIPO_CATALOGO,
+  EVENTO_PIATTAFORME,
+  chiediAlCatalogo,
+  piattaformeConosciute,
+  scopriLePiattaforme,
   registraPaginaARuntime,
   tintaDellaPagina,
   registraTitoloDiPagina,
@@ -49389,11 +49394,6 @@ export {
   chiediLInstallazione,
   diIlRifiuto,
   installComeStaLaCasa,
-  TIPO_CATALOGO,
-  EVENTO_PIATTAFORME,
-  chiediAlCatalogo,
-  piattaformeConosciute,
-  scopriLePiattaforme,
   titoloDelLettore,
   sottoDelLettore,
   comandiMediaMarkup,
