@@ -884,12 +884,20 @@ function flussoDellEnergia(config, states = {}, periodo = "adesso", totali = nul
       scarica: leggi("scarica")
     };
     const c2 = (v) => (v ?? 0) > SOGLIA_KWH;
+    const entStorico = (misura) => p[misura] || e.totale[misura] || null;
+    const storico2 = {
+      solare: entStorico("solare"),
+      casa: entStorico("casa"),
+      rete: entStorico("comprata"),
+      batteria: entStorico("carica")
+    };
     return {
       periodo,
       unita: "kWh",
       soc,
       nodi: n2,
       attesa,
+      storico: storico2,
       linee: {
         soleCasa: c2(n2.solare) && c2(n2.casa),
         soleRete: c2(n2.solare) && c2(n2.venduta),
@@ -913,12 +921,19 @@ function flussoDellEnergia(config, states = {}, periodo = "adesso", totali = nul
     carica: batt.noto ? batt.altro : null
   };
   const c = (v, soglia = SOGLIA_W) => (v ?? 0) > soglia;
+  const storico = {
+    solare: e.solare || null,
+    casa: e.casa || null,
+    rete: e.rete || e.prelievo || null,
+    batteria: e.batteria || e.scarica || e.carica || null
+  };
   return {
     periodo: "adesso",
     unita: "W",
     soc,
     nodi: n,
     attesa: false,
+    storico,
     linee: {
       soleCasa: c(n.solare) && c(n.casa),
       soleRete: c(n.solare) && c(n.venduta, 50),

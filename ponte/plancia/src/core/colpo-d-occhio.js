@@ -487,12 +487,24 @@ export function flussoDellEnergia(config, states = {}, periodo = "adesso", total
       scarica: leggi("scarica"),
     };
     const c = (v) => (v ?? 0) > SOGLIA_KWH;
+    /* L'entita' da aprire nello storico di ogni cerchio: la misura del periodo
+     * quando c'e', altrimenti il contatore totale da cui il periodo si ricava.
+     * Rete e batteria hanno due versi: si apre quello che si legge per primo —
+     * la prelevata e la caricata — come fanno i cerchi della sezione Energia. */
+    const entStorico = (misura) => p[misura] || e.totale[misura] || null;
+    const storico = {
+      solare: entStorico("solare"),
+      casa: entStorico("casa"),
+      rete: entStorico("comprata"),
+      batteria: entStorico("carica"),
+    };
     return {
       periodo,
       unita: "kWh",
       soc,
       nodi: n,
       attesa,
+      storico,
       linee: {
         soleCasa: c(n.solare) && c(n.casa),
         soleRete: c(n.solare) && c(n.venduta),
@@ -517,12 +529,22 @@ export function flussoDellEnergia(config, states = {}, periodo = "adesso", total
     carica: batt.noto ? batt.altro : null,
   };
   const c = (v, soglia = SOGLIA_W) => (v ?? 0) > soglia;
+  /* Adesso: la potenza viva di quel cerchio. Rete e batteria col loro segno
+   * (la misura unica), o la prima delle due misure — prelievo, scarica —
+   * quando il verso lo danno due entita' separate. */
+  const storico = {
+    solare: e.solare || null,
+    casa: e.casa || null,
+    rete: e.rete || e.prelievo || null,
+    batteria: e.batteria || e.scarica || e.carica || null,
+  };
   return {
     periodo: "adesso",
     unita: "W",
     soc,
     nodi: n,
     attesa: false,
+    storico,
     linee: {
       soleCasa: c(n.solare) && c(n.casa),
       soleRete: c(n.solare) && c(n.venduta, 50),

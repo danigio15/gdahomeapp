@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-UVI7KE3I.js";
+} from "../../chunk-MG4HQXUW.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-ASP72XPQ.js";
+} from "../../chunk-H2OLWYTT.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OCXLER6B.js";
+} from "../../chunk-DPRQJFYB.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-IKYB7BJD.js";
+} from "../../chunk-YI2KBEFO.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,7 +847,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-3AFN3GAI.js";
+} from "../../chunk-JS5IRDXZ.js";
 import {
   pivotKey
 } from "../../chunk-CSJKDCRP.js";
@@ -857,7 +857,7 @@ import {
   controllaIlModello,
   troppoPerQuestoDispositivo,
   unitaProbabili
-} from "../../chunk-73QZDZ6K.js";
+} from "../../chunk-E5E5QLHN.js";
 import {
   ATTESA_DEL_RITORNO_MS,
   CHIAVE_NOMI_CASA3D,
@@ -957,7 +957,7 @@ import {
   statoDelDispositivo,
   statoDelRiquadro,
   usaIlModello
-} from "../../chunk-KMR2HSRK.js";
+} from "../../chunk-NEIELY3P.js";
 import {
   PAUSA_DENTRO_UN_CICLO_MS,
   avvioDallaStoria,
@@ -138828,7 +138828,18 @@ function flussoMarkup3(f) {
   const binari = (quale) => Object.entries(BINARI).map(
     ([id, strade]) => `<path class="oc-binario" data-acceso="${acceso4[id]}" style="--c:${strade[0]}" d="${strade[quale]}"/><path class="oc-linea" pathLength="100" data-linea="${id}" data-acceso="${acceso4[id]}" style="--c:${strade[0]}" d="${strade[quale]}"/>`
   ).join("");
-  const nodo4 = (chi, nome, icona2, colore4, corpo7, extra = "") => `<div class="oc-n" data-nodo="${chi}" data-attivo="${attivo[chi]}" data-doppio="${corpo7.includes("oc-n-doppio")}" style="--n:${colore4};--arco:${arco4(chi)}">
+  const ETICHETTE5 = {
+    adesso: t("Istantanea", "Live"),
+    giorno: t("Giornaliera", "Daily"),
+    mese: t("Mensile", "Monthly")
+  };
+  const storicoAttr = (chi, nome) => {
+    const ent = f.storico?.[chi];
+    if (!ent) return "";
+    const titolo3 = `${nome} · ${ETICHETTE5[f.periodo] || ""}`.trim();
+    return ` data-oc="storico-energia" data-oc-ent="${esc(ent)}" data-oc-nome="${esc(titolo3)}" role="button" tabindex="0" title="${esc(t("Apri lo storico", "Open the history"))} — ${esc(titolo3)}"`;
+  };
+  const nodo4 = (chi, nome, icona2, colore4, corpo7, extra = "") => `<div class="oc-n${f.storico?.[chi] ? " oc-n-storico" : ""}" data-nodo="${chi}"${storicoAttr(chi, nome)} data-attivo="${attivo[chi]}" data-doppio="${corpo7.includes("oc-n-doppio")}" style="--n:${colore4};--arco:${arco4(chi)}">
       <span class="oc-n-nome">${esc(nome)}</span><span class="oc-n-ic" aria-hidden="true">${icona2}</span>${corpo7}${extra}
     </div>`;
   const carica2 = f.unita === "W" && f.soc != null ? `<span class="oc-n-soc">${esc(numero44(f.soc))}%</span>` : "";
@@ -139143,6 +139154,7 @@ function tela() {
     nodo4.innerHTML = `<div class="oc-pagina"></div><div class="oc-sopra"></div><div class="oc-avviso" role="status" aria-live="polite"></div>`;
     doc.body.appendChild(nodo4);
     nodo4.addEventListener("click", alClic4);
+    nodo4.addEventListener("keydown", alTasto);
     nodo4.addEventListener("change", alCambio5);
     nodo4.addEventListener("input", allInput);
   }
@@ -139387,6 +139399,13 @@ function apriIlCancello(r, bottone, { confermato = false } = {}) {
   root.setTimeout?.(() => bottone?.classList.remove("oc-pulsa"), 1200);
   avviso2(t(`${nomeDelRiquadro(r)}: comando inviato`, `${nomeDelRiquadro(r)}: command sent`));
 }
+function alTasto(evento) {
+  if (evento.key !== "Enter" && evento.key !== " ") return;
+  const el = evento.target?.closest?.('[data-oc="storico-energia"]');
+  if (!el) return;
+  evento.preventDefault();
+  alClic4(evento);
+}
 function alClic4(evento) {
   const el = evento.target?.closest?.("[data-oc]");
   if (!el) return;
@@ -139418,6 +139437,16 @@ function alClic4(evento) {
     state183.periodo = el.dataset.ocPeriodo;
     vibra(6);
     return ridisegna32();
+  }
+  if (cosa === "storico-energia") {
+    const ent = clean(el.dataset.ocEnt);
+    if (!ent) return;
+    vibra(8);
+    try {
+      root.apriStorico?.(evento, ent, clean(el.dataset.ocNome) || ent);
+    } catch (_errore) {
+    }
+    return;
   }
   if (cosa === "telecamere") return apriFinestra({ tipo: "telecamere" });
   if (cosa === "telecamera")
@@ -139508,6 +139537,10 @@ function installaLoStile8() {
     html.dm-occhio-acceso:not(:has(#editor-modal)),html.dm-occhio-acceso:not(:has(#editor-modal)) body{overflow:hidden!important}
     html:has(#editor-modal) #${ID3}{display:none!important}
     html.dm-occhio-acceso #custom-keypad{z-index:2147483600!important}
+    /* Lo storico di un cerchio usa il modale del guscio, che di suo sta molto
+       piu' in basso del Colpo d'occhio: qui lo fa salire sopra la tela, come
+       il tastierino. */
+    html.dm-occhio-acceso #history-modal{z-index:2147483600!important}
     /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
      * schermo intero e' finto: il guscio stacca il riquadro del video dalla
      * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
@@ -139729,6 +139762,10 @@ function installaLoStile8() {
     ${P13} .oc-n[data-nodo="rete"]{left:25%;top:185px}
     ${P13} .oc-n[data-nodo="batteria"]{left:75%;top:185px}
     ${P13} .oc-n[data-nodo="casa"]{left:50%;top:279px;width:145px;height:145px}
+    /* Un cerchio che apre lo storico: la mano del mouse e l'anello col tasto di
+       tabulazione, come i carichi della plancia principale. */
+    ${P13} .oc-n-storico{cursor:pointer}
+    ${P13} .oc-n-storico:focus-visible{outline:2px solid var(--primary-color,#0ea5e9);outline-offset:3px}
     /* (Il maiuscolo e la spaziatura col punto esclamativo: il nuovo aspetto li
      * toglie a tutto quello che non e' il flusso della plancia, e questo lo e'.) */
     ${P13} .oc-n-nome{width:90%;font-size:9.5px;font-weight:800;letter-spacing:-.2px!important;line-height:1.1;text-transform:uppercase!important;white-space:nowrap;
@@ -141083,7 +141120,7 @@ async function caricaIlMotore() {
   const [THREE, caricatori, scena2] = await Promise.all([
     import(MOTORE.tre),
     import(MOTORE.caricatori),
-    import("../../scena-modello-CVIMGOQH.js")
+    import("../../scena-modello-YCSDGXR4.js")
   ]);
   return { THREE, caricatori, scena: scena2 };
 }
@@ -142305,7 +142342,7 @@ async function avviaLaPianta(admin, come) {
   state186.caricando = true;
   state186.guasto = "";
   try {
-    const { creaPianta } = await import("../../pianta-R6YDVUKD.js");
+    const { creaPianta } = await import("../../pianta-ICMPPBPR.js");
     const nodo4 = doc.getElementById(ID5);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -142353,7 +142390,7 @@ async function avviaLaScena(admin) {
   state186.caricando = true;
   state186.guasto = "";
   try {
-    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-VRONNYRK.js")]);
+    const [THREE, { creaScena }] = await Promise.all([import(TRE), import("../../scena-OSCEUDH4.js")]);
     const nodo4 = doc.getElementById(ID5);
     const posto = nodo4?.querySelector(".c3-posto");
     if (!posto) return;
@@ -154073,7 +154110,7 @@ function chiudi9(salvato2 = false) {
   nodo3()?.remove();
   doc?.documentElement?.classList?.remove("dm-c3c-aperta");
 }
-function alTasto(ev) {
+function alTasto2(ev) {
   if (ev.key === "Escape" && state188.S) chiudi9();
 }
 function alRidimensionare() {
@@ -154336,7 +154373,7 @@ function installCasa3DCrea() {
   if (!doc || state188.installed) return false;
   state188.installed = true;
   root.__DM_CASA3D_CREA__ = apriCreaCasa;
-  doc.addEventListener?.("keydown", alTasto);
+  doc.addEventListener?.("keydown", alTasto2);
   root.addEventListener?.("resize", alRidimensionare);
   return true;
 }

@@ -788,8 +788,23 @@ function flussoMarkup(f) {
           `<path class="oc-binario" data-acceso="${acceso[id]}" style="--c:${strade[0]}" d="${strade[quale]}"/><path class="oc-linea" pathLength="100" data-linea="${id}" data-acceso="${acceso[id]}" style="--c:${strade[0]}" d="${strade[quale]}"/>`,
       )
       .join("");
+  /* Ogni cerchio apre lo storico dell'entita' che sta mostrando, come nella
+   * plancia principale: nell'Istantanea la potenza viva, nei periodi il totale
+   * del giorno o del mese. Dove quell'entita' non c'e', il cerchio non si
+   * tocca. Il titolo dello storico dice il cerchio e la vista. */
+  const ETICHETTE = {
+    adesso: t("Istantanea", "Live"),
+    giorno: t("Giornaliera", "Daily"),
+    mese: t("Mensile", "Monthly"),
+  };
+  const storicoAttr = (chi, nome) => {
+    const ent = f.storico?.[chi];
+    if (!ent) return "";
+    const titolo = `${nome} · ${ETICHETTE[f.periodo] || ""}`.trim();
+    return ` data-oc="storico-energia" data-oc-ent="${esc(ent)}" data-oc-nome="${esc(titolo)}" role="button" tabindex="0" title="${esc(t("Apri lo storico", "Open the history"))} — ${esc(titolo)}"`;
+  };
   const nodo = (chi, nome, icona, colore, corpo, extra = "") =>
-    `<div class="oc-n" data-nodo="${chi}" data-attivo="${attivo[chi]}" data-doppio="${corpo.includes("oc-n-doppio")}" style="--n:${colore};--arco:${arco(chi)}">
+    `<div class="oc-n${f.storico?.[chi] ? " oc-n-storico" : ""}" data-nodo="${chi}"${storicoAttr(chi, nome)} data-attivo="${attivo[chi]}" data-doppio="${corpo.includes("oc-n-doppio")}" style="--n:${colore};--arco:${arco(chi)}">
       <span class="oc-n-nome">${esc(nome)}</span><span class="oc-n-ic" aria-hidden="true">${icona}</span>${corpo}${extra}
     </div>`;
   /* Quanto e' carica la batteria sta sotto i suoi watt, come nella plancia:
@@ -1219,6 +1234,7 @@ function tela() {
     nodo.innerHTML = `<div class="oc-pagina"></div><div class="oc-sopra"></div><div class="oc-avviso" role="status" aria-live="polite"></div>`;
     doc.body.appendChild(nodo);
     nodo.addEventListener("click", alClic);
+    nodo.addEventListener("keydown", alTasto);
     nodo.addEventListener("change", alCambio);
     nodo.addEventListener("input", allInput);
   }
@@ -1539,6 +1555,16 @@ function apriIlCancello(r, bottone, { confermato = false } = {}) {
   avviso(t(`${nomeDelRiquadro(r)}: comando inviato`, `${nomeDelRiquadro(r)}: command sent`));
 }
 
+/* I cerchi del flusso sono div con role="button": da tastiera Invio e Spazio
+ * li aprono come un clic. Gli altri comandi sono gia' veri <button>. */
+function alTasto(evento) {
+  if (evento.key !== "Enter" && evento.key !== " ") return;
+  const el = evento.target?.closest?.('[data-oc="storico-energia"]');
+  if (!el) return;
+  evento.preventDefault();
+  alClic(evento);
+}
+
 function alClic(evento) {
   const el = evento.target?.closest?.("[data-oc]");
   if (!el) return;
@@ -1571,6 +1597,18 @@ function alClic(evento) {
     state.periodo = el.dataset.ocPeriodo;
     vibra(6);
     return ridisegna();
+  }
+  /* Un cerchio del flusso: apre lo storico della sua entita', come nella
+   * plancia principale. Il modale dello storico e' quello del guscio; lo
+   * stile piu' in basso lo fa salire sopra il Colpo d'occhio. */
+  if (cosa === "storico-energia") {
+    const ent = clean(el.dataset.ocEnt);
+    if (!ent) return;
+    vibra(8);
+    try {
+      root.apriStorico?.(evento, ent, clean(el.dataset.ocNome) || ent);
+    } catch (_errore) {}
+    return;
   }
   if (cosa === "telecamere") return apriFinestra({ tipo: "telecamere" });
   if (cosa === "telecamera")
@@ -1678,6 +1716,10 @@ function installaLoStile() {
     html.dm-occhio-acceso:not(:has(#editor-modal)),html.dm-occhio-acceso:not(:has(#editor-modal)) body{overflow:hidden!important}
     html:has(#editor-modal) #${ID}{display:none!important}
     html.dm-occhio-acceso #custom-keypad{z-index:2147483600!important}
+    /* Lo storico di un cerchio usa il modale del guscio, che di suo sta molto
+       piu' in basso del Colpo d'occhio: qui lo fa salire sopra la tela, come
+       il tastierino. */
+    html.dm-occhio-acceso #history-modal{z-index:2147483600!important}
     /* «Se clicco a schermo intero su iPhone non si vede.» Su iPhone lo
      * schermo intero e' finto: il guscio stacca il riquadro del video dalla
      * finestra, lo appende al \`body\` e lo fa fisso, grande quanto il vetro.
@@ -1899,6 +1941,10 @@ function installaLoStile() {
     ${P} .oc-n[data-nodo="rete"]{left:25%;top:185px}
     ${P} .oc-n[data-nodo="batteria"]{left:75%;top:185px}
     ${P} .oc-n[data-nodo="casa"]{left:50%;top:279px;width:145px;height:145px}
+    /* Un cerchio che apre lo storico: la mano del mouse e l'anello col tasto di
+       tabulazione, come i carichi della plancia principale. */
+    ${P} .oc-n-storico{cursor:pointer}
+    ${P} .oc-n-storico:focus-visible{outline:2px solid var(--primary-color,#0ea5e9);outline-offset:3px}
     /* (Il maiuscolo e la spaziatura col punto esclamativo: il nuovo aspetto li
      * toglie a tutto quello che non e' il flusso della plancia, e questo lo e'.) */
     ${P} .oc-n-nome{width:90%;font-size:9.5px;font-weight:800;letter-spacing:-.2px!important;line-height:1.1;text-transform:uppercase!important;white-space:nowrap;
