@@ -3269,8 +3269,48 @@ body::before {
   box-shadow: var(--ombra-alta);
 }
 
+/* Le sette linguette non escono mai dal loro riquadro: una piu' larga della
+   pagina faceva scorrere di lato tutto il resto. Dove non ci stanno, vanno a
+   capo. */
+.sezioni {
+  flex-wrap: wrap;
+}
+
 .sezioni button {
   border-radius: 13px;
+}
+
+/* Un tablet, un pieghevole aperto: l'icona sopra e la parola sotto, tutte
+   larghe uguali, in una riga sola. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .sezioni button {
+    flex: 1 1 0;
+    min-width: min-content;
+    position: relative;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 9px 4px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .sezioni button .ic {
+    width: 20px;
+    height: 20px;
+  }
+
+  .sezioni button .quanti {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 8px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
 }
 
 .sezioni button[aria-current="page"] {

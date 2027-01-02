@@ -14,6 +14,16 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.1.1
+
+- **Integrazioni: quello che colleghi va da solo nella plancia.** Finita la procedura, GdAHome guarda quali dispositivi sono arrivati, dice cos'è ognuno e in quale sezione l'ha messo, e riempie i dati: luci, prese, tapparelle, clima, telecamere, serrature, porte e movimento, sonde nelle loro stanze, elettrodomestici, robot, auto e moto, colonnina, antifurto, inverter e batterie, lettori, citofono, UPS. «Apri» porta nella sezione giusta.
+- **Integrazioni: quello che c'era resta com'era.** Non tocca quello che hai già configurato e non lo raddoppia. Se un dispositivo non lo riconosce non tira a indovinare: lo lascia da parte col tasto «Scegli dove».
+- **Integrazioni: anche quelle già collegate.** Tocca una voce e premi «Metti nella plancia».
+- **Integrazioni: fuori da «Configura Entità».** Hanno la loro tessera nella pagina Configurazione, con scritto quante cose sono collegate, quali sono da guardare e quali sono state trovate in rete. Si aprono in una finestra loro.
+- **Pannello a muro: la stanza senza letture in alto riempie lo schermo.** In una stanza di soli interruttori e serrande, senza luci, temperatura o antifurto da riassumere sotto il titolo, i riquadri si schiacciavano in righe di un dito e il resto restava vuoto.
+- **La pagina Configurazione ha un aspetto nuovo.** In alto le due porte, Integrazioni e Configura Entità; sotto l'aspetto, con ogni tema che mostra i suoi colori veri; in fondo l'aiuto.
+- **Pagina dell'add-on: le schede in alto ci stanno tutte.** Su un tablet, un pieghevole aperto o col testo ingrandito, «Avanzate» usciva dal riquadro e tutta la pagina scorreva di lato, tagliata a sinistra. Ora su quegli schermi l'icona sta sopra la parola, in una riga sola.
+
 ## 2.1.0
 
 - **Integrazioni: un posto solo per collegare la casa.** È la prima voce del Config. Auto e moto, centrali antifurto, inverter e batterie, elettrodomestici, clima, luci, telecamere e il resto, divisi per famiglia: si tocca la famiglia, poi la marca, e si risponde alle domande. Alla fine «Scegli cosa mostrare» porta nella sezione giusta.

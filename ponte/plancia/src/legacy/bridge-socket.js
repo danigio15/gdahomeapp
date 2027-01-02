@@ -256,6 +256,7 @@ export const ALLOWED_MESSAGE_TYPES = Object.freeze([
   "ponte/collega/annulla",
   "ponte/collega/ricarica",
   "ponte/collega/elimina",
+  "ponte/collega/dispositivi",
   "ponte/flussi/avvia",
   "ponte/flussi/passo",
   "ponte/flussi/leggi",

@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-Y6RM2IJF.js";
+} from "./chunk-4R7QPLRM.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-LQI5RRA6.js";
+} from "./chunk-DCINKVDJ.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-JJFUBTAC.js";
+} from "./chunk-BYCIFNFR.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -5083,7 +5083,7 @@ var state7 = root[KEY6] ||= {
   nome: "",
   lascia: false
 };
-var SENZA_SALVA = /* @__PURE__ */ new Set(["runtime", "visib", "export", "rileva", "backup", "scollegati", "integrazioni"]);
+var SENZA_SALVA = /* @__PURE__ */ new Set(["runtime", "visib", "export", "rileva", "backup", "scollegati"]);
 var USCITE = [
   ".ed-tab",
   "[data-dm-famiglia]",
@@ -9424,7 +9424,6 @@ var NO_SAVE_TABS = /* @__PURE__ */ new Set([
   "rileva",
   "backup",
   "scollegati",
-  "integrazioni",
   "automazioni"
 ]);
 var SAVE_SELECTOR = [
@@ -16018,6 +16017,7 @@ export {
   contoDellaPresenza,
   ultimoMovimento,
   rememberManualVisibility,
+  ensureConfiguredSectionsVisible,
   accendiLeSezioniCheLeggonoLaCasa,
   sommarioConsole
 };

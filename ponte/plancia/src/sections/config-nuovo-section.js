@@ -40,9 +40,8 @@ import {
   statoDellaVoce,
   voceDellaScheda,
 } from "../core/config-nuovo.js";
-import { primaScheda } from "../core/alberatura-del-config.js";
+import { famiglieConSchede } from "../core/alberatura-del-config.js";
 import { CHIAVI_PER_SCHEDA, sezioneAccesa } from "../core/lelenco-delle-sezioni.js";
-import { integrazioniInPrimaPagina, quandoCambianoLeIntegrazioni } from "./integrazioni-section.js";
 import { rememberManualVisibility } from "./beta26-real-device-stability-section.js";
 import {
   clean,
@@ -78,14 +77,6 @@ const FUORI = "data-dm-cn-fuori";
 
 function testiDellArea(chiave) {
   switch (chiave) {
-    case "integrazioni":
-      return [
-        t("Integrazioni", "Integrations"),
-        t(
-          "Da qui si parte: collega auto, antifurto, inverter, elettrodomestici e tutto il resto.",
-          "Start here: connect cars, alarm, inverters, appliances and everything else.",
-        ),
-      ];
     case "plancia":
       return [t("La plancia", "The dashboard"), t("Cosa si vede e come: la Home, i widget, gli schermi a muro.", "What shows and how: Home, widgets, wall screens.")];
     case "energia":
@@ -109,14 +100,6 @@ function testiDellArea(chiave) {
 
 function testiDellaVoce(chiave) {
   switch (chiave) {
-    case "integrazioni":
-      return [
-        t("Integrazioni", "Integrations"),
-        t(
-          "Tutto quello che è collegato alla casa, e tutto quello che puoi collegare.",
-          "Everything connected to the house, and everything you can connect.",
-        ),
-      ];
     case "home":
       return [t("Home", "Home"), t("La prima pagina: l'ordine dei blocchi, i widget e i tasti rapidi.", "The first page: block order, widgets and quick buttons.")];
     case "automazioni":
@@ -344,7 +327,7 @@ function inizioMarkup() {
         const [nome, scopo] = testiDellArea(area.chiave);
         return `<section class="dm-cn-area" data-dm-cn-area="${esc(area.chiave)}">
           <h3><span class="dm-cn-area-glifo" aria-hidden="true">${esc(area.glifo)}</span><span><b>${esc(nome)}</b><small>${esc(scopo)}</small></span></h3>
-          ${area.chiave === "integrazioni" ? integrazioniInPrimaPagina() : `<div class="dm-cn-griglia">${area.voci.map(cartaMarkup).join("")}</div>`}
+          <div class="dm-cn-griglia">${area.voci.map(cartaMarkup).join("")}</div>
         </section>`;
       })
       .join("")}`;
@@ -686,6 +669,17 @@ function ensureNomi() {
 export function ensureConfigNuovo() {
   const finestra = modale();
   if (!finestra) return false;
+  /* Aperto nel primo istante d'avvio, prima che questo modulo si agganciasse
+   * all'apertura: nessuna scheda accesa e nessuna pagina iniziale, cioe' una
+   * finestra vuota. Li' si sta nella pagina iniziale. Conta il vuoto, non la
+   * linguetta: i Carichi, per dirne una, si aprono senza averne una loro. */
+  if (
+    !state.inizio &&
+    !state.aprendo &&
+    !schedaAccesa() &&
+    !doc.getElementById("ed-body")?.childElementCount
+  )
+    state.inizio = true;
   const modo = state.inizio ? "inizio" : "scheda";
   /* La sezione nascosta dietro la pagina iniziale si ricorda dov'era
    * arrivata, e un «torna in cima» dato mentre e' nascosta non conta: la
@@ -850,7 +844,7 @@ function onModifica(evento) {
  * in cui l'alberatura fa partire. Quello che arriva DOPO, nello stesso giro,
  * l'ha chiesto chi ha aperto. */
 function primaDellaPlancia() {
-  return primaScheda(linguette().map((nodo) => clean(nodo.dataset.tab)));
+  return famiglieConSchede(linguette().map((nodo) => clean(nodo.dataset.tab)))[0]?.schede?.[0] || "";
 }
 
 function avvolgiLApertura() {
@@ -1501,13 +1495,10 @@ export function installConfigNuovo() {
   doc.addEventListener("input", onModifica, true);
   doc.addEventListener("change", onModifica, true);
   onEditorRedraw("__dmConfigNuovo", giro);
-  /* La risposta del ponte arriva dopo: la pagina iniziale si ridisegna. */
-  quandoCambianoLeIntegrazioni(() => {
-    if (state.inizio) ensureInizio();
-  });
   avvolgiLApertura();
   avvolgiIlCambioDiScheda();
   avvolgiMostraLaVoce();
+  if (modale()) giro();
   for (const evento of ["dashboardmodern:legacy-ready", "dashboardmodern:runtime-ready"])
     root.addEventListener?.(evento, () => {
       avvolgiLApertura();

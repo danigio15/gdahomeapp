@@ -86,3 +86,17 @@ test("in testata non c'e' piu' niente da coprire", () => {
     assert.ok(!testata.includes('class="bollo"'), `«${quale}» ha di nuovo il bollo in testata`);
   }
 });
+
+test("le due pagine hanno il loro tasto, e lo mostrano solo se la tessera glielo lascia", () => {
+  for (const [quale, pagina] of PAGINE) {
+    const testata = /<header>[\s\S]*?<\/header>/.exec(pagina)?.[0] ?? "";
+    assert.match(testata, /id="menu-di-casa"/, `«${quale}» non ha il tasto nell'insegna`);
+    assert.match(pagina, /\n {6}\.menu-di-casa \{\s*display: none;/, `«${quale}» lo mostra sempre`);
+    assert.match(pagina, /aChiCiTiene\("menu\?"\)/, `«${quale}» non lo chiede`);
+    assert.match(pagina, /onclick = \(\) => aChiCiTiene\("menu!"\)/, `«${quale}» non lo usa`);
+    /* Avuto il tasto, il buco per quello che galleggiava non serve piu'. */
+    assert.match(pagina, /delete document\.documentElement\.dataset\.dentro;/);
+  }
+  assert.match(CARTA, /detto === "menu\?"/);
+  assert.match(CARTA, /detto === "menu!"/);
+});

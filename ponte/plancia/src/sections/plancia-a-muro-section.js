@@ -10148,6 +10148,12 @@ ${MURO} .mu-pill .mu-chip{--c:38px}
 ${MURO} .mu-pill b{font-size:20px;font-weight:800;display:block;line-height:1}
 ${MURO} .mu-pill .mu-et{font-size:10.5px}
 ${MURO} .mu-g6{--mu-col:3;--mu-righe:2;--mu-gap:16px;--mu-alto:150px;display:grid;grid-template-columns:repeat(var(--mu-col),minmax(0,1fr));grid-template-rows:repeat(var(--mu-righe),minmax(0,1fr));gap:var(--mu-gap);min-height:0}
+/* La riga delle letture sotto la testa non c'e' sempre: una stanza di soli
+ * interruttori e serrande non ha niente da riassumere. Senza, i riquadri
+ * salivano nella riga di mezzo, alta quanto il contenuto: e il contenuto non
+ * ha un'altezza sua (\`container-type:size\`), quindi trenta punti l'uno e
+ * mezza pagina vuota. Subito dopo la testa la griglia prende tutto il resto. */
+${MURO} .mu-pagina>.mu-testa+.mu-g6{grid-row:2/-1}
 ${MURO} .mu-g6.mu-scorre{grid-template-rows:none;grid-auto-rows:calc((100% - var(--mu-gap) * (var(--mu-righe) - 1)) / var(--mu-righe));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 /* La griglia che scorre si ferma sempre a una riga intera: una riga tagliata
    a meta' sotto la testa sembrava un margine sbagliato. */

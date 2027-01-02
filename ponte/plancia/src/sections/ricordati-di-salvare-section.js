@@ -34,7 +34,7 @@ const state = (root[KEY] ||= {
 
 /* Le stesse schede che il piede del salvataggio lascia senza bottone: li'
  * non c'e' niente da salvare a mano. */
-const SENZA_SALVA = new Set(["runtime", "visib", "export", "rileva", "backup", "scollegati", "integrazioni"]);
+const SENZA_SALVA = new Set(["runtime", "visib", "export", "rileva", "backup", "scollegati"]);
 
 /* Quello che porta fuori dalla scheda. */
 const USCITE = [

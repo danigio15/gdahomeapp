@@ -1995,7 +1995,7 @@ function installHostedBridgeGuard() {
 installHostedBridgeGuard();
 
 // legacy/build-info.js
-var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.1.0", "dashboardVersion": "2.1.0", "moduleVersion": 14, "schemaVersion": 4, "date": "2027-01-02T15:43:18+00:00", "commit": "62cf867c7a402134563e5c2d1ca75b099083dd2c", "assetHash": "74cc06df6517dd08" });
+var BUILD_INFO = Object.freeze({ "generated": true, "integrationVersion": "2.1.1", "dashboardVersion": "2.1.1", "moduleVersion": 14, "schemaVersion": 4, "date": "2027-01-02T17:30:57+00:00", "commit": "7867ad3416c31cc69881c05ea8d5616330530c7d", "assetHash": "7ab95b887d55d1f1" });
 
 // src/core/nome-accanto-al-dispositivo.js
 var clean3 = (value) => String(value ?? "").trim();
@@ -4920,6 +4920,7 @@ export {
   CHIAVE_MEDIA,
   SA,
   modoDelLettore,
+  normalizzaLettore,
   lettoriConfigurati,
   letturaDelLettore,
   bindLettoreToDevice,

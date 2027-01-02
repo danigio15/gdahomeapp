@@ -84,6 +84,9 @@ export function apriLaProcedura({
   /* Le risposte che si sanno gia' (la marca toccata in «Integrazioni»): si
    * trovano scritte nel modulo che le chiede, e si possono cambiare. */
   risposte = null,
+  /* Chi ha gia' una pagina sua per dire com'e' andata non vuole anche
+   * «Fatto»: il foglio si chiude da se' quando la voce e' creata. */
+  chiudeDaSola = false,
 } = {}) {
   if (!doc?.body) return false;
   stili();
@@ -99,6 +102,7 @@ export function apriLaProcedura({
     prefisso: clean(prefisso) || "ponte/flussi",
     finita: false,
     risposte: risposte || null,
+    chiudeDaSola,
   });
   disegna();
   const domanda = flow_id
@@ -144,6 +148,10 @@ function mostra(passo) {
     try {
       state.quandoFinisce?.(passo);
     } catch (_errore) {}
+    if (state.chiudeDaSola) {
+      chiudiLaProcedura();
+      return;
+    }
   }
   /* Un'attesa (Home Assistant cerca, scarica, aspetta il dispositivo): si
    * richiede ogni due secondi finche' non passa al passo dopo. */

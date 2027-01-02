@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-JJFUBTAC.js";
+} from "./chunk-BYCIFNFR.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -7997,13 +7997,6 @@ senzaCadere(syncIosKiosk);
 // src/core/alberatura-del-config.js
 var pulito3 = (valore) => String(valore ?? "").trim();
 var FAMIGLIE = Object.freeze([
-  /* Quello che si collega alla casa: viene prima di scegliere cosa mostrare. */
-  Object.freeze({
-    chiave: "integrazioni",
-    glifo: "🔗",
-    it: "Integrazioni",
-    en: "Integrations"
-  }),
   /* Tutto ciò che riguarda la plancia, non la casa. */
   Object.freeze({
     chiave: "plancia",
@@ -8064,9 +8057,6 @@ var FAMIGLIE = Object.freeze([
 ]);
 var FAMIGLIA_IGNOTA = "casa";
 var SCHEDE = Object.freeze({
-  /* ── 🔗 Integrazioni ────────────────────────────────────────────────── */
-  integrazioni: { famiglia: "integrazioni", posizione: 10 },
-  // Cosa si collega, per famiglia
   /* ── ⚙️ Plancia ─────────────────────────────────────────────────────── */
   visib: { famiglia: "plancia", posizione: 10 },
   // Impostazioni, lingua, Assist
@@ -8323,11 +8313,6 @@ function famiglieConSchede(schede = []) {
     ...voce,
     schede: perFamiglia.get(voce.chiave)
   }));
-}
-function primaScheda(schede) {
-  const gruppi = famiglieConSchede(schede);
-  const gruppo = gruppi.find((uno) => uno.chiave !== "integrazioni") || gruppi[0];
-  return gruppo?.schede?.[0] || "";
 }
 
 // src/core/scala-clima.js
@@ -9755,7 +9740,6 @@ export {
   nomeDellaFamigliaCon,
   inOrdine,
   famiglieConSchede,
-  primaScheda,
   elencoConCorrente,
   overridesPerScelto,
   nomeProgressivo,

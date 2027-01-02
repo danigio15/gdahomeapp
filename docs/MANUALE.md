@@ -445,6 +445,8 @@ La Configurazione si apre solo all'utente indicato come «Utente admin».
 <p align="center"><img src="manuale/img/p-config.jpg" width="270" alt="La pagina Configurazione"></p>
 
 **Legenda**
+- **«Integrazioni»**: la prima tessera. Da qui si collega la casa: auto,
+  antifurto, inverter, elettrodomestici e il resto (paragrafo 27.50).
 - ① **«Configura Entità»**: l'editor completo della plancia. Qui si sceglie
   cosa va in ogni sezione.
 - ② **«Tema»**: Chiaro, Scuro, Auto e le tavolozze (Notte blu, Grafite,
@@ -3835,11 +3837,11 @@ qui quando tacciono tutte le sue entità.
 
 ---
 
-### 27.50 Integrazioni (Integrazioni)
-<!-- scheda: integrazioni -->
+### 27.50 Integrazioni
 
-**A cosa serve.** È la prima voce del Config: da qui si collega tutto quello
-che c'è in casa, per famiglia. Auto e moto, centrali antifurto, inverter e
+**A cosa serve.** Non è una scheda dell'editor: si apre dalla pagina
+**Configurazione**, accanto a «Configura Entità». Da qui si collega tutto
+quello che c'è in casa, per famiglia. Auto e moto, centrali antifurto, inverter e
 batterie, elettrodomestici, clima, luci, telecamere e il resto.
 
 **Cosa trovi**
@@ -3859,17 +3861,24 @@ batterie, elettrodomestici, clima, luci, telecamere e il resto.
 2. Tocca la marca e rispondi alle domande: l'indirizzo in rete, o l'account.
 3. La prima volta che usi un'integrazione col segno «GdAHome» premi
    **«Aggiungi»**, poi **«Riavvia Home Assistant»**: serve una volta sola.
-4. Finito, premi **«Scegli cosa mostrare»**: ti porta nella sezione giusta
-   per decidere cosa vedere nella plancia.
+4. Finito, non devi fare altro: GdAHome guarda quali dispositivi sono
+   arrivati e li mette nella plancia. Di ognuno leggi cos'è, in quale
+   sezione sta e quanti dati ha preso; **«Apri»** ti porta in quella sezione.
+5. Quello che non riconosce sta sotto **«Da scegliere»**: premi
+   **«Scegli dove»** e decidi tu.
 
 **Consigli**
 - **«in casa»** vuol dire che si parla col dispositivo senza internet;
   **«via internet»** che si passa dai server del produttore.
 - Tocca una cosa collegata per ricaricarla, cambiarne le opzioni o
-  scollegarla.
+  scollegarla. Con **«Metti nella plancia»** i suoi dispositivi trovano posto
+  anche se l'avevi collegata tempo fa.
+- Quello che avevi già configurato non viene toccato né raddoppiato.
+- Se non arriva subito niente, aspetta un paio di minuti e premi
+  **«Cerca di nuovo»**.
 - Le integrazioni «GdAHome» sono libere. Collegare le altre marche da qui è
   di GdAHome Premium: cercarle e guardarle no.
-- Questa sezione la usa solo chi amministra Home Assistant.
+- La usa solo chi amministra Home Assistant.
 
 ---
 

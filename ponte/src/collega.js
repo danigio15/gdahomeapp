@@ -25,6 +25,10 @@
  *  - `ponte/collega/catalogo`: tutte le marche che si possono aggiungere;
  *  - `ponte/collega/avvia|passo|leggi|annulla`: la procedura guidata;
  *  - `ponte/collega/ricarica|elimina`: una voce;
+ *  - `ponte/collega/dispositivi`: cosa ha portato una voce — i dispositivi con
+ *    le loro entita', riletti adesso. «Se inserisco un'integrazione in
+ *    automatico va anche nella plancia»: la plancia lo chiede appena la
+ *    procedura finisce, e da qui capisce che cosa e' arrivato e dove va;
  *  - `ponte/collega/logo`: il logo di una marca (`commissioni.js`).
  *
  * ── Chi puo' cosa ─────────────────────────────────────────────────────────
@@ -39,6 +43,7 @@
  * Niente esce di casa: si parla solo con Home Assistant. Quello che si scrive
  * in una procedura gli passa e basta: non si tiene e non va nei registri.
  */
+import { ENTITA_MASSIME, costruisciIlCatalogo } from "./catalogo.js";
 import {
   ALTRO,
   NOSTRE,
@@ -74,6 +79,7 @@ export const COMANDI_COLLEGA = Object.freeze([
   "ponte/collega/annulla",
   "ponte/collega/ricarica",
   "ponte/collega/elimina",
+  "ponte/collega/dispositivi",
 ]);
 
 export class Collega {
@@ -220,6 +226,73 @@ export class Collega {
     };
   }
 
+  /* Quello che una voce ha portato in casa.
+   *
+   * Il catalogo del menu (`catalogo.js`) tiene i registri mezzo minuto: qui si
+   * chiede un attimo dopo che la voce e' nata, e quelli di prima non la
+   * conoscono. Si rileggono, e si passa al catalogo solo quello che e' suo:
+   * cosi' la forma e' la stessa che la plancia legge gia' dappertutto.
+   *
+   * Le entita' senza dispositivo (`sciolte`) stanno da sole: qualche
+   * integrazione non ne dichiara. */
+  async dispositivi(voce, lingua = "it") {
+    const facoltativa = (type) => this.casa.chiedi({ type }).catch(() => []);
+    const [voci, tutti, entita, aree, manifesti, stati, catalogo, auto] = await Promise.all([
+      this.casa.chiedi({ type: "config_entries/get" }),
+      this.casa.chiedi({ type: "config/device_registry/list" }),
+      this.casa.chiedi({ type: "config/entity_registry/list" }),
+      facoltativa("config/area_registry/list"),
+      facoltativa("manifest/list"),
+      facoltativa("get_states"),
+      this._descrizioni().catch(() => this._catalogo),
+      this.nostre.gdaauto?.inBreve(0, lingua).catch(() => null),
+    ]);
+    const sua = (voci || []).find((v) => v?.entry_id === voce);
+    if (!sua) return null;
+    const suoi = new Set(
+      (tutti || []).filter((d) => (d?.config_entries || []).includes(voce)).map((d) => d.id),
+    );
+    const registri = {
+      dispositivi: tutti,
+      entita: (entita || []).filter(
+        (e) => suoi.has(e?.device_id) || (!e?.device_id && e?.config_entry_id === voce),
+      ),
+      aree,
+      voci,
+      stati,
+      manifesti,
+    };
+    const { devices, entities, integrations } = costruisciIlCatalogo({
+      ...registri,
+      deviceIds: [...suoi],
+    });
+    const senza = registri.entita.filter((e) => !e.device_id).map((e) => e.entity_id);
+    const sciolte = senza.length
+      ? costruisciIlCatalogo({ ...registri, entityIds: senza.slice(0, ENTITA_MASSIME) }).entities
+      : [];
+    const dominio = pulito(sua.domain);
+    return {
+      voce,
+      dominio,
+      titolo: pulito(sua.title),
+      stato: pulito(sua.state),
+      famiglia:
+        famigliaDelDominio(
+          dominio,
+          catalogo.tutte.find((i) => i.dominio === dominio)?.tipo,
+          this._marcheAuto(auto ? [{ ...auto, chiave: "gdaauto" }] : []),
+        ) || ALTRO,
+      integrazione: integrations.find((i) => i.domain === dominio) || {
+        domain: dominio,
+        name: dominio,
+        custom: null,
+      },
+      dispositivi: devices,
+      entita: entities,
+      sciolte,
+    };
+  }
+
   async _dominioDellaVoce(voce) {
     const voci = (await this.casa.chiedi({ type: "config_entries/get" })) || [];
     return pulito(voci.find((v) => v?.entry_id === voce)?.domain);
@@ -261,6 +334,14 @@ export class Collega {
         const vietato = serveIlPremium(handler);
         if (vietato) return vietato;
         return si(id, this._ricorda(await this._avvia(handler, "integrazione", lingua), handler));
+      }
+
+      /* Solo lettura, e dei propri dispositivi: non vuole il Premium. */
+      if (cosa === "dispositivi") {
+        const voce = pulito(detto.voce);
+        if (!NUMERO_BUONO.test(voce)) return no(id, "invalid_format", "quale integrazione?");
+        const portati = await this.dispositivi(voce, lingua);
+        return portati ? si(id, portati) : no(id, "not_found", "questa integrazione non c'e' piu'");
       }
 
       if (cosa === "ricarica" || cosa === "elimina") {

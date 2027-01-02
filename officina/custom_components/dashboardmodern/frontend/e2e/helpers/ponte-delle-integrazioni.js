@@ -48,6 +48,189 @@ const marca = (dominio, nome, famiglia, via = "casa", altro = {}) => ({
   ...altro,
 });
 
+/* Quello che una voce porta, scritto corto: un dispositivo con le sue entità,
+ * e per ognuna lo stato che Home Assistant direbbe. */
+const COSE = [];
+const porta = (dominio, nome, famiglia, dispositivi) => ({
+  dominio,
+  titolo: nome,
+  stato: "ok",
+  famiglia,
+  integrazione: { domain: dominio, name: nome, custom: false },
+  dispositivi: dispositivi.map(([id, name, area, model]) => ({
+    id,
+    name,
+    area,
+    manufacturer: "Prova",
+    model,
+    integration: dominio,
+    integrations: [dominio],
+    disabled: false,
+  })),
+  entita: dispositivi.flatMap(([id, , , , entita]) =>
+    entita.map(([entity_id, name, state, attributes = {}, altro = {}]) => {
+      COSE.push({
+        entity_id,
+        state,
+        attributes: { friendly_name: name, ...attributes },
+        last_changed: "2027-01-01T10:00:00Z",
+        last_updated: "2027-01-01T10:00:00Z",
+      });
+      return {
+        entity_id,
+        device_id: id,
+        platform: dominio,
+        name,
+        translation_key: "",
+        device_class: attributes.device_class || "",
+        unit: attributes.unit_of_measurement || "",
+        state_class: attributes.state_class || "",
+        category: "",
+        disabled: false,
+        hidden: false,
+        ...altro,
+      };
+    }),
+  ),
+  sciolte: [],
+});
+const misura = (device_class, unit_of_measurement, state_class = "measurement") => ({
+  device_class,
+  unit_of_measurement,
+  state_class,
+});
+const conta = (unita = "kWh") => misura("energy", unita, "total_increasing");
+
+/* Cosa arriva collegando una marca: per dominio. */
+export const PORTATI = {
+  luci_finte: porta("luci_finte", "Ponte luci", "luci", [
+    [
+      "d_lampada",
+      "Piantana",
+      "Salotto",
+      "Lampada",
+      [["light.piantana", "Piantana", "on", { brightness: 180 }]],
+    ],
+    [
+      "d_presa",
+      "Presa TV",
+      "Salotto",
+      "Presa",
+      [
+        ["switch.presa_tv", "Presa TV", "on", { device_class: "outlet" }],
+        ["sensor.presa_tv_potenza", "Presa TV potenza", "42", misura("power", "W")],
+      ],
+    ],
+    [
+      "d_lavatrice",
+      "Lavatrice",
+      "Bagno",
+      "Presa",
+      [
+        ["switch.lavatrice", "Lavatrice", "on", { device_class: "outlet" }],
+        ["sensor.lavatrice_power", "Lavatrice power", "3", misura("power", "W")],
+        ["sensor.lavatrice_energy", "Lavatrice energy", "120", conta()],
+      ],
+    ],
+    [
+      "d_tenda",
+      "Tenda studio",
+      "Studio",
+      "Motore",
+      [["cover.tenda_studio", "Tenda studio", "open", { device_class: "curtain" }]],
+    ],
+    [
+      "d_sonda",
+      "Sonda bagno",
+      "Bagno",
+      "Sonda",
+      [
+        ["sensor.sonda_bagno_t", "Sonda bagno temperatura", "21.4", misura("temperature", "°C")],
+        ["sensor.sonda_bagno_h", "Sonda bagno umidità", "56", misura("humidity", "%")],
+        [
+          "sensor.sonda_bagno_b",
+          "Sonda bagno batteria",
+          "90",
+          misura("battery", "%"),
+          { category: "diagnostic" },
+        ],
+      ],
+    ],
+    [
+      "d_porta",
+      "Porta d'ingresso",
+      "",
+      "Contatto",
+      [["binary_sensor.porta_ingresso", "Porta d'ingresso", "off", { device_class: "door" }]],
+    ],
+    [
+      "d_bottone",
+      "Manopola",
+      "",
+      "Manopola",
+      [["sensor.manopola_azione", "Manopola azione", "ferma"]],
+    ],
+    [
+      "d_ponte",
+      "Ponte",
+      "",
+      "Ponte",
+      [["update.ponte", "Ponte", "off", {}, { category: "config" }]],
+    ],
+  ]),
+  sirena: porta("sirena", "Centrale di casa", "antifurto", [
+    [
+      "d_centrale",
+      "Centrale di casa",
+      "",
+      "Centrale",
+      [
+        ["alarm_control_panel.casa", "Centrale di casa", "disarmed"],
+        ["binary_sensor.zona_ingresso", "Zona ingresso", "off", { device_class: "door" }],
+      ],
+    ],
+  ]),
+  gdaauto: porta("gdaauto", "Auto di prova", "auto", [
+    [
+      "d_auto",
+      "Auto di prova",
+      "",
+      "Berlina",
+      [
+        [
+          "sensor.auto_di_prova_batteria",
+          "Batteria",
+          "64",
+          misura("battery", "%"),
+          { translation_key: "batteria" },
+        ],
+        [
+          "sensor.auto_di_prova_autonomia",
+          "Autonomia",
+          "310",
+          misura("distance", "km"),
+          { translation_key: "autonomia" },
+        ],
+      ],
+    ],
+  ]),
+  sole: porta("sole", "Inverter tetto", "energia", [
+    [
+      "d_inverter",
+      "Inverter tetto",
+      "",
+      "Inverter",
+      [
+        ["sensor.potenza_fotovoltaico", "Potenza fotovoltaico", "2400", misura("power", "W")],
+        ["sensor.produzione_solare_oggi", "Produzione solare oggi", "11.2", conta()],
+        ["sensor.produzione_solare_mese", "Produzione solare mese", "143", conta()],
+        ["sensor.stato_carica_batteria", "Stato carica batteria", "78", misura("battery", "%")],
+        ["sensor.potenza_batteria", "Potenza batteria", "-600", misura("power", "W")],
+      ],
+    ],
+  ]),
+};
+
 export const CASA = {
   stato: {
     premium: true,
@@ -131,14 +314,20 @@ export const CASA = {
     ],
   },
   loghi: {},
+  portati: PORTATI,
+  cose: COSE,
 };
 
-export async function apriIlConfig(page, testInfo, { casa = CASA, tema = "", senza = "" } = {}) {
+export async function apriLaConfigurazione(
+  page,
+  testInfo,
+  { casa = CASA, tema = "", senza = "" } = {},
+) {
   await page.route("https://**", (route) => route.fulfill({ status: 200, body: "" }));
   await page.addInitScript(
     ({ casa, tema, senza }) => {
       if (tema) localStorage.setItem("cd_theme", tema);
-      const qui = { comandi: [], ...structuredClone(casa) };
+      const qui = { comandi: [], flussi: {}, ...structuredClone(casa) };
       globalThis.__CASA__ = qui;
       const modulo = (flow_id, handler, nome) => ({
         flow_id,
@@ -185,10 +374,38 @@ export async function apriIlConfig(page, testInfo, { casa = CASA, tema = "", sen
         if (porta === "collega" && cosa === "catalogo") return qui.catalogo;
         if (cosa === "avvia" || cosa === "leggi") {
           const marca = qui.catalogo.marche.find((x) => x.dominio === m.handler);
-          return modulo(m.flow_id || "f_nuova0001", m.handler, marca?.nome || "Collega");
+          const flusso = m.flow_id || "f_nuova0001";
+          const trovata = qui.stato.trovate.find((f) => f.flow_id === flusso);
+          qui.flussi[flusso] = m.handler || trovata?.dominio;
+          return modulo(flusso, m.handler, marca?.nome || "Collega");
         }
-        if (cosa === "passo")
-          return { flow_id: m.flow_id, tipo: "create_entry", titolo: "Appena collegata" };
+        if (cosa === "passo") {
+          const dominio = qui.flussi[m.flow_id];
+          const sua = qui.portati?.[dominio];
+          const voce = `e_nuova_${dominio}`;
+          if (sua)
+            qui.stato.voci.push({
+              ...qui.stato.voci[1],
+              id: voce,
+              dominio,
+              famiglia: sua.famiglia,
+              titolo: sua.titolo,
+              integrazione: sua.integrazione.name,
+              dispositivi: sua.dispositivi.length,
+            });
+          return {
+            flow_id: m.flow_id,
+            tipo: "create_entry",
+            titolo: sua?.titolo || "Appena collegata",
+            voce: sua ? voce : "",
+          };
+        }
+        if (cosa === "dispositivi") {
+          const voce = qui.stato.voci.find((v) => v.id === m.voce);
+          const sua = qui.portati?.[voce?.dominio];
+          if (!sua) throw { code: "not_found", message: "Questa integrazione non c'è più." };
+          return { voce: m.voce, ...sua };
+        }
         if (cosa === "installa") {
           const sua = qui.stato.nostre.find((n) => n.chiave === porta);
           Object.assign(sua, { installata: true, nostra: true, serveRiavvio: true });
@@ -216,7 +433,7 @@ export async function apriIlConfig(page, testInfo, { casa = CASA, tema = "", sen
           let result = null;
           let error = null;
           try {
-            if (message.type === "get_states") result = [];
+            if (message.type === "get_states") result = qui.cose || [];
             else if (message.type === "frontend/get_user_data") result = { value: null };
             else if (
               /^ponte\/(collega|gdaauto|gdanav|tecnoalarm|antifurto|audio)\//.test(message.type)
@@ -247,8 +464,6 @@ export async function apriIlConfig(page, testInfo, { casa = CASA, tema = "", sen
     timeout: 60_000,
   });
   await page.evaluate(() => document.getElementById("cd-boot-overlay")?.remove());
-  await page.evaluate(() => window.apriConfigEntita?.());
-  await expect(page.locator('.dm-cn-area[data-dm-cn-area="integrazioni"]')).toBeVisible({
-    timeout: 20_000,
-  });
+  await page.evaluate(() => document.querySelector('[data-tab="config"]').click());
+  await expect(page.locator("#dm-int-porta")).toBeVisible({ timeout: 20_000 });
 }

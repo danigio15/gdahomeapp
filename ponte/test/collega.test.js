@@ -239,3 +239,66 @@ test("solo chi amministra, mai un ospite — anche dalla plancia dentro Home Ass
   await chiedi("ponte/collega/stato", capo);
   assert.deepEqual(passate, ["ponte/collega/stato"]);
 });
+
+test("cosa ha portato una voce: i suoi dispositivi, riletti adesso, e le entita' sciolte", async () => {
+  const { casa, collega } = unCollega({ premium: false });
+  let giri = 0;
+  const prima = casa.chiedi;
+  casa.chiedi = async (c) => {
+    if (c.type === "config/device_registry/list") {
+      giri += 1;
+      return [
+        { id: "d1", name: "Inverter", area_id: "a1", config_entries: [VOCE_INVERTER] },
+        { id: "d2", name: "Lampada", config_entries: ["altra"] },
+        { id: "d3", name: "Senza entita'", config_entries: [VOCE_INVERTER] },
+      ];
+    }
+    if (c.type === "config/entity_registry/list")
+      return [
+        {
+          entity_id: "sensor.inverter_potenza",
+          device_id: "d1",
+          platform: "solax",
+          config_entry_id: VOCE_INVERTER,
+          original_name: "Potenza",
+        },
+        { entity_id: "light.lampada", device_id: "d2", platform: "hue", config_entry_id: "altra" },
+        { entity_id: "sensor.sciolta", platform: "solax", config_entry_id: VOCE_INVERTER },
+      ];
+    if (c.type === "config/area_registry/list") return [{ area_id: "a1", name: "Garage" }];
+    if (c.type === "get_states")
+      return [
+        {
+          entity_id: "sensor.inverter_potenza",
+          state: "1200",
+          attributes: { device_class: "power", unit_of_measurement: "W" },
+        },
+      ];
+    return prima(c);
+  };
+  const r = await chiedi(collega, "dispositivi", { voce: VOCE_INVERTER });
+  assert.equal(r.success, true, JSON.stringify(r.error));
+  const { result } = r;
+  assert.equal(result.dominio, "solax");
+  assert.equal(result.famiglia, "energia");
+  assert.deepEqual(
+    result.dispositivi.map((d) => [d.id, d.area, d.integration]),
+    [["d1", "Garage", "solax"]],
+  );
+  assert.deepEqual(
+    result.entita.map((e) => [e.entity_id, e.device_id, e.device_class, e.unit]),
+    [["sensor.inverter_potenza", "d1", "power", "W"]],
+  );
+  assert.deepEqual(
+    result.sciolte.map((e) => e.entity_id),
+    ["sensor.sciolta"],
+  );
+  /* Mai i registri di prima: la voce e' nata adesso. */
+  await chiedi(collega, "dispositivi", { voce: VOCE_INVERTER });
+  assert.equal(giri, 2);
+  assert.equal(
+    (await chiedi(collega, "dispositivi", { voce: "non-c-e-0001" })).error.code,
+    "not_found",
+  );
+  assert.equal((await chiedi(collega, "dispositivi", {})).error.code, "invalid_format");
+});

@@ -80,7 +80,7 @@ test("le linguette stanno in ordine di famiglia, e nessuna si perde", async ({
    * tutte e trentadue — quello lo fa la prova del modello — ma controlla che
    * il gruppo si veda dove deve. */
   const posto = (id) => ordine.indexOf(id);
-  expect(ordine.slice(0, 2)).toEqual(["integrazioni", "visib"]);
+  expect(posto("visib")).toBe(0);
   /* Energia sta fra la plancia e il clima. */
   expect(posto("sez1")).toBeGreaterThan(posto("runtime"));
   expect(posto("sez1")).toBeLessThan(posto("sez9"));
@@ -108,7 +108,6 @@ test("ogni famiglia ha la sua insegna, davanti al suo gruppo", async ({ page }, 
     ),
   );
   expect(insegne).toEqual([
-    "integrazioni",
     "plancia",
     "energia",
     "clima",
@@ -137,10 +136,7 @@ test("nessuna scheda si perde: ognuna si raggiunge dall'indice del Config", asyn
     .locator("#dm-cn-inizio .dm-cn-carta")
     .evaluateAll((nodi) => nodi.map((n) => n.dataset.dmCnVoce));
   expect(carte.length).toBeGreaterThan(10);
-  /* Le Integrazioni hanno le famiglie al posto della carta, e «Tutte». */
-  await page.locator('#dm-cn-inizio [data-dm-int-famiglia=""]').click();
-  await expect(linguetta(page, "integrazioni")).toHaveClass(/active/);
-  const raggiunte = new Set(["integrazioni"]);
+  const raggiunte = new Set();
   for (const carta of carte) {
     await page.locator("[data-dm-cn-inizio]").first().dispatchEvent("click");
     await expect(page.locator("#dm-cn-inizio")).toBeVisible();
