@@ -6,7 +6,7 @@ import {
   programFacts,
   sectionForEditorSlot,
   staNelModuloDellaHome
-} from "./chunk-HFDTOUES.js";
+} from "./chunk-ASP72XPQ.js";
 import {
   CHIAVE_ACCANTO,
   CHIAVE_FASCE,
@@ -79,7 +79,7 @@ import {
   vehiclePhoto,
   vehiclePhotos,
   vistaAccanto
-} from "./chunk-O5U453GX.js";
+} from "./chunk-IKYB7BJD.js";
 import {
   cEIlFotovoltaico,
   eEntitaDiPresa,
@@ -95,7 +95,7 @@ import {
   temperatureEntries,
   umano,
   wattsFromState
-} from "./chunk-EAAMDG2K.js";
+} from "./chunk-3AFN3GAI.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -6457,6 +6457,7 @@ function installLegacyWrappers() {
       const ancoraInUso = activeVehicle(rimesse);
       if (salvata && ancoraInUso && uidDi(ancoraInUso) !== uidDi(salvata))
         applicaLaMappaDellAuto(ancoraInUso);
+      rimettiLaColonnina(soloLaColonnina(diCasaPrima));
       state8.evRenameArmed = false;
       if (salvata) setEditingKey(uidDi(salvata));
       if (elenco.length === 0 && salvata) {

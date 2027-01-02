@@ -1027,13 +1027,20 @@ export function saluteDellaBatteria(lettura = {}) {
 }
 
 /**
- * Se la salute si potra' stimare su quest'auto: vero quando il pacco manda la
- * sua tensione (volt), perche' da volt e ampere GdAAuto ricava la stima. Serve
- * a far nascere il blocco «in attesa» anche prima che ci siano abbastanza
+ * Se la salute si potra' stimare su quest'auto: vero quando il pacco sa mandare
+ * la sua tensione (volt), perche' da volt e ampere GdAAuto ricava la stima.
+ * Serve a far nascere il blocco «in attesa» anche prima che ci siano abbastanza
  * ricariche — cosi' chi ha l'auto giusta vede che il dato sta arrivando.
+ *
+ * Basta che la casella della tensione sia MAPPATA, non che dia un numero
+ * proprio adesso: un'auto parcheggiata e scollegata lascia spesso il sensore
+ * dei volt «non disponibile», e pretendere un valore vivo faceva comparire e
+ * sparire il blocco a ogni risveglio — «compare e scompare, non popola». Una
+ * volta che l'auto quel sensore ce l'ha, la stima si potra' fare: il blocco
+ * «in attesa» resta finche' i tre numeri non arrivano.
  */
 export function saluteStimabile(lettura = {}) {
-  return typeof valoreDi(lettura, "tensioneBatteria") === "number";
+  return Boolean(pulito(lettura?.caselle?.tensioneBatteria?.entity));
 }
 
 /* ── le gomme: com'e' la pressione ────────────────────────────────────── */

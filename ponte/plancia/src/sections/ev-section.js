@@ -2045,6 +2045,12 @@ function installLegacyWrappers() {
       if (salvata && ancoraInUso && uidDi(ancoraInUso) !== uidDi(salvata))
         applicaLaMappaDellAuto(ancoraInUso);
 
+      /* La colonnina e' della casa, e salvare un'auto non gliela porta via:
+       * anche modificando l'auto IN USO (il ramo che riscrive la mappa viva coi
+       * campi della scheda, che la colonnina non ha) la rimettiamo sempre, se no
+       * sparivano le modalita' di carica e la ricarica notturna. */
+      rimettiLaColonnina(soloLaColonnina(diCasaPrima));
+
       // Scheda salvata: la seduta di scrittura e' chiusa.
       state.evRenameArmed = false;
       /* La scheda resta aperta su QUELLA auto: quella appena salvata se e' nata
