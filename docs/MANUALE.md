@@ -2355,9 +2355,18 @@ Accumulo in Home. È **facoltativa**.
 5. Premi **«Trova le celle»** per far cercare le tensioni delle celle.
 6. Se serve, indica il segno della corrente («Positiva in carica» o «Negativa
    in carica»).
-7. Premi **«Salva pacco»**, poi **«💾 Salva sezione»**.
+7. Nella casella **«Capacità»** scrivi quella sull'etichetta della batteria
+   («280» con unità Ah, oppure «15» con unità kWh): serve per calcolare la
+   salute.
+8. Premi **«Salva pacco»**, poi **«💾 Salva sezione»**.
 
 **Consigli**
+- In Energia › Batterie ogni pacco mostra la **salute** e la **capacità
+  reale**. Se il BMS pubblica la salute si usa quella; altrimenti la plancia
+  la stima dalle scariche degli ultimi 60 giorni registrate da Home
+  Assistant: quanta energia è uscita, diviso di quanto è scesa la carica.
+- La stima vale quanto la percentuale del BMS: se la percentuale è sbagliata,
+  lo è anche la stima.
 - Una batteria che comunica attraverso l'inverter (per esempio una Huawei
   LUNA2000) non ha un BMS da scegliere: la metti in **Energia**, linguetta
   «Flussi ed entità» (27.11).
@@ -3823,6 +3832,44 @@ qui quando tacciono tutte le sue entità.
   dietro.
 - Quando un dispositivo smette di rispondere, in Home compare anche la sua
   tessera.
+
+---
+
+### 27.50 Integrazioni (Integrazioni)
+<!-- scheda: integrazioni -->
+
+**A cosa serve.** È la prima voce del Config: da qui si collega tutto quello
+che c'è in casa, per famiglia. Auto e moto, centrali antifurto, inverter e
+batterie, elettrodomestici, clima, luci, telecamere e il resto.
+
+**Cosa trovi**
+- **Le famiglie**, con quante cose hai già collegato in ognuna e quante
+  marche puoi collegare.
+- **La casella di ricerca**: scrivi la marca («Siemens») o la cosa
+  («lavatrice»).
+- **«Trovate in rete»**: quello che Home Assistant ha già visto in casa e
+  aspetta solo una conferma.
+- **«Da guardare»** e **«Da sistemare»**: quello che non risponde, o che
+  chiede di rientrare con l'account.
+- **Il segno «GdAHome»**: le integrazioni scritte da noi, che viaggiano
+  nell'add-on e si aggiornano con lui. Le altre sono di Home Assistant.
+
+**Come si configura**
+1. Tocca la famiglia, per esempio «Inverter e batterie».
+2. Tocca la marca e rispondi alle domande: l'indirizzo in rete, o l'account.
+3. La prima volta che usi un'integrazione col segno «GdAHome» premi
+   **«Aggiungi»**, poi **«Riavvia Home Assistant»**: serve una volta sola.
+4. Finito, premi **«Scegli cosa mostrare»**: ti porta nella sezione giusta
+   per decidere cosa vedere nella plancia.
+
+**Consigli**
+- **«in casa»** vuol dire che si parla col dispositivo senza internet;
+  **«via internet»** che si passa dai server del produttore.
+- Tocca una cosa collegata per ricaricarla, cambiarne le opzioni o
+  scollegarla.
+- Le integrazioni «GdAHome» sono libere. Collegare le altre marche da qui è
+  di GdAHome Premium: cercarle e guardarle no.
+- Questa sezione la usa solo chi amministra Home Assistant.
 
 ---
 

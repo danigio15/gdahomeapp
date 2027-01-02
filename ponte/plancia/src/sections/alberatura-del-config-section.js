@@ -40,6 +40,7 @@ import {
   chiaveDellaVoce,
   famigliaDellaScheda,
   famiglieConSchede,
+  primaScheda,
   inOrdine,
   nomeDellaFamigliaCon,
   vistaDelPezzo,
@@ -585,7 +586,7 @@ export function partiDallaPlancia() {
   const bottoni = linguette(dentro)
     .map((nodo) => clean(nodo.dataset.tab))
     .filter(Boolean);
-  const prima = famiglieConSchede(bottoni)[0]?.schede?.[0];
+  const prima = primaScheda(bottoni);
   if (!prima || schedaAttiva() === prima) return false;
   try {
     root.editorSwitch?.(prima);

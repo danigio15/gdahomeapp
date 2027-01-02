@@ -29,6 +29,8 @@ const pulito = (valore) => String(valore ?? "").trim();
 
 /** Le aree, nell'ordine della pagina iniziale. */
 export const AREE = Object.freeze([
+  /* Davanti a tutte: prima si collega una cosa, poi si sceglie cosa mostrare. */
+  Object.freeze({ chiave: "integrazioni", glifo: "🔗" }),
   Object.freeze({ chiave: "plancia", glifo: "🏠" }),
   Object.freeze({ chiave: "energia", glifo: "⚡" }),
   Object.freeze({ chiave: "clima", glifo: "🌡️" }),
@@ -45,6 +47,8 @@ const voce = (chiave, area, glifo, schede) =>
   Object.freeze({ chiave, area, glifo, schede: Object.freeze(schede) });
 
 export const VOCI = Object.freeze([
+  voce("integrazioni", "integrazioni", "🔗", ["integrazioni"]),
+
   voce("home", "plancia", "🏠", ["sez0", "todo", "sez8"]),
   voce("automazioni", "plancia", "⏰", ["automazioni"]),
   voce("schermi", "plancia", "📟", ["muro", "occhio"]),

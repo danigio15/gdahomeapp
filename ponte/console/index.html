@@ -333,8 +333,8 @@
                 <span data-en="With a QR code, in a minute">Con un QR code, in un minuto</span>
               </span>
             </button>
-            <button type="button" class="mattonella" data-vai="telefoni">
-              <span class="faccia grande"
+            <button type="button" class="mattonella" data-colore="telefoni" data-vai="telefoni">
+              <span class="faccia grande" data-colore="telefoni"
                 ><svg class="ic" aria-hidden="true"><use href="#ic-telefono" /></svg
               ></span>
               <span class="mattonella-parole">
@@ -343,8 +343,8 @@
               </span>
               <span class="anteprima" id="anteprima-telefoni"></span>
             </button>
-            <button type="button" class="mattonella" data-vai="plance">
-              <span class="faccia grande"
+            <button type="button" class="mattonella" data-colore="plance" data-vai="plance">
+              <span class="faccia grande" data-colore="plance"
                 ><svg class="ic" aria-hidden="true"><use href="#ic-plance" /></svg
               ></span>
               <span class="mattonella-parole">
@@ -356,8 +356,8 @@
             <!-- I pannelli a muro: sul telefono le linguette non ci sono, e
                  senza questa mattonella la sezione non si raggiungeva. Dice
                  anche cosa sta succedendo, passo per passo. -->
-            <button type="button" class="mattonella" data-vai="pannelli">
-              <span class="faccia grande"
+            <button type="button" class="mattonella" data-colore="pannelli" data-vai="pannelli">
+              <span class="faccia grande" data-colore="pannelli"
                 ><svg class="ic" aria-hidden="true"><use href="#ic-pannello" /></svg
               ></span>
               <span class="mattonella-parole">
@@ -370,8 +370,15 @@
                 ></span>
               </span>
             </button>
-            <button type="button" class="mattonella" data-vai="licenza" id="voce-licenza" hidden>
-              <span class="faccia grande"
+            <button
+              type="button"
+              class="mattonella"
+              data-colore="licenza"
+              data-vai="licenza"
+              id="voce-licenza"
+              hidden
+            >
+              <span class="faccia grande" data-colore="licenza"
                 ><svg class="ic" aria-hidden="true"><use href="#ic-stella" /></svg
               ></span>
               <span class="mattonella-parole">
@@ -388,7 +395,7 @@
           <section class="scheda">
             <ul class="righe altro">
               <li id="azione-browser" hidden>
-                <span class="faccia"
+                <span class="faccia" data-colore="browser"
                   ><svg class="ic" aria-hidden="true"><use href="#ic-browser" /></svg
                 ></span>
                 <div class="testo">
@@ -414,7 +421,7 @@
                 id="voce-installatore"
                 hidden
               >
-                <span class="faccia"
+                <span class="faccia" data-colore="installatore"
                   ><svg class="ic" aria-hidden="true"><use href="#ic-installatore" /></svg
                 ></span>
                 <div class="testo">
@@ -426,7 +433,7 @@
                 </div>
               </li>
               <li class="si-tocca" data-vai="avanzate" tabindex="0">
-                <span class="faccia spenta"
+                <span class="faccia" data-colore="avanzate"
                   ><svg class="ic" aria-hidden="true"><use href="#ic-avanzate" /></svg
                 ></span>
                 <div class="testo">
@@ -447,7 +454,12 @@
              Una cosa sola per pagina: i passi, il tasto, il QR. -->
         <section class="sezione" id="sezione-abbina" data-sezione="abbina" hidden>
           <div class="capo-sezione">
-            <h2 data-en="Connect the GdAHome app">Collega l'app GdAHome</h2>
+            <div class="titolo-sezione">
+              <span class="segno-sezione" data-colore="abbina" aria-hidden="true"
+                ><svg class="ic" aria-hidden="true"><use href="#ic-qr" /></svg
+              ></span>
+              <h2 data-en="Connect the GdAHome app">Collega l'app GdAHome</h2>
+            </div>
             <p
               data-en="Connect the GdAHome app to this home with a QR code, on a phone or a tablet."
             >
@@ -604,7 +616,12 @@
           <div class="capo-sezione">
             <div class="capo-riga">
               <div>
-                <h2 data-en="Your phones">I tuoi telefoni</h2>
+                <div class="titolo-sezione">
+                  <span class="segno-sezione" data-colore="telefoni" aria-hidden="true"
+                    ><svg class="ic" aria-hidden="true"><use href="#ic-telefono" /></svg
+                  ></span>
+                  <h2 data-en="Your phones">I tuoi telefoni</h2>
+                </div>
                 <p id="telefoni-spiega"></p>
               </div>
               <button type="button" data-vai="abbina" id="aggiungi-dall-elenco">
@@ -642,7 +659,12 @@
           <div class="capo-sezione">
             <div class="capo-riga">
               <div>
-                <h2 data-en="Wall panels">I pannelli a muro</h2>
+                <div class="titolo-sezione">
+                  <span class="segno-sezione" data-colore="pannelli" aria-hidden="true"
+                    ><svg class="ic" aria-hidden="true"><use href="#ic-pannello" /></svg
+                  ></span>
+                  <h2 data-en="Wall panels">I pannelli a muro</h2>
+                </div>
                 <p
                   data-en="The wall panels of this home — Sonoff NSPanel Pro, Shelly Wall Display or any Android display — with GdAHome OS. Each one shows its own wall dashboard."
                 >
@@ -719,7 +741,12 @@
              4. l'installazione, coi suoi passi che si spuntano. -->
         <section class="sezione" id="sezione-nuovo-pannello" data-sezione="nuovo-pannello" hidden>
           <div class="capo-sezione">
-            <h2 data-en="Add a wall panel">Aggiungi un pannello a muro</h2>
+            <div class="titolo-sezione">
+              <span class="segno-sezione" data-colore="pannelli" aria-hidden="true"
+                ><svg class="ic" aria-hidden="true"><use href="#ic-piu" /></svg
+              ></span>
+              <h2 data-en="Add a wall panel">Aggiungi un pannello a muro</h2>
+            </div>
             <p
               data-en="A Sonoff NSPanel Pro, a Shelly Wall Display or an Android display becomes a GdAHome panel. It takes about ten minutes, and you don't need a computer."
             >
@@ -1060,7 +1087,12 @@
           <div class="capo-sezione">
             <div class="capo-riga">
               <div>
-                <h2 data-en="Dashboards">Le plance</h2>
+                <div class="titolo-sezione">
+                  <span class="segno-sezione" data-colore="plance" aria-hidden="true"
+                    ><svg class="ic" aria-hidden="true"><use href="#ic-plance" /></svg
+                  ></span>
+                  <h2 data-en="Dashboards">Le plance</h2>
+                </div>
                 <p
                   data-en="Each dashboard is a screen of your home, with its own rooms and controls. In the app you pick it from the menu."
                 >
@@ -1208,7 +1240,12 @@
              niente: si compra dall'app sul telefono. -->
         <section class="sezione" id="sezione-licenza" data-sezione="licenza" hidden>
           <div class="capo-sezione">
-            <h2 data-en="Licence">Licenza</h2>
+            <div class="titolo-sezione">
+              <span class="segno-sezione" data-colore="licenza" aria-hidden="true"
+                ><svg class="ic" aria-hidden="true"><use href="#ic-stella" /></svg
+              ></span>
+              <h2 data-en="Licence">Licenza</h2>
+            </div>
             <p
               data-en="It belongs to the home: it counts for every paired phone, and in the browser too."
             >
@@ -1425,7 +1462,12 @@
              da questa pagina esce un biglietto che vale un minuto e una volta. -->
         <section class="sezione" id="sezione-installatore" data-sezione="installatore" hidden>
           <div class="capo-sezione">
-            <h2 data-en="Installer">Installatore</h2>
+            <div class="titolo-sezione">
+              <span class="segno-sezione" data-colore="installatore" aria-hidden="true"
+                ><svg class="ic" aria-hidden="true"><use href="#ic-installatore" /></svg
+              ></span>
+              <h2 data-en="Installer">Installatore</h2>
+            </div>
             <p data-en="Who installed your home, and what they see of it.">
               Chi ti ha fatto l'impianto, e cosa vede della tua casa.
             </p>
@@ -1571,7 +1613,12 @@
              alle segnalazioni — lo stato per bene e la diagnostica. -->
         <section class="sezione" id="sezione-avanzate" data-sezione="avanzate" hidden>
           <div class="capo-sezione">
-            <h2 data-en="Advanced">Avanzate</h2>
+            <div class="titolo-sezione">
+              <span class="segno-sezione" data-colore="avanzate" aria-hidden="true"
+                ><svg class="ic" aria-hidden="true"><use href="#ic-avanzate" /></svg
+              ></span>
+              <h2 data-en="Advanced">Avanzate</h2>
+            </div>
             <p data-en="Things you need now and then.">Cose che servono di rado.</p>
           </div>
 

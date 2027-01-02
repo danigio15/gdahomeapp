@@ -6,7 +6,7 @@ import {
   roomOrderRank,
   runSteps,
   stepReporter
-} from "./chunk-G2BJ2JUB.js";
+} from "./chunk-JJFUBTAC.js";
 import {
   righeDichiarate
 } from "./chunk-MTAVBKSZ.js";
@@ -6404,6 +6404,18 @@ var OGGETTI = Object.freeze({
     <path d="M12.4 19.9h7.2" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>
     <path d="M7.7 24.3 24.3 7.7" stroke="#fff" stroke-opacity=".92" stroke-width="4.4" stroke-linecap="round"/>
     <path d="M7.7 24.3 24.3 7.7" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>`,
+  /* Le Integrazioni: due anelli di catena agganciati, uno per la casa e uno
+   * per quello che ci si collega. */
+  integrazioni: `<defs>
+      <linearGradient id="dmoLegaA" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#0369a1"/></linearGradient>
+      <linearGradient id="dmoLegaB" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
+    ${OMBRA(16, 28, 8.4)}
+    <g fill="none" stroke-width="3.6">
+      <rect x="4.6" y="12.6" width="14.6" height="8.6" rx="4.3" transform="rotate(-42 11.9 16.9)" stroke="url(#dmoLegaA)"/>
+      <rect x="12.8" y="9" width="14.6" height="8.6" rx="4.3" transform="rotate(-42 20.1 13.3)" stroke="url(#dmoLegaB)"/></g>
+    <path d="M7.5 20.2 11 16.4M21 9.6l3-2.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.1" stroke-linecap="round"/>`,
   /* «Se cade internet»: il mondo, e sotto la scatola del modem con le sue
    * spie. Non il segnale sbarrato — quello e' di chi non risponde — ma la
    * cosa che si guarda: la casa attaccata alla rete. */
@@ -7985,6 +7997,13 @@ senzaCadere(syncIosKiosk);
 // src/core/alberatura-del-config.js
 var pulito3 = (valore) => String(valore ?? "").trim();
 var FAMIGLIE = Object.freeze([
+  /* Quello che si collega alla casa: viene prima di scegliere cosa mostrare. */
+  Object.freeze({
+    chiave: "integrazioni",
+    glifo: "🔗",
+    it: "Integrazioni",
+    en: "Integrations"
+  }),
   /* Tutto ciò che riguarda la plancia, non la casa. */
   Object.freeze({
     chiave: "plancia",
@@ -8045,6 +8064,9 @@ var FAMIGLIE = Object.freeze([
 ]);
 var FAMIGLIA_IGNOTA = "casa";
 var SCHEDE = Object.freeze({
+  /* ── 🔗 Integrazioni ────────────────────────────────────────────────── */
+  integrazioni: { famiglia: "integrazioni", posizione: 10 },
+  // Cosa si collega, per famiglia
   /* ── ⚙️ Plancia ─────────────────────────────────────────────────────── */
   visib: { famiglia: "plancia", posizione: 10 },
   // Impostazioni, lingua, Assist
@@ -8301,6 +8323,11 @@ function famiglieConSchede(schede = []) {
     ...voce,
     schede: perFamiglia.get(voce.chiave)
   }));
+}
+function primaScheda(schede) {
+  const gruppi = famiglieConSchede(schede);
+  const gruppo = gruppi.find((uno) => uno.chiave !== "integrazioni") || gruppi[0];
+  return gruppo?.schede?.[0] || "";
 }
 
 // src/core/scala-clima.js
@@ -9728,6 +9755,7 @@ export {
   nomeDellaFamigliaCon,
   inOrdine,
   famiglieConSchede,
+  primaScheda,
   elencoConCorrente,
   overridesPerScelto,
   nomeProgressivo,

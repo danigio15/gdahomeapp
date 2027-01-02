@@ -267,6 +267,38 @@ function marcheDi(cartella, lingua) {
   return [];
 }
 
+/* Le marche per la pagina «Integrazioni» (`collega.js`): il nome corto, da che
+ * parte passano (`casa` o `internet`) e se sono in prova. La scelta si chiama
+ * `marca` nelle centrali e `marchio` nelle auto; quello che sta fra parentesi
+ * — «in rete di casa, in prova» — e' scritto per chi legge, e da li' si prende
+ * il resto: dall'italiano, che e' la lingua in cui lo si scrive. */
+function marchePerNome(cartella, lingua) {
+  const leggi = (file) => {
+    try {
+      const s = JSON.parse(readFileSync(join(cartella, file), "utf8"))?.selector;
+      return s?.marca?.options || s?.marchio?.options || null;
+    } catch (_errore) {
+      return null;
+    }
+  };
+  const corta = pulito(lingua).split("-")[0];
+  const italiano = leggi("translations/it.json") || {};
+  const scritte =
+    leggi(`translations/${corta}.json`) || leggi("translations/en.json") || italiano || {};
+  return Object.entries(scritte)
+    .filter(([id]) => id !== "altro")
+    .map(([id, nome]) => {
+      const nota = pulito(italiano[id]).replace(/^[^(]*/, "");
+      return {
+        id,
+        nome: pulito(nome).replace(/\s*\(.*$/, ""),
+        via: /internet|cloud/i.test(nota) ? "internet" : /in rete/i.test(nota) ? "casa" : "",
+        prova: /in prova/i.test(nota),
+      };
+    })
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
 /* Niente cache di Python: quella la rifa' Home Assistant. */
 const daCopiare = (percorso) => basename(percorso) !== "__pycache__" && !percorso.endsWith(".pyc");
 
@@ -367,6 +399,35 @@ export class CentraleTecnoalarm {
     return true;
   }
 
+  _serveIlRiavvio(caricata, quanteVoci) {
+    return (
+      this.installata &&
+      (!caricata ||
+        (this.nostra && caricata !== "?" && caricata !== versioneDi(this.destinazione)) ||
+        (this.nostra && quanteVoci > 0 && this._riavvioInSospeso()))
+    );
+  }
+
+  /** Come sta, in breve, per la pagina «Integrazioni»: niente registro delle
+   * entita'. Quante voci ha lo sa gia' chi chiede. */
+  async inBreve(quanteVoci = 0, lingua = "it") {
+    const caricata = await this.versioneCaricata();
+    const installata = this.installata;
+    return {
+      nome: this.nome,
+      dominio: this.dominio,
+      portata: this.portata,
+      versione: versioneDi(this.sorgente),
+      marche: marchePerNome(this.sorgente, lingua),
+      installata,
+      nostra: installata && this.nostra,
+      siPrende: true,
+      inCarico: this.inCarico,
+      caricata: Boolean(caricata),
+      serveRiavvio: this._serveIlRiavvio(caricata, quanteVoci),
+    };
+  }
+
   async stato(lingua = "it") {
     await this.riprendiSeInCarico();
     const disponibile = versioneDi(this.sorgente);
@@ -431,11 +492,7 @@ export class CentraleTecnoalarm {
        * ancora, o conosce una versione che non e' piu' quella su disco, o
        * gira con una copia di pari versione ma vecchia (solo se ha voci:
        * senza, Home Assistant la carichera' nuova quando servira'). */
-      serveRiavvio:
-        installata &&
-        (!caricata ||
-          (this.nostra && caricata !== "?" && caricata !== versioneDi(this.destinazione)) ||
-          (this.nostra && voci.length > 0 && this._riavvioInSospeso())),
+      serveRiavvio: this._serveIlRiavvio(caricata, voci.length),
       voci,
       centrali,
       zone,

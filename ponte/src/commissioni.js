@@ -143,6 +143,7 @@ import {
 } from "./chi-configura.js";
 import { CHIAVE_AUTOMAZIONI } from "../plancia/src/core/automazioni.js";
 import { COMANDI_DELLE_AUTOMAZIONI } from "./automazioni.js";
+import { COMANDI_COLLEGA } from "./collega.js";
 import { COMANDI_DELLE_INTEGRAZIONI } from "./integrazioni.js";
 import {
   COMANDI_ANTIFURTO,
@@ -1242,6 +1243,18 @@ export class Commissioni {
       if (!this.gdaauto) return no(id, "unknown_command", `non conosco ${tipo}`);
       return this.gdaauto.rispondi(detto);
     }
+    /* «Integrazioni», la prima pagina del Config (`ponte/collega/*`): le
+     * stesse regole delle nostre integrazioni qui sopra, anche dalla plancia
+     * dentro Home Assistant. Guardare e' libero; per aggiungere una marca di
+     * Home Assistant il Premium lo guarda lei (`collega.js`). */
+    if (COMANDI_COLLEGA.includes(tipo)) {
+      if (puoAmministrare !== true || ospite)
+        return no(id, "unauthorized", "le integrazioni le gestisce chi amministra la casa");
+      if (!this.collega) return no(id, "unknown_command", `non conosco ${tipo}`);
+      if (tipo === "ponte/collega/logo")
+        return this._logoDellIntegrazione(detto, { chiChiede, amministra, puoAmministrare });
+      return this.collega.rispondi(detto);
+    }
     /* I processori audio dal Config del pannello a muro (`ponte/audio/*`):
      * le stesse regole — un'integrazione in piu' cambia la casa intera,
      * quindi solo chi amministra e mai un ospite. */
@@ -1270,22 +1283,7 @@ export class Commissioni {
       if (tipo === "ponte/integrazioni/logo") {
         const vietato = this.integrazioni.vietato(detto, quale);
         if (vietato) return vietato;
-        const dominio = typeof detto.dominio === "string" ? detto.dominio.trim() : "";
-        const dove = ilMarchioDi(dominio);
-        if (!dove) return no(id, "invalid_format", "quale integrazione?");
-        const daCasa = await this._http(
-          {
-            id,
-            metodo: "GET",
-            percorso: `/api/brands/integration/${dominio.toLowerCase()}/icon.png`,
-            senzaGzip: true,
-          },
-          chiChiede,
-          amministra,
-          puoAmministrare,
-        );
-        if (daCasa?.success && daCasa.result?.stato === 200) return daCasa;
-        return this._logoDiFuori(id, `l'integrazione ${dominio}`, dove);
+        return this._logoDellIntegrazione(detto, { chiChiede, amministra, puoAmministrare });
       }
       return chi.rispondi(detto, quale);
     }
@@ -1940,6 +1938,28 @@ export class Commissioni {
     } finally {
       this._finito();
     }
+  }
+
+  /* Il logo di un'integrazione: prima Home Assistant, poi il catalogo dei
+   * marchi. Chi puo' chiederlo lo ha gia' guardato chi chiama. */
+  async _logoDellIntegrazione(detto, { chiChiede, amministra, puoAmministrare }) {
+    const id = detto?.id ?? null;
+    const dominio = typeof detto.dominio === "string" ? detto.dominio.trim() : "";
+    const dove = ilMarchioDi(dominio);
+    if (!dove) return no(id, "invalid_format", "quale integrazione?");
+    const daCasa = await this._http(
+      {
+        id,
+        metodo: "GET",
+        percorso: `/api/brands/integration/${dominio.toLowerCase()}/icon.png`,
+        senzaGzip: true,
+      },
+      chiChiede,
+      amministra,
+      puoAmministrare,
+    );
+    if (daCasa?.success && daCasa.result?.stato === 200) return daCasa;
+    return this._logoDiFuori(id, `l'integrazione ${dominio}`, dove);
   }
 
   /* Il segno preso fuori, dai marchi di Home Assistant.

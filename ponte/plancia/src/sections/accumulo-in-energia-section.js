@@ -23,10 +23,13 @@ import {
   EVENTO_APRI_ACCUMULO,
   ciSonoPacchi,
   paginaDellAccumulo,
+  righeComplete,
   vistaDellAccumulo,
 } from "./accumulo-section.js";
+import { capacitaMisurata, domandaDellaMisura } from "../core/salute-dell-accumulo.js";
 import { lettureDiCasa } from "./home-widgets-section.js";
 import {
+  chiediAHomeAssistant,
   doc,
   esc,
   installStyle,
@@ -44,6 +47,12 @@ const state = (root[KEY] ||= {
   firma: "",
   richiesto: false,
 });
+/* La capacità misurata di ogni pacco: si richiede al Recorder ogni sei ore, e
+ * dopo un no si riprova fra dieci minuti. */
+const misura = (state.misura ||= { firma: "", dopo: 0, inVolo: false, misure: null });
+const MISURA_OGNI = 6 * 3600000;
+const MISURA_RIPROVA = 10 * 60000;
+const MISURA_ATTESA = 30000;
 
 export const ACCUMULO_VIEW_ID = "view-batterie";
 
@@ -177,10 +186,48 @@ function vistaDiAdesso() {
   return vistaDellAccumulo(undefined, { casa });
 }
 
+function misuraLaCapacita() {
+  if (misura.inVolo) return;
+  const righe = righeComplete();
+  const adesso = Date.now();
+  const firma = righe
+    .map((r) => [r.entity, r.potenza, r.corrente, r.tensione, r.segno].join("|"))
+    .join("~");
+  if (misura.firma === firma && adesso < misura.dopo) return;
+  const domanda = domandaDellaMisura(righe, adesso);
+  if (!domanda) {
+    Object.assign(misura, { firma, dopo: adesso + MISURA_OGNI, misure: {} });
+    return;
+  }
+  if (misura.firma !== firma) misura.misure = null;
+  Object.assign(misura, { firma, inVolo: true });
+  chiediAHomeAssistant(domanda, MISURA_ATTESA)
+    .then(
+      (risposta) => {
+        misura.misure = Object.fromEntries(
+          righe.map((riga) => [riga.entity, capacitaMisurata(riga, risposta)]),
+        );
+        misura.dopo = Date.now() + MISURA_OGNI;
+      },
+      () => {
+        misura.misure ||= {};
+        misura.dopo = Date.now() + MISURA_RIPROVA;
+      },
+    )
+    .finally(() => {
+      misura.inVolo = false;
+      schedule();
+    });
+}
+
 function dipingi() {
   const dove = laVista()?.querySelector?.("#accumulo-wrap");
   if (!dove || !siVede()) return;
-  const markup = paginaDellAccumulo(vistaDiAdesso());
+  misuraLaCapacita();
+  const markup = paginaDellAccumulo(vistaDiAdesso(), {
+    misure: misura.misure,
+    misurando: misura.misure === null,
+  });
   if (state.firma === markup && dove.firstElementChild) return;
   state.firma = markup;
   dove.innerHTML = markup;
@@ -269,6 +316,14 @@ function installStyles() {
       overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     ${V} .dm-accu-dato b{font-family:Oswald,Inter,sans-serif;font-size:17px;font-weight:700;color:var(--text,#0f172a);white-space:nowrap}
     ${V} .dm-accu-dato small{font-size:10px;font-weight:750;color:var(--text-dim,#64748b)}
+
+    ${V} .dm-accu-salute{display:grid;gap:8px;min-width:0;padding-top:12px;border-top:1px solid var(--card-border,#e2e8f0);--tono:#16a34a}
+    ${V} .dm-accu-salute[data-tono="calo"]{--tono:#f59e0b}
+    ${V} .dm-accu-salute[data-tono="bassa"]{--tono:#dc2626}
+    ${V} .dm-accu-salute-barra{display:block;height:8px;border-radius:999px;background:color-mix(in srgb,var(--tono) 16%,var(--surface-3,#e2e8f0));overflow:hidden}
+    ${V} .dm-accu-salute-barra i{display:block;height:100%;width:calc(var(--pct) * 1%);border-radius:999px;background:var(--tono)}
+    ${V} .dm-accu-salute .dm-accu-dato small{line-height:1.3}
+    ${V} .dm-accu-nota{font-size:11.5px;font-weight:650;line-height:1.45;color:var(--text-dim,#64748b)}
 
     ${V} .dm-accu-sez{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:2px;font-size:12.5px;font-weight:900;color:var(--text,#0f172a)}
     ${V} .dm-accu-sez small{font-size:11px;font-weight:750;color:var(--text-dim,#64748b)}

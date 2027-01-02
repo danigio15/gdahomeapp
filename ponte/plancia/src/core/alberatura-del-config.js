@@ -47,6 +47,13 @@ const pulito = (valore) => String(valore ?? "").trim();
  * torna — poi la casa dal più grande al più piccolo, e in fondo il homelab.
  */
 export const FAMIGLIE = Object.freeze([
+  /* Quello che si collega alla casa: viene prima di scegliere cosa mostrare. */
+  Object.freeze({
+    chiave: "integrazioni",
+    glifo: "🔗",
+    it: "Integrazioni",
+    en: "Integrations",
+  }),
   /* Tutto ciò che riguarda la plancia, non la casa. */
   Object.freeze({
     chiave: "plancia",
@@ -118,6 +125,9 @@ export const FAMIGLIA_IGNOTA = "casa";
  * commenti dicono cosa c'è dentro, perché `sez3` da solo non lo dice a nessuno.
  */
 export const SCHEDE = Object.freeze({
+  /* ── 🔗 Integrazioni ────────────────────────────────────────────────── */
+  integrazioni: { famiglia: "integrazioni", posizione: 10 }, // Cosa si collega, per famiglia
+
   /* ── ⚙️ Plancia ─────────────────────────────────────────────────────── */
   visib: { famiglia: "plancia", posizione: 10 }, // Impostazioni, lingua, Assist
   sez0: { famiglia: "plancia", posizione: 20 }, // Home: i blocchi e il loro ordine
@@ -435,4 +445,16 @@ export function famiglieConSchede(schede = []) {
     ...voce,
     schede: perFamiglia.get(voce.chiave),
   }));
+}
+
+/**
+ * La scheda da cui il Config parte quando si apre: la prima della Plancia.
+ *
+ * Le Integrazioni stanno davanti nell'elenco, ma non è da lì che si parte:
+ * l'apertura è la pagina iniziale, e dietro resta la scheda di sempre.
+ */
+export function primaScheda(schede) {
+  const gruppi = famiglieConSchede(schede);
+  const gruppo = gruppi.find((uno) => uno.chiave !== "integrazioni") || gruppi[0];
+  return gruppo?.schede?.[0] || "";
 }

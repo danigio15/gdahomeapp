@@ -45,6 +45,7 @@ import {
   persistEnergyField,
   pickVehicle,
   prezzoMedioDelleFasce,
+  primaScheda,
   resolveRate,
   setKioskMode,
   sumEnergy,
@@ -54,7 +55,7 @@ import {
   vistaDelPezzo,
   vistaDellaScheda,
   visteDellaScheda
-} from "./chunk-D5WZGJPG.js";
+} from "./chunk-LQI5RRA6.js";
 import {
   BUILD_INFO,
   CHIAVE_MEDIA,
@@ -94,7 +95,7 @@ import {
   videoInPausa,
   volumeDopoIlPasso,
   waitForHostedBridge
-} from "./chunk-G2BJ2JUB.js";
+} from "./chunk-JJFUBTAC.js";
 import {
   flussoDaIstantanea,
   flussoInPausa,
@@ -934,7 +935,7 @@ function conLIndice(funzione) {
 function chiediLIndice() {
   if (pivotDellIndice) return Promise.resolve(true);
   if (indiceInArrivo) return indiceInArrivo;
-  indiceInArrivo = import("./source-index-GFBUABA6.js").then(
+  indiceInArrivo = import("./source-index-356RN5ED.js").then(
     (modulo) => {
       conLIndice(modulo.pivotKey);
       if (scheduledRoot) scheduleTranslation(scheduledRoot);
@@ -20222,7 +20223,7 @@ function partiDallaPlancia() {
   const dentro2 = fila();
   if (!dentro2) return false;
   const bottoni = linguette(dentro2).map((nodo) => clean(nodo.dataset.tab)).filter(Boolean);
-  const prima = famiglieConSchede(bottoni)[0]?.schede?.[0];
+  const prima = primaScheda(bottoni);
   if (!prima || schedaAttiva() === prima) return false;
   try {
     root.editorSwitch?.(prima);
