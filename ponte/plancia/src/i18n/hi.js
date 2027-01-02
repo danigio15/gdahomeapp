@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "बैटरी वोल्टेज (V)",
+  "Capacity and health are measured while the car charges": "क्षमता और स्वास्थ्य कार चार्ज होते समय मापे जाते हैं",
+  "Resistance is measured as you use the car": "प्रतिरोध कार के उपयोग के दौरान मापा जाता है",
   "The estimate starts after a few charges.": "अनुमान कुछ चार्ज के बाद शुरू होता है।",
   "Battery health": "बैटरी सेहत",
   "Battery health (estimate, %)": "बैटरी सेहत (अनुमान, %)",
@@ -86,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "24 घंटों में",
   "Parking brake (on/off)": "पार्किंग ब्रेक (चालू/बंद)",
   Period: "अवधि",
+  "Regenerative braking (kW)": "ब्रेक लगाने पर ऊर्जा वापसी (kW)",
   "Power in use (kW)": "उपयोग में पावर (kW)",
   "Power outlet, V2L (on/off)": "बाहरी सॉकेट, V2L (चालू/बंद)",
   "quiet ${quando}": "शांत ${quando}",

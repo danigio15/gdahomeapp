@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "电池电压 (V)",
+  "Capacity and health are measured while the car charges": "容量和健康度在车辆充电时测量",
+  "Resistance is measured as you use the car": "内阻在用车过程中测量",
   "The estimate starts after a few charges.": "几次充电后开始估算。",
   "Battery health": "电池健康",
   "Battery health (estimate, %)": "电池健康（估算，%）",
@@ -86,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "24 小时内",
   "Parking brake (on/off)": "驻车制动（开/关）",
   Period: "时段",
+  "Regenerative braking (kW)": "制动能量回收 (kW)",
   "Power in use (kW)": "当前功率（kW）",
   "Power outlet, V2L (on/off)": "对外放电，V2L（开/关）",
   "quiet ${quando}": "安静 ${quando}",

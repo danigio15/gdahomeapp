@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "Akü gerilimi (V)",
+  "Capacity and health are measured while the car charges": "Kapasite ve sağlık, araç şarj olurken ölçülür",
+  "Resistance is measured as you use the car": "Direnç, aracı kullandıkça ölçülür",
   "The estimate starts after a few charges.": "Tahmin birkaç şarjdan sonra başlar.",
   "Battery health": "Batarya sağlığı",
   "Battery health (estimate, %)": "Batarya sağlığı (tahmini, %)",
@@ -86,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "24 saatte",
   "Parking brake (on/off)": "El freni (çekili/bırakılmış)",
   Period: "Dönem",
+  "Regenerative braking (kW)": "Frenlemede geri kazanım (kW)",
   "Power in use (kW)": "Kullanılan güç (kW)",
   "Power outlet, V2L (on/off)": "Dış priz, V2L (açık/kapalı)",
   "quiet ${quando}": "sessiz ${quando}",

@@ -14,6 +14,14 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.59
+
+- **Auto: la frenata che recupera non è più scambiata per una ricarica.** Mentre recupera in frenata l'auto manda lo stesso segnale di quando è attaccata alla presa, con la corrente che entra in batteria. Se l'ultima lettura arrivava appena parcheggiata, restava «In carica» con qualche decimo di kW e nessun cavo. Ora per dirsi in carica l'auto dev'essere ferma in P e deve esserci la spina, o una corrente da ricarica vera.
+- **Auto: tre potenze separate.** Quella che l'auto sta usando, quella che recupera in frenata — nuova, fra gli «Altri dati» — e quella che arriva dal cavo: ognuna per conto suo, e a zero quando non è il suo momento.
+- **Auto: una lettura vecchia non vale più come se fosse di adesso.** Quando l'auto si addormenta continua ad arrivare la sua ultima lettura. Ora, se tace da un quarto d'ora, non risulta più in carica e i kW vanno a zero.
+- **Auto: la «Salute batteria» mostra sempre tutte e tre le caselle.** Con la sola resistenza già misurata, capacità e salute non comparivano affatto. Ora ci sono, e sotto si legge a che punto è la misura: quanta batteria si è già vista caricare, sul 30% che serve.
+- **Auto: capacità e salute arrivano prima.** Una pausa della colonnina, un silenzio dell'auto o un riavvio di Home Assistant facevano buttare via la ricarica che si stava misurando. Ora non si perde, e quella in corso conta già, senza aspettare di staccare il cavo.
+
 ## 2.0.58
 
 - **Auto: la «Salute batteria» adesso c'è davvero, in «Stato auto».** Il blocco era stato aggiunto solo alla pagina Auto di prima, e chi usa la pagina nuova — cioè quasi tutti — non poteva vederlo, qualunque cosa fosse configurata. Ora la pagina nuova lo mostra: capacità, salute e resistenza, ognuna col suo storico al tocco, e «La stima parte dopo qualche ricarica» finché i numeri non ci sono.

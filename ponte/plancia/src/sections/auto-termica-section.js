@@ -973,6 +973,7 @@ function pilloleDellAuto(lettura, tipo) {
 const MOMENTANEE = new Set([
   "dm.ev_velocita",
   "dm.ev_potenza_istantanea",
+  "dm.ev_potenza_recupero",
   "dm.ev_potenza_riscaldatore",
   "dm.ev_potenza_ricarica",
   "dm.ev_tempo_ricarica",

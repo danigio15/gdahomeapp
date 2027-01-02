@@ -46,6 +46,11 @@ const DISPOSITIVO = [
     translation_key: "resistenza_batteria",
   },
   {
+    entity_id: "sensor.la_mia_auto_potenza_recupero",
+    platform: "gdaauto",
+    translation_key: "potenza_recupero",
+  },
+  {
     entity_id: "sensor.la_mia_auto_odometro",
     platform: "gdaauto",
     translation_key: "odometro",

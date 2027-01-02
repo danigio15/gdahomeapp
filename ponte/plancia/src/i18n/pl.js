@@ -12,6 +12,8 @@
 
 export default Object.freeze({
   "Battery voltage (V)": "Napięcie akumulatora (V)",
+  "Capacity and health are measured while the car charges": "Pojemność i kondycja są mierzone podczas ładowania auta",
+  "Resistance is measured as you use the car": "Rezystancja jest mierzona podczas używania auta",
   "The estimate starts after a few charges.": "Szacowanie zacznie się po kilku ładowaniach.",
   "Battery health": "Kondycja akumulatora",
   "Battery health (estimate, %)": "Kondycja akumulatora (szacunek, %)",
@@ -86,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "w ciągu 24 godzin",
   "Parking brake (on/off)": "Hamulec postojowy (zaciągnięty/zwolniony)",
   Period: "Okres",
+  "Regenerative braking (kW)": "Odzysk przy hamowaniu (kW)",
   "Power in use (kW)": "Moc w użyciu (kW)",
   "Power outlet, V2L (on/off)": "Gniazdo zewnętrzne, V2L (wł./wył.)",
   "quiet ${quando}": "cisza ${quando}",

@@ -27,6 +27,7 @@ import {
   codiceDellaRicarica,
   laCorrenteDecide,
 } from "../core/stato-della-ricarica.js";
+import { marciaDalloStato } from "../core/auto-termica.js";
 import { inKilowatt } from "../core/il-tempo-della-ricarica.js";
 import { voceDiAdesso, vociDelTarget } from "../core/le-voci-del-target.js";
 import { ragioneDelRifiuto } from "../core/vehicle-model.js";
@@ -118,8 +119,11 @@ export function codiceDellaRicaricaAdesso() {
 }
 
 /* La potenza che l'auto dice di prendere (GdAAuto e le integrazioni dei
- * costruttori), in watt. */
+ * costruttori), in watt. In marcia no: quei kW sono la frenata che recupera. */
 function wattDellAuto() {
+  const velocita = Number.parseFloat(clean(liveState("dm.ev_velocita")?.state));
+  const marcia = marciaDalloStato(liveState("dm.ev_marcia")?.state);
+  if (velocita > 0 || ["D", "R", "N"].includes(marcia)) return null;
   const stato = liveState("dm.ev_potenza_ricarica");
   const kilowatt = inKilowatt(stato?.state, stato?.attributes?.unit_of_measurement);
   return kilowatt === null ? null : kilowatt * 1000;

@@ -18,7 +18,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { letturaTermica, saluteStimabile, saluteDellaBatteria } from "../src/core/auto-termica.js";
+import {
+  letturaTermica,
+  misureDellaSalute,
+  saluteStimabile,
+  saluteDellaBatteria,
+} from "../src/core/auto-termica.js";
 
 const leggi = (rel) => readFile(new URL(rel, import.meta.url), "utf8");
 
@@ -56,6 +61,47 @@ test("con le tre stime il blocco si riempie", () => {
   );
   assert.equal(saluteStimabile(lettura), true);
   assert.equal(saluteDellaBatteria(lettura).length, 3);
+});
+
+/* «Continua a non uscire tutto il blocco»: con la resistenza gia' misurata le
+ * altre due caselle sparivano, invece di dire a che punto erano. */
+test("con la sola resistenza le altre due dicono a che punto sono", () => {
+  const mappa = {
+    "dm.ev_tensione_batteria": "sensor.volt_pacco",
+    "dm.ev_capacita_stimata": "sensor.capacita",
+    "dm.ev_salute_batteria": "sensor.salute",
+    "dm.ev_resistenza_batteria": "sensor.resistenza",
+  };
+  const inMisura = { state: "unknown", attributes: { misurati: 12, necessari: 30 } };
+  const misure = misureDellaSalute(
+    letturaTermica(mappa, {
+      "sensor.volt_pacco": { state: "401" },
+      "sensor.capacita": inMisura,
+      "sensor.salute": inMisura,
+      "sensor.resistenza": { state: "41", attributes: { unit_of_measurement: "mΩ" } },
+    }),
+  );
+  assert.deepEqual(
+    misure.map(({ chi, valore, misura }) => [chi, valore, misura]),
+    [
+      ["capacita", null, { misurati: 12, necessari: 30 }],
+      ["salute", null, { misurati: 12, necessari: 30 }],
+      ["resistenza", 41, null],
+    ],
+  );
+  /* Un'auto che da' la salute e non ha la resistenza non la promette. */
+  const sola = letturaTermica(
+    { "dm.ev_salute_batteria": "sensor.salute" },
+    { "sensor.salute": { state: "96" } },
+  );
+  assert.deepEqual(misureDellaSalute(sola).map(({ chi }) => chi), ["salute"]);
+  /* Senza niente, niente carta; coi soli volt, le tre caselle che aspettano. */
+  assert.deepEqual(misureDellaSalute(letturaTermica({}, {})), []);
+  const volt = letturaTermica(
+    { "dm.ev_tensione_batteria": "sensor.volt_pacco" },
+    { "sensor.volt_pacco": { state: "401" } },
+  );
+  assert.equal(misureDellaSalute(volt).length, 3);
 });
 
 test("salvare l'auto in uso non porta via la colonnina (EVCC e ricarica notturna)", async () => {

@@ -61,6 +61,7 @@ export const CHIAVI_DI_GDAAUTO = Object.freeze([
   ["batteria_in_riscaldamento", "dm.ev_batteria_in_riscaldamento"],
   ["velocita", "dm.ev_velocita"],
   ["potenza", "dm.ev_potenza_istantanea"],
+  ["potenza_recupero", "dm.ev_potenza_recupero"],
   ["odometro", "dm.ev_odometro"],
   ["autonomia_nominale", "dm.ev_autonomia_nominale"],
   ["stato_ricarica", "dm.ev_stato_ricarica"],
@@ -779,6 +780,7 @@ export const CASELLE_RECUPERABILI = Object.freeze([
   "dm.ev_capacita_stimata",
   "dm.ev_salute_batteria",
   "dm.ev_resistenza_batteria",
+  "dm.ev_potenza_recupero",
 ]);
 
 const DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) => CASELLE_RECUPERABILI.includes(ref));
