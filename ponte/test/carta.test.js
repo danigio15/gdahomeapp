@@ -405,6 +405,43 @@ test("la tessera risponde alla pagina che chiede il codice, e a nessun altro", (
   assert.equal(mandati.length, 1);
 });
 
+/* «Guarda hamburger per aprire menu laterale, mettilo bene»: la pagina che ha
+ * il suo tasto nell'insegna lo chiede, e quello che galleggia si toglie. */
+test("la pagina si prende il tasto del menu, e quando lo premono apre Home Assistant", () => {
+  const { finestra } = unBrowser();
+  const Riquadro = finestra.customElements.get("gdahome-riquadro");
+  const tessera = Object.create(Riquadro.prototype);
+  /* Anche senza codice nelle opzioni: il menu non c'entra con la chiave. */
+  tessera._config = { dove: "https://quadro.gdahome.org/console/", chiave: "" };
+  const mandati = [];
+  const dentro = { postMessage: (detto, origine) => mandati.push([detto, origine]) };
+  const tasto = { hidden: false };
+  tessera.shadowRoot = {
+    querySelector: (quale) => (quale === ".menu" ? tasto : { contentWindow: dentro }),
+  };
+  let aperto = 0;
+  tessera._apriIlMenu = () => (aperto += 1);
+  const dice = (gdahome, origin = "https://quadro.gdahome.org", source = dentro) =>
+    tessera._rispondiAllaPagina({ data: { gdahome }, origin, source });
+
+  /* Un'altra origine o un'altra finestra: niente. */
+  dice("menu?", "https://altro.example");
+  dice("menu!", "https://altro.example");
+  dice("menu!", "https://quadro.gdahome.org", { postMessage() {} });
+  assert.equal(tasto.hidden, false);
+  assert.equal(aperto, 0);
+  assert.equal(mandati.length, 0);
+
+  dice("menu?");
+  assert.equal(tasto.hidden, true);
+  assert.equal(
+    JSON.stringify(mandati),
+    JSON.stringify([[{ gdahome: "menu" }, "https://quadro.gdahome.org"]]),
+  );
+  dice("menu!");
+  assert.equal(aperto, 1);
+});
+
 /* «Le 3 linee per tornare in HA»: su Chrome e sull'app per Mac non facevano
  * niente, su iPhone e Android si' (#35).
  *

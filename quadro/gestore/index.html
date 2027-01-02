@@ -293,6 +293,32 @@
         padding-inline-start: 56px;
       }
 
+      /* Il tasto del menu di Home Assistant, dentro l'insegna accanto al
+         marchio: c'e' quando la tessera che ci contiene ce lo lascia
+         (`data-menu`). Prima galleggiava sopra la pagina. */
+      .menu-di-casa {
+        display: none;
+      }
+
+      :root[data-menu] .menu-di-casa {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.09);
+        color: #fff;
+        cursor: pointer;
+      }
+
+      .menu-di-casa svg {
+        width: 22px;
+        height: 22px;
+      }
+
       .tondo {
         width: 44px;
         height: 44px;
@@ -5904,6 +5930,18 @@
         }
       }
 
+      /* Un tablet, un pieghevole aperto: «Abbonamenti e licenze» usciva dal
+         suo tasto. Finche' la barra sta in cima, le parole corte. */
+      @media (max-width: 74.99rem) {
+        .barra .lunga {
+          display: none;
+        }
+
+        .barra .corta {
+          display: inline;
+        }
+      }
+
       @media (max-width: 47.99rem) {
         /* Sette linguette, in due righe da quattro: le parole corte. */
         .barra {
@@ -7209,9 +7247,26 @@
         <!-- L'insegna: il logo di GdAHome, quello dell'app. Questa pagina e' di
              chi tiene il quadro, e il marchio e' il suo; nel cruscotto degli
              installatori no, li' il tondo resta. Il tasto del menu di Home
-             Assistant galleggia in cima a sinistra: lo spazio glielo lascia
-             `.testata`. -->
+             Assistant sta qui accanto; se la tessera non ce lo lascia
+             galleggia in cima a sinistra, e lo spazio glielo fa `.testata`. -->
         <div class="testata">
+          <button
+            type="button"
+            class="menu-di-casa"
+            id="menu-di-casa"
+            aria-label="Apri il menu di Home Assistant"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
           <img class="insegna-logo" src="../marchio/gdahome.png" alt="" width="54" height="54" />
           <div class="nomi">
             <h1><span>Gestione</span> GdAHome</h1>
@@ -13331,15 +13386,28 @@
       let FILTRO_RICEVUTE = "tutte";
       let ANNO_RICEVUTE = "";
 
-      function leRicevuteTutte() {
-        const tutte = RICEVUTE.ricevute;
-        const anno = oggiComeGiorno().slice(0, 4);
-        const dellAnno = tutte.filter((una) => String(una.del).startsWith(anno));
+      /* «Se clicco 2026 mi deve far vedere gli importi del 2026.» I quattro
+       * riquadri contano le ricevute dell'anno scelto, le stesse che si
+       * leggono sotto; con «Ogni anno», tutte. */
+      function iContiDelleRicevute(ricevute, anno) {
+        const sue = anno ? ricevute.filter((una) => String(una.del).startsWith(anno)) : ricevute;
         const somma = (lista, quale) =>
           lista.reduce((fin, una) => fin + (Number(una[quale]) || 0), 0);
-        const pagate = dellAnno.filter((una) => una.pagataIl);
-        const daIncassare = tutte.filter((una) => !una.pagataIl);
-        const lordo = somma(dellAnno, "lordo");
+        const pagate = sue.filter((una) => una.pagataIl);
+        const daIncassare = sue.filter((una) => !una.pagataIl);
+        return {
+          emesse: sue.length,
+          lordo: somma(sue, "lordo"),
+          pagate: pagate.length,
+          incassato: somma(pagate, "netto"),
+          aperte: daIncassare.length,
+          daIncassare: somma(daIncassare, "netto"),
+          ritenute: somma(sue, "trattenuta"),
+        };
+      }
+
+      function leRicevuteTutte() {
+        const tutte = RICEVUTE.ricevute;
         const grande = (icona, etichetta, valore, dettaglio) => `
           <div class="numerone" data-segno="${testo(icona)}">
             <span class="etichetta">${LE_ICONE[icona]}${testo(etichetta)}</span>
@@ -13351,6 +13419,13 @@
         const diQuellAnno = ANNO_RICEVUTE
           ? tutte.filter((una) => String(una.del).startsWith(ANNO_RICEVUTE))
           : tutte;
+        /* Con un anno solo non ci sono pastiglie da premere: l'anno e' quello. */
+        const anno =
+          ANNO_RICEVUTE || (anni.length > 1 ? "" : anni[0] || oggiComeGiorno().slice(0, 4));
+        const conti = iContiDelleRicevute(tutte, anno);
+        const quando = anno ? "nel " + anno : "in tutto";
+        /* Il tetto e' di un anno: sommando gli anni non vuol dire niente. */
+        const oltre = anno && conti.lordo > IL_TETTO_DELL_ANNO;
         const viste = diQuellAnno.filter((una) =>
           FILTRO_RICEVUTE === "da-incassare"
             ? !una.pagataIl
@@ -13375,10 +13450,10 @@
             </div>
           </div>
           <div class="griglia griglia-4">
-            ${/* già HTML */ grande("ricevuta", "Emesse nel " + anno, String(dellAnno.length), "lordo " + gliEuro(lordo) + (lordo > IL_TETTO_DELL_ANNO ? ": sopra i " + gliEuro(IL_TETTO_DELL_ANNO) : ""))}
-            ${/* già HTML */ grande("ok", "Incassato nel " + anno, gliEuro(somma(pagate, "netto")), plurale(pagate.length, "ricevuta pagata", "ricevute pagate"))}
-            ${/* già HTML */ grande("euro", "Da incassare", gliEuro(somma(daIncassare, "netto")), daIncassare.length ? plurale(daIncassare.length, "ricevuta", "ricevute") + ", di ogni anno" : "niente in sospeso")}
-            ${/* già HTML */ grande("libro", "Ritenute nel " + anno, gliEuro(somma(dellAnno, "trattenuta")), "le versa chi ti paga, a tuo nome")}
+            ${/* già HTML */ grande("ricevuta", "Emesse " + quando, String(conti.emesse), "lordo " + gliEuro(conti.lordo) + (oltre ? ": sopra i " + gliEuro(IL_TETTO_DELL_ANNO) : ""))}
+            ${/* già HTML */ grande("ok", "Incassato " + quando, gliEuro(conti.incassato), plurale(conti.pagate, "ricevuta pagata", "ricevute pagate"))}
+            ${/* già HTML */ grande("euro", "Da incassare " + quando, gliEuro(conti.daIncassare), conti.aperte ? plurale(conti.aperte, "ricevuta", "ricevute") : "niente in sospeso")}
+            ${/* già HTML */ grande("libro", "Ritenute " + quando, gliEuro(conti.ritenute), "le versa chi ti paga, a tuo nome")}
           </div>
           <section class="riquadro larga" style="margin-top: 14px">
             ${
@@ -15136,6 +15211,20 @@
         }
         void apri();
       });
+
+      /* Il tasto del menu: si chiede alla tessera di Home Assistant che ci
+       * contiene di lasciarcelo, e sta nell'insegna. Se non risponde (un
+       * add-on di prima) il suo resta dov'era, e lo spazio pure. */
+      if (window.parent !== window) {
+        const aChiCiTiene = (gdahome) => window.parent.postMessage({ gdahome }, "*");
+        addEventListener("message", (evento) => {
+          if (evento.source !== window.parent || evento.data?.gdahome !== "menu") return;
+          delete document.documentElement.dataset.dentro;
+          document.documentElement.dataset.menu = "sì";
+        });
+        document.getElementById("menu-di-casa").onclick = () => aChiCiTiene("menu!");
+        aChiCiTiene("menu?");
+      }
     </script>
   </body>
 </html>

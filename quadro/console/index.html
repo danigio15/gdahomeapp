@@ -302,6 +302,32 @@
         padding-inline-start: 56px;
       }
 
+      /* Il tasto del menu di Home Assistant, dentro l'insegna accanto al
+         marchio: c'e' quando la tessera che ci contiene ce lo lascia
+         (`data-menu`). Prima galleggiava sopra la pagina. */
+      .menu-di-casa {
+        display: none;
+      }
+
+      :root[data-menu] .menu-di-casa {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.09);
+        color: #fff;
+        cursor: pointer;
+      }
+
+      .menu-di-casa svg {
+        width: 22px;
+        height: 22px;
+      }
+
       .tondo {
         width: 44px;
         height: 44px;
@@ -3391,6 +3417,18 @@
         }
       }
 
+      /* Un tablet, un pieghevole aperto: i filtri vanno sotto l'anello,
+         larghi quanto la scheda. Di fianco «da verificare» si troncava. */
+      @media screen and (min-width: 48rem) and (max-width: 74.99rem) {
+        .anello-scheda {
+          grid-template-columns: auto minmax(0, 1fr);
+        }
+
+        .anello-scheda .file {
+          grid-column: 1 / -1;
+        }
+      }
+
       @media screen and (max-width: 47.99rem) {
         body {
           padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
@@ -3414,19 +3452,19 @@
 
         /* Col tasto del menu accanto il nome non ci sta: «Aggiorna» diventa il
            suo segno, e la parola resta per chi legge con le orecchie. */
-        :root[data-dentro] .testata {
+        :root:is([data-dentro], [data-menu]) .testata {
           gap: 12px;
         }
 
-        :root[data-dentro] header .nomi p {
+        :root:is([data-dentro], [data-menu]) header .nomi p {
           white-space: nowrap;
         }
 
-        :root[data-dentro] header .vivo {
+        :root:is([data-dentro], [data-menu]) header .vivo {
           padding: 9px 12px;
         }
 
-        :root[data-dentro] header .vivo span {
+        :root:is([data-dentro], [data-menu]) header .vivo span {
           position: absolute;
           width: 1px;
           height: 1px;
@@ -3434,7 +3472,7 @@
           clip-path: inset(50%);
         }
 
-        :root[data-dentro] header .vivo::after {
+        :root:is([data-dentro], [data-menu]) header .vivo::after {
           content: "↻";
           font-size: 1.1rem;
           line-height: 1;
@@ -3564,6 +3602,23 @@
              lo riempie `disegna()`, perche' dipende da chi ha aperto la
              pagina e questo file e' lo stesso per tutti. -->
         <div class="testata">
+          <button
+            type="button"
+            class="menu-di-casa"
+            id="menu-di-casa"
+            aria-label="Apri il menu di Home Assistant"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
           <div class="tondo" id="tondo" aria-hidden="true">
             <img class="suoMarchio" id="suo-marchio" alt="" hidden />
             <span id="sigla">gd</span>
@@ -7466,6 +7521,20 @@
         }
         void apri();
       });
+
+      /* Il tasto del menu: si chiede alla tessera di Home Assistant che ci
+       * contiene di lasciarcelo, e sta nell'insegna. Se non risponde (un
+       * add-on di prima) il suo resta dov'era, e lo spazio pure. */
+      if (window.parent !== window) {
+        const aChiCiTiene = (gdahome) => window.parent.postMessage({ gdahome }, "*");
+        addEventListener("message", (evento) => {
+          if (evento.source !== window.parent || evento.data?.gdahome !== "menu") return;
+          delete document.documentElement.dataset.dentro;
+          document.documentElement.dataset.menu = "sì";
+        });
+        document.getElementById("menu-di-casa").onclick = () => aChiCiTiene("menu!");
+        aChiCiTiene("menu?");
+      }
 
       /* Il biglietto dall'app (`riquadro/sul_telefono.dart`). Dal telefono il
        * tasto «Apri nel browser» apre un browser che non e' il nostro, e a

@@ -597,9 +597,10 @@ class RiquadroDiGdahome extends HTMLElement {
    * deve venire dal riquadro di questa tessera e dall'origine del quadro,
    * e il codice torna a quell'origine e a nessun'altra. */
   _rispondiAllaPagina(evento) {
-    if (!evento || evento.data?.gdahome !== "chiave?") return;
+    const detto = evento?.data?.gdahome;
+    if (detto !== "chiave?" && detto !== "menu?" && detto !== "menu!") return;
     const chiave = String(this._config?.chiave || "");
-    if (!chiave) return;
+    if (detto === "chiave?" && !chiave) return;
     let origine = "";
     try {
       origine = new URL(this._config.dove).origin;
@@ -609,7 +610,21 @@ class RiquadroDiGdahome extends HTMLElement {
     if (evento.origin !== origine) return;
     const riquadro = this.shadowRoot?.querySelector?.("iframe");
     if (!riquadro || evento.source !== riquadro.contentWindow) return;
+    /* «Mettilo bene»: il tasto del menu, galleggiando qui sopra, cadeva a
+     * cavallo del bordo dell'insegna. La pagina che sa disegnarselo lo chiede
+     * (`menu?`): il nostro si toglie, e quando lo premono ce lo dice
+     * (`menu!`). Una pagina che non lo chiede si tiene questo. */
+    if (detto === "menu!") {
+      this._apriIlMenu();
+      return;
+    }
     try {
+      if (detto === "menu?") {
+        const tasto = this.shadowRoot.querySelector(".menu");
+        if (tasto) tasto.hidden = true;
+        evento.source.postMessage({ gdahome: "menu" }, origine);
+        return;
+      }
       evento.source.postMessage({ gdahome: "chiave", chiave }, origine);
     } catch (_errore) {
       /* La pagina se n'e' andata: niente da dire a nessuno. */
@@ -694,7 +709,10 @@ class RiquadroDiGdahome extends HTMLElement {
            su un telefono se lo mangerebbe la tacca. */
         .menu {
           position: absolute;
-          top: calc(8px + env(safe-area-inset-top, 0px));
+          /* Lo spazio della barra di stato, meno quello che Home Assistant ha
+             gia' lasciato sopra di noi (\`--sopra\`): contato due volte il tasto
+             scendeva in mezzo alla pagina. */
+          top: calc(8px + max(0px, env(safe-area-inset-top, 0px) - var(--sopra, 0px)));
           /* A sinistra, dove sta l'hamburger di Home Assistant: chi lo cerca
              lo cerca li'.
              C'e' stato un giro a destra, perche' a sinistra si sedeva sopra il
@@ -714,6 +732,7 @@ class RiquadroDiGdahome extends HTMLElement {
           color: var(--primary-text-color, #212121);
           box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
         }
+        .menu[hidden] { display: none; }
         .menu:hover { filter: brightness(0.95); }
         .menu svg { width: 22px; height: 22px; display: block; }
       </style>
@@ -731,7 +750,11 @@ class RiquadroDiGdahome extends HTMLElement {
        finirebbe in mezzo all'HTML, e un indirizzo in mezzo all'HTML e' un
        indirizzo che prima o poi porta dentro qualcos'altro. */
     const riquadro = this.shadowRoot.querySelector("iframe");
-    riquadro.addEventListener("load", () => this._consegnaLaChiave());
+    riquadro.addEventListener("load", () => {
+      const sopra = Math.max(0, Math.round(this.getBoundingClientRect?.().top || 0));
+      this.style?.setProperty?.("--sopra", `${sopra}px`);
+      this._consegnaLaChiave();
+    });
     riquadro.src = dove;
     this._disegnata = dove;
   }

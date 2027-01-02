@@ -14,6 +14,10 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.1.1
+
+- **Pagina dell'add-on: le schede in alto ci stanno tutte.** Su un tablet, un pieghevole aperto o col testo ingrandito, «Avanzate» usciva dal riquadro e tutta la pagina scorreva di lato, tagliata a sinistra. Ora su quegli schermi l'icona sta sopra la parola, in una riga sola.
+
 ## 2.1.0
 
 - **Integrazioni: un posto solo per collegare la casa.** È la prima voce del Config. Auto e moto, centrali antifurto, inverter e batterie, elettrodomestici, clima, luci, telecamere e il resto, divisi per famiglia: si tocca la famiglia, poi la marca, e si risponde alle domande. Alla fine «Scegli cosa mostrare» porta nella sezione giusta.
