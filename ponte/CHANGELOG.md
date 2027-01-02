@@ -14,6 +14,15 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.1.0
+
+- **Integrazioni: un posto solo per collegare la casa.** È la prima voce del Config. Auto e moto, centrali antifurto, inverter e batterie, elettrodomestici, clima, luci, telecamere e il resto, divisi per famiglia: si tocca la famiglia, poi la marca, e si risponde alle domande. Alla fine «Scegli cosa mostrare» porta nella sezione giusta.
+- **Integrazioni: si cerca per marca o per cosa.** «Lavatrice» trova tutte le marche che ne fanno una. Di ogni marca si legge se funziona in casa o se passa da internet.
+- **Integrazioni: si vede come sta quello che è collegato.** Quante cose ci sono, quali non rispondono o chiedono di rientrare, e quelle già trovate in rete che aspettano solo una conferma. Da lì si ricaricano, si cambiano le opzioni e si scollegano.
+- **Integrazioni: si legge chi le scrive.** Quelle col segno «GdAHome» sono nostre, viaggiano nell'add-on e sono libere; le altre sono di Home Assistant, e collegarle da qui è di GdAHome Premium. Cercarle e guardarle è per tutti quelli che amministrano Home Assistant.
+- **Batterie del fotovoltaico: salute e capacità reale.** In Energia › Batterie ogni pacco dice quanto tiene davvero. Se il BMS pubblica la salute si usa quella; se no si stima dalle scariche degli ultimi 60 giorni, e c'è scritto «stima»: vale quanto la percentuale del BMS. Per la salute stimata serve la capacità scritta sull'etichetta, in Ah o in kWh, nella scheda delle batterie nel Config.
+- **La pagina dell'add-on ha un aspetto nuovo**, col logo di GdAHome, sul telefono e sul computer.
+
 ## 2.0.59
 
 - **Auto: la frenata che recupera non è più scambiata per una ricarica.** Mentre recupera in frenata l'auto manda lo stesso segnale di quando è attaccata alla presa, con la corrente che entra in batteria. Se l'ultima lettura arrivava appena parcheggiata, restava «In carica» con qualche decimo di kW e nessun cavo. Ora per dirsi in carica l'auto dev'essere ferma in P e deve esserci la spina, o una corrente da ricarica vera.
