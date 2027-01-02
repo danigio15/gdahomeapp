@@ -14,6 +14,10 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.55
+
+- **Il blocco «Salute batteria» si vede subito, anche prima delle stime.** Finora il blocco nasceva solo quando i tre dati c'erano già, e dopo qualche ricarica: chi aveva appena collegato l'auto non lo vedeva e non sapeva che stava arrivando. Ora, se l'auto manda la tensione del pacco — il segno che la stima si potrà fare — il blocco compare lo stesso, con la barra spenta e la riga «La stima parte dopo qualche ricarica», e i numeri si riempiono da soli quando ci sono. Per un'auto che quella tensione non la dà, il blocco non compare affatto.
+
 ## 2.0.54
 
 - **La salute della batteria, a colpo d'occhio nella pagina Auto.** I tre dati sulla salute del pacco — la capacità stimata in kWh, la salute in percento e la resistenza interna — prima finivano in fondo, fra gli «Altri dati». Ora hanno il loro blocco nella pagina Auto: una barra che mostra a che punto è la salute e le tre cifre accanto, una di fianco all'altra. Nasce solo quando l'auto li dà, e resta pulito quando non ci sono.

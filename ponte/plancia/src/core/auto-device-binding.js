@@ -48,6 +48,10 @@ export const CHIAVI_DI_GDAAUTO = Object.freeze([
   ["capacita_stimata", "dm.ev_capacita_stimata"],
   ["salute_batteria", "dm.ev_salute_batteria"],
   ["resistenza_batteria", "dm.ev_resistenza_batteria"],
+  /* La tensione del pacco: non si mostra da sola, ma dice che l'auto manda i
+   * volt del pacco, e quindi che la salute si potra' stimare. Col pacco che
+   * parla ma la stima non ancora pronta, la card nasce lo stesso, in attesa. */
+  ["tensione_batteria", "dm.ev_tensione_batteria"],
   ["consumo_medio", "dm.ev_consumo_medio"],
   ["temperatura_esterna", "dm.ev_temperatura_esterna"],
   ["temperatura_batteria", "dm.ev_temperatura_batteria"],

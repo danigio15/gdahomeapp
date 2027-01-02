@@ -11,6 +11,8 @@
  */
 
 export default Object.freeze({
+  "Battery voltage (V)": "बैटरी वोल्टेज (V)",
+  "The estimate starts after a few charges.": "अनुमान कुछ चार्ज के बाद शुरू होता है।",
   "Battery health": "बैटरी सेहत",
   "Battery health (estimate, %)": "बैटरी सेहत (अनुमान, %)",
   "Battery internal resistance (mΩ)": "बैटरी आंतरिक प्रतिरोध (mΩ)",

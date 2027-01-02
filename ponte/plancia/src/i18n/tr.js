@@ -11,6 +11,8 @@
  */
 
 export default Object.freeze({
+  "Battery voltage (V)": "Akü gerilimi (V)",
+  "The estimate starts after a few charges.": "Tahmin birkaç şarjdan sonra başlar.",
   "Battery health": "Batarya sağlığı",
   "Battery health (estimate, %)": "Batarya sağlığı (tahmini, %)",
   "Battery internal resistance (mΩ)": "Batarya iç direnci (mΩ)",
