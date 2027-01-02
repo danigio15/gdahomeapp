@@ -539,6 +539,23 @@ function caricaCampiDaProfilo(auto) {
   return true;
 }
 
+/* Le caselle appena recuperate, scritte anche nei campi se il Config e' aperto
+ * su quell'auto: il «Salva auto» rilegge i campi, e uno rimasto vuoto si
+ * riporterebbe via la casella. Un campo gia' compilato non si tocca. */
+export function mostraLeCaselleRecuperate(uid, caselle = {}) {
+  const contenitore = doc?.getElementById("ed-body");
+  const aperta = contenitore && editedVehicle();
+  if (!aperta || uidDi(aperta) !== uid) return 0;
+  const vuoti = new Set(
+    [...contenitore.querySelectorAll('input.ed-slot-in[data-ref^="dm.ev_"]')]
+      .filter((campo) => !clean(campo.value))
+      .map((campo) => clean(campo.dataset.ref)),
+  );
+  return scriviNeiCampi(contenitore, (ref) =>
+    vuoti.has(ref) && caselle[ref] ? caselle[ref] : null,
+  );
+}
+
 /* ── the two photos, in the configuration ──────────────────────────────── */
 
 /* The vendored EV form has one field for one photo. It stays in the document —

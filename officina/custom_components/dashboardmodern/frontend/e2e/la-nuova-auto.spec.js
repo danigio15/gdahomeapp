@@ -618,6 +618,60 @@ test("viaggi e stato dell'auto", async ({ page }, testInfo) => {
   await foto(page, `stato-dark-${testInfo.project.name}`);
 });
 
+/* «Non vedo il blocco nuovo»: la casella della tensione era piena e salvata, e
+ * la carta «Salute batteria» non usciva lo stesso — la disegnava solo la pagina
+ * classica, e questa la perdeva. */
+const SALUTE = {
+  "dm.ev_tensione_batteria": ["sensor.byd_tensione", "401", "V"],
+  "dm.ev_capacita_stimata": ["sensor.byd_capacita_stimata", "58.4", "kWh"],
+  "dm.ev_salute_batteria": ["sensor.byd_salute", "96", "%"],
+  "dm.ev_resistenza_batteria": ["sensor.byd_resistenza", "41", "mΩ"],
+};
+async function conLaSalute(page, caselle) {
+  await page.evaluate(
+    (voci) => {
+      const auto = JSON.parse(localStorage.getItem("cd_ev_cars"));
+      for (const [ref, [id, stato, unita]] of voci) {
+        auto[0].ov[ref] = id;
+        eval("_RAW_STATES")[id] = {
+          entity_id: id,
+          state: stato,
+          attributes: { unit_of_measurement: unita },
+        };
+      }
+      localStorage.setItem("cd_ev_cars", JSON.stringify(auto));
+      window.cdEvApplyCar(0);
+      window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
+    },
+    caselle.map((ref) => [ref, SALUTE[ref]]),
+  );
+}
+
+test("la salute della batteria sta in Stato auto", async ({ page }, testInfo) => {
+  await avvia(page, testInfo, { tema: "light" });
+  const pagina = na(page);
+  await pagina.locator('[data-na-linguetta="stato"]').click();
+  const carta = pagina.locator('[data-na-carta="salute"]');
+  /* Un'auto che non manda i volt non la potra' mai stimare: niente carta. */
+  await expect(carta).toHaveCount(0);
+  /* I volt ci sono, le ricariche ancora no: la carta c'e' e dice di aspettare. */
+  await conLaSalute(page, ["dm.ev_tensione_batteria"]);
+  await expect(carta).toBeVisible();
+  await expect(carta).toContainText("Salute batteria");
+  await expect(carta).toContainText("La stima parte dopo qualche ricarica.");
+  await nienteSborda(page);
+  await foto(page, `salute-attesa-light-${testInfo.project.name}`);
+  /* E quando i numeri arrivano, si leggono. */
+  await conLaSalute(page, Object.keys(SALUTE));
+  await expect(carta).toContainText("58,4");
+  await expect(carta).toContainText("96");
+  await expect(carta).toContainText("41");
+  await expect(carta).not.toContainText("La stima parte");
+  await expect(carta.locator("[data-dm-storico]")).toHaveCount(3);
+  await nienteSborda(page);
+  await foto(page, `salute-piena-light-${testInfo.project.name}`);
+});
+
 test("l'auto a benzina non ha la ricarica", async ({ page }, testInfo) => {
   await avvia(page, testInfo, { tema: "light" });
   const pagina = na(page);

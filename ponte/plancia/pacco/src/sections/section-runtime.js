@@ -80,6 +80,7 @@ import {
   mezzoreDelleFasce,
   minutiDi,
   mostraLeCaselleDellaColonnina,
+  mostraLeCaselleRecuperate,
   nelPeriodo,
   nomeDaHomeAssistant,
   nomeDellaSezione,
@@ -121,7 +122,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-4RYLRRTF.js";
+} from "../../chunk-4MPW34FT.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +148,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-6ZQ3Q7ZM.js";
+} from "../../chunk-SEAFLGJP.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +591,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-OCK24TA4.js";
+} from "../../chunk-OQN43VZL.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +756,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-4XT5FJFU.js";
+} from "../../chunk-53VCBTH3.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,7 +848,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-ZFCJS55Z.js";
+} from "../../chunk-TJQRQ6ZF.js";
 import {
   pivotKey
 } from "../../chunk-CSJKDCRP.js";
@@ -17744,6 +17745,12 @@ var CASELLE_RECUPERABILI = Object.freeze([
   "dm.ev_resistenza_batteria"
 ]);
 var DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) => CASELLE_RECUPERABILI.includes(ref));
+function mancanoDelleStime(entita3) {
+  const chiavi = new Set(
+    (Array.isArray(entita3) ? entita3 : []).filter(eDiGdaauto).map((voce3) => clean9(voce3.translation_key))
+  );
+  return chiavi.has("tensione_batteria") && DA_RECUPERARE.some(([nome]) => !chiavi.has(nome));
+}
 function caselleDaRecuperare(ov, entita3) {
   const mappa2 = ov && typeof ov === "object" ? ov : {};
   const righe5 = (Array.isArray(entita3) ? entita3 : []).filter(
@@ -18436,7 +18443,8 @@ var state17 = root[KEY19] ||= {
   catalogInflight: null,
   catalogError: "",
   entities: /* @__PURE__ */ new Map(),
-  entitiesInflight: /* @__PURE__ */ new Map()
+  entitiesInflight: /* @__PURE__ */ new Map(),
+  entitiesAt: /* @__PURE__ */ new Map()
 };
 var FRESH_MS = 5 * 60 * 1e3;
 var EVENTO_CATALOGO = "dashboardmodern:integrations-catalog";
@@ -18515,6 +18523,7 @@ async function caricaEntita(deviceId) {
       const entities = await prenotaEntita(id);
       const list = entities.filter((entity2) => clean(entity2?.device_id) === id);
       state17.entities.set(id, list);
+      state17.entitiesAt.set(id, Date.now());
       annuncia2();
       return list;
     } finally {
@@ -18531,6 +18540,18 @@ function entitaDelDispositivo(deviceId) {
   caricaEntita(id).catch(() => {
   });
   return null;
+}
+function rileggiLeEntita(deviceId) {
+  const id = clean(deviceId);
+  const adesso3 = Date.now();
+  if (!id || state17.entitiesInflight.has(id)) return;
+  if (adesso3 - (state17.entitiesAt.get(id) || 0) < FRESH_MS) return;
+  const prima = state17.entities.get(id);
+  state17.entities.delete(id);
+  const lettura4 = caricaEntita(id);
+  if (prima) state17.entities.set(id, prima);
+  lettura4.catch(() => {
+  });
 }
 function nomiDelleIntegrazioni() {
   const nomi = {};
@@ -18933,29 +18954,40 @@ function recuperaLeCaselleNuove() {
   if (!root) return;
   const dispositivi = dispositiviDelCatalogo();
   if (!Array.isArray(dispositivi) || !dispositivi.length) return;
-  const gdaauto = dispositivi.filter(eDispositivoGdaauto);
-  if (!gdaauto.length) return;
-  const prossime = { ...readJson("cd_entity_overrides", {}) || {} };
-  let cambiato2 = false;
-  for (const dispositivo3 of gdaauto) {
+  for (const dispositivo3 of dispositivi.filter(eDispositivoGdaauto)) {
     const entita3 = entitaDelDispositivo(dispositivo3?.id);
     if (!entita3) continue;
-    for (const [ref, id] of Object.entries(caselleDaRecuperare(prossime, entita3))) {
-      prossime[ref] = id;
-      cambiato2 = true;
-    }
+    if (mancanoDelleStime(entita3)) rileggiLeEntita(dispositivo3.id);
+    recuperaNelProfilo(entita3);
+    recuperaInCasa(entita3);
   }
-  if (!cambiato2) return;
-  writeJsonIfChanged("cd_entity_overrides", prossime);
+}
+function recuperaInCasa(entita3) {
+  const casa3 = readJson("cd_entity_overrides", {}) || {};
+  const nuove = caselleDaRecuperare(casa3, entita3);
+  if (!Object.keys(nuove).length) return;
+  writeJsonIfChanged("cd_entity_overrides", { ...casa3, ...nuove });
   if (root.ENTITY_OVERRIDES && typeof root.ENTITY_OVERRIDES === "object")
-    for (const ref of Object.keys(prossime)) root.ENTITY_OVERRIDES[ref] = prossime[ref];
-  if (typeof root.setTimeout === "function")
-    root.setTimeout(() => {
-      try {
-        root.render?.();
-      } catch (_errore) {
-      }
-    }, 0);
+    Object.assign(root.ENTITY_OVERRIDES, nuove);
+  root.setTimeout?.(() => {
+    try {
+      root.render?.();
+    } catch (_errore) {
+    }
+  }, 0);
+}
+function recuperaNelProfilo(entita3) {
+  const elenco10 = profiles();
+  for (const auto of elenco10) {
+    const mappa2 = auto.ov || auto.overrides || {};
+    const nuove = caselleDaRecuperare(mappa2, entita3);
+    if (!Object.keys(nuove).length) continue;
+    const prossimo = updateVehicle(elenco10, auto[VEHICLE_KEY_FIELD], { ov: { ...mappa2, ...nuove } });
+    if (prossimo === elenco10) return;
+    salvaAuto(prossimo);
+    mostraLeCaselleRecuperate(auto[VEHICLE_KEY_FIELD], nuove);
+    return;
+  }
 }
 var state18 = root[KEY20] ||= {
   installed: false,
@@ -20339,8 +20371,10 @@ function installAutoTermica() {
     else state18.dietro = true;
   });
   root.addEventListener?.(EVENTO_CATALOGO, () => {
-    if (evVisible()) schedule2();
-    else state18.dietro = true;
+    try {
+      recuperaLeCaselleNuove();
+    } catch (_errore) {
+    }
   });
   rinominaLaLinguettaDellAuto();
   ensureTendinaMotore();
@@ -123018,6 +123052,28 @@ var NOMI_DELLE_RUOTE = {
   postSx: () => t("Post. sx", "Rear L"),
   postDx: () => t("Post. dx", "Rear R")
 };
+function cartaDellaSalute2(l) {
+  const salute2 = saluteDellaBatteria(l.dati);
+  if (!salute2.length && !saluteStimabile(l.dati)) return "";
+  const nomi = {
+    capacita: t("Capacità", "Capacity"),
+    salute: t("Salute", "Health"),
+    resistenza: t("Resistenza", "Resistance")
+  };
+  const quanto = salute2.find((voce3) => voce3.chi === "salute")?.valore;
+  const barra3 = Number.isFinite(quanto) ? `<div class="dm-auto-salute" aria-hidden="true"><span style="flex-grow:${(Math.max(0, Math.min(100, quanto)) / 100).toFixed(4)}"></span></div>` : "";
+  const tessere2 = salute2.map(
+    ({ chi, ref, valore: valore3, unita: unita3 }) => tesseraStorica(
+      l,
+      ref,
+      nomi[chi],
+      `${formatNumber(valore3, chi === "resistenza" || Number.isInteger(valore3) ? 0 : 1)}<small>${esc(unita3)}</small>`
+    )
+  ).join("");
+  return `<section class="dm-na-carta" data-na-carta="salute">
+      <h3 class="dm-na-titolo"><span>🔋</span>${esc(t("Salute batteria", "Battery health"))}</h3>
+      ${salute2.length ? `<div class="dm-na-totali dm-na-totali-due">${tessere2}</div>${barra3}` : `<p class="dm-na-vuoto">${esc(t("La stima parte dopo qualche ricarica.", "The estimate starts after a few charges."))}</p>`}</section>`;
+}
 function pannelloStato(l) {
   const d = l.dati;
   const gomme = comeStannoLeGomme(d, l.moto ? FORCELLA_DELLE_GOMME_DI_MOTO : void 0);
@@ -123069,7 +123125,8 @@ function pannelloStato(l) {
   });
   const accesi = extra.pillole.length ? `<section class="dm-na-carta dm-na-extra"><h3 class="dm-na-titolo"><span>🔔</span>${esc(t("In questo momento", "Right now"))}</h3><div class="dm-na-pills">${extra.pillole.join("")}</div></section>` : "";
   const mantenitore = cartaDelMantenitore(l);
-  const vuoto5 = !mantenitore && !cartaGomme && !aperture && !temperature && !altri && !accesi && !extra.altri;
+  const salute2 = cartaDellaSalute2(l);
+  const vuoto5 = !mantenitore && !cartaGomme && !aperture && !salute2 && !temperature && !altri && !accesi && !extra.altri;
   if (vuoto5)
     return `<section class="dm-na-carta"><p class="dm-na-vuoto">${esc(
       l.moto ? t(
@@ -123084,6 +123141,7 @@ function pannelloStato(l) {
     ${mantenitore}
     ${cartaGomme}
     ${aperture ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🔐</span>${esc(t("Aperture", "Openings"))}</h3><div class="dm-na-voci">${aperture}</div></section>` : ""}
+    ${salute2}
     ${temperature ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🌡️</span>${esc(t("Temperature", "Temperatures"))}</h3><div class="dm-na-totali dm-na-totali-due">${temperature}</div></section>` : ""}
     ${altri ? `<section class="dm-na-carta"><h3 class="dm-na-titolo"><span>🧾</span>${esc(l.moto ? t("La moto", "The motorcycle") : t("L'auto", "The car"))}</h3>${altri}</section>` : ""}
     ${accesi}

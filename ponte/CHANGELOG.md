@@ -16,7 +16,10 @@ aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
 ## 2.0.58
 
-- **Auto: la «Salute batteria» compare anche quando l'elenco dei dispositivi arriva un istante dopo.** Nella 2.0.57 la pagina Auto ritrova da sé le letture della batteria, ma doveva avere già pronto l'elenco dei dispositivi di casa; se quello arrivava un momento dopo l'apertura della pagina, il blocco poteva restare fuori fino a un altro aggiornamento. Ora la pagina Auto si ridisegna appena l'elenco è pronto e le letture vengono agganciate subito.
+- **Auto: la «Salute batteria» adesso c'è davvero, in «Stato auto».** Il blocco era stato aggiunto solo alla pagina Auto di prima, e chi usa la pagina nuova — cioè quasi tutti — non poteva vederlo, qualunque cosa fosse configurata. Ora la pagina nuova lo mostra: capacità, salute e resistenza, ognuna col suo storico al tocco, e «La stima parte dopo qualche ricarica» finché i numeri non ci sono.
+- **Auto: Capacità stimata, Salute e Resistenza interna si compilano da sole nel Config.** Le tre entità nascevano soltanto insieme al primo numero, quindi non c'era niente da scegliere. Ora ci sono da subito per le auto che mandano volt e ampere della batteria, e un'auto già associata le aggancia da sola, senza rifare niente. Anche con più auto.
+- **Auto: la resistenza interna non usciva mai.** Il calcolo voleva due letture più vicine di quanto l'auto venga letta. Ora bastano le letture normali.
+- I numeri arrivano dalle ricariche: per capacità e salute ne servono abbastanza da sommare almeno 30 punti di batteria, ognuna di almeno 10 punti e con la batteria non fredda. Valgono le ricariche fatte da quando l'auto è collegata.
 
 ## 2.0.57
 

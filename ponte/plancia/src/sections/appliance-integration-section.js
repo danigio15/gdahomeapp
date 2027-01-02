@@ -58,6 +58,7 @@ const state = (root[KEY] ||= {
   catalogError: "",
   entities: new Map(),
   entitiesInflight: new Map(),
+  entitiesAt: new Map(),
 });
 
 /* Il catalogo cambia quando si installa un'integrazione: non a ogni tocco. */
@@ -157,6 +158,7 @@ export async function caricaEntita(deviceId) {
       const entities = await prenotaEntita(id);
       const list = entities.filter((entity) => clean(entity?.device_id) === id);
       state.entities.set(id, list);
+      state.entitiesAt.set(id, Date.now());
       annuncia();
       return list;
     } finally {
@@ -174,6 +176,21 @@ export function entitaDelDispositivo(deviceId) {
   if (state.entities.has(id)) return state.entities.get(id);
   caricaEntita(id).catch(() => {});
   return null;
+}
+
+/** Rilegge le entita' di un dispositivo, al massimo ogni cinque minuti: quelle
+ * in memoria restano buone finche' non arrivano le nuove, e il catalogo si
+ * annuncia solo quando la risposta c'e'. */
+export function rileggiLeEntita(deviceId) {
+  const id = clean(deviceId);
+  const adesso = Date.now();
+  if (!id || state.entitiesInflight.has(id)) return;
+  if (adesso - (state.entitiesAt.get(id) || 0) < FRESH_MS) return;
+  const prima = state.entities.get(id);
+  state.entities.delete(id);
+  const lettura = caricaEntita(id);
+  if (prima) state.entities.set(id, prima);
+  lettura.catch(() => {});
 }
 
 /** Solo per le prove: dimentica quello che si e' letto. */
