@@ -260,6 +260,16 @@ export const CASELLE_DELL_AUTO = Object.freeze([
     it: "Potenza in uso (kW)",
     en: "Power in use (kW)",
   }),
+  /* Quella che torna in batteria frenando: un posto suo, perche' non si
+   * confonda ne' col consumo ne' con la ricarica dal cavo. */
+  Object.freeze({
+    ref: "dm.ev_potenza_recupero",
+    campo: "potenzaRecupero",
+    tipo: "misura",
+    glifo: "♻️",
+    it: "Recupero in frenata (kW)",
+    en: "Regenerative braking (kW)",
+  }),
   Object.freeze({
     ref: "dm.ev_autonomia_nominale",
     campo: "autonomiaNominale",

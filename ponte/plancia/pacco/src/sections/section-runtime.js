@@ -122,7 +122,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-FJEMG2T4.js";
+} from "../../chunk-OM3ZVBZ6.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -148,7 +148,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-QJYWHROI.js";
+} from "../../chunk-24CEUYL4.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -591,7 +591,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-5YDLNJMU.js";
+} from "../../chunk-XRIFL2ML.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -756,7 +756,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-5ZFODJXK.js";
+} from "../../chunk-D5WZGJPG.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -848,10 +848,10 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-SKZEIEBX.js";
+} from "../../chunk-G2BJ2JUB.js";
 import {
   pivotKey
-} from "../../chunk-W5QPAWMQ.js";
+} from "../../chunk-FYRSNMAK.js";
 import {
   MODELLO_MASSIMO,
   TRIANGOLI_DA_AVVISO,
@@ -15408,6 +15408,16 @@ var CASELLE_DELL_AUTO = Object.freeze([
     it: "Potenza in uso (kW)",
     en: "Power in use (kW)"
   }),
+  /* Quella che torna in batteria frenando: un posto suo, perche' non si
+   * confonda ne' col consumo ne' con la ricarica dal cavo. */
+  Object.freeze({
+    ref: "dm.ev_potenza_recupero",
+    campo: "potenzaRecupero",
+    tipo: "misura",
+    glifo: "♻️",
+    it: "Recupero in frenata (kW)",
+    en: "Regenerative braking (kW)"
+  }),
   Object.freeze({
     ref: "dm.ev_autonomia_nominale",
     campo: "autonomiaNominale",
@@ -17373,6 +17383,7 @@ var CHIAVI_DI_GDAAUTO = Object.freeze([
   ["batteria_in_riscaldamento", "dm.ev_batteria_in_riscaldamento"],
   ["velocita", "dm.ev_velocita"],
   ["potenza", "dm.ev_potenza_istantanea"],
+  ["potenza_recupero", "dm.ev_potenza_recupero"],
   ["odometro", "dm.ev_odometro"],
   ["autonomia_nominale", "dm.ev_autonomia_nominale"],
   ["stato_ricarica", "dm.ev_stato_ricarica"],
@@ -17764,7 +17775,8 @@ var CASELLE_RECUPERABILI = Object.freeze([
   "dm.ev_tensione_batteria",
   "dm.ev_capacita_stimata",
   "dm.ev_salute_batteria",
-  "dm.ev_resistenza_batteria"
+  "dm.ev_resistenza_batteria",
+  "dm.ev_potenza_recupero"
 ]);
 var DA_RECUPERARE = CHIAVI_DI_GDAAUTO.filter(([, ref]) => CASELLE_RECUPERABILI.includes(ref));
 function mancanoDelleStime(entita3) {
@@ -19476,6 +19488,7 @@ function pilloleDellAuto(lettura4, tipo) {
 var MOMENTANEE = /* @__PURE__ */ new Set([
   "dm.ev_velocita",
   "dm.ev_potenza_istantanea",
+  "dm.ev_potenza_recupero",
   "dm.ev_potenza_riscaldatore",
   "dm.ev_potenza_ricarica",
   "dm.ev_tempo_ricarica"
@@ -20545,6 +20558,9 @@ function codiceDellaRicaricaAdesso() {
   return laCorrenteDecide(codice, potenzaDellaColonnina() ?? wattDellAuto());
 }
 function wattDellAuto() {
+  const velocita = Number.parseFloat(clean(liveState("dm.ev_velocita")?.state));
+  const marcia = marciaDalloStato(liveState("dm.ev_marcia")?.state);
+  if (velocita > 0 || ["D", "R", "N"].includes(marcia)) return null;
   const stato = liveState("dm.ev_potenza_ricarica");
   const kilowatt = inKilowatt(stato?.state, stato?.attributes?.unit_of_measurement);
   return kilowatt === null ? null : kilowatt * 1e3;
@@ -122443,10 +122459,11 @@ function letturaDellAuto2(car, inUso) {
     dati.batteriaServizioUnita = casella7.servizio.unita;
   }
   const autonomia = l.numero("dm.ev_autonomia");
+  const inMarcia = cosaFaLAuto(dati) === "marcia";
   const potenzaLetta = PRIMA_CHE_C_E(l, [
     "dm.ev_potenza_wallbox",
     "dm.ev_charge_power",
-    "dm.ev_potenza_ricarica"
+    ...inMarcia ? [] : ["dm.ev_potenza_ricarica"]
   ]);
   const kw = potenzaLetta ? inKilowatt(potenzaLetta.n, potenzaLetta.unita) : null;
   const cavo = cavoDalloStato(clean(l.vivo("dm.ev_cavo_collegato")?.state));

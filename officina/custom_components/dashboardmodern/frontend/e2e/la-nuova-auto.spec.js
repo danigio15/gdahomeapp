@@ -691,6 +691,50 @@ test("la salute della batteria sta in Stato auto", async ({ page }, testInfo) =>
   await foto(page, `salute-piena-light-${testInfo.project.name}`);
 });
 
+/* «Devi distinguere la potenza normale di consumo e la rigenerazione in frenata
+ * da quando è in carica»: i kW che entrano in marcia non sono una ricarica. */
+test("la frenata che recupera non è una ricarica", async ({ page }, testInfo) => {
+  await avvia(page, testInfo, { tema: "light" });
+  const pagina = na(page);
+  const metti = (marcia, velocita, ricarica, recupero) =>
+    page.evaluate(
+      (voci) => {
+        const auto = JSON.parse(localStorage.getItem("cd_ev_cars"));
+        /* La colonnina tace: a parlare di ricarica resta solo l'auto. */
+        for (const id of ["sensor.wallbox_potenza", "sensor.wallbox_stato"])
+          eval("_RAW_STATES")[id] = { entity_id: id, state: "unavailable", attributes: {} };
+        for (const [ref, id, stato, unita] of voci) {
+          auto[0].ov[ref] = id;
+          eval("_RAW_STATES")[id] = {
+            entity_id: id,
+            state: stato,
+            attributes: unita ? { unit_of_measurement: unita } : {},
+          };
+        }
+        localStorage.setItem("cd_ev_cars", JSON.stringify(auto));
+        window.cdEvApplyCar(0);
+        window.dispatchEvent(new CustomEvent("dashboardmodern:state-changed", { detail: {} }));
+      },
+      [
+        ["dm.ev_marcia", "sensor.byd_marcia", marcia, ""],
+        ["dm.ev_velocita", "sensor.byd_velocita", velocita, "km/h"],
+        ["dm.ev_potenza_ricarica", "sensor.byd_potenza_ricarica", ricarica, "kW"],
+        ["dm.ev_potenza_recupero", "sensor.byd_potenza_recupero", recupero, "kW"],
+      ],
+    );
+  await metti("D", "62", "24.5", "24.5");
+  await expect(pagina).toContainText("In marcia");
+  await expect(pagina).not.toContainText(/in carica/i);
+  await pagina.locator('[data-na-linguetta="stato"]').click();
+  await pagina.locator(".dm-na-extra .dm-auto-altri > summary").click();
+  await expect(pagina.locator(".dm-na-extra .dm-auto-altri")).toContainText("Recupero in frenata");
+  await nienteSborda(page);
+  await foto(page, `recupero-light-${testInfo.project.name}`);
+  /* Ferma in P, gli stessi kW sono una ricarica. */
+  await metti("P", "0", "24.5", "0");
+  await expect(pagina).toContainText("In carica · 24,50 kW");
+});
+
 test("l'auto a benzina non ha la ricarica", async ({ page }, testInfo) => {
   await avvia(page, testInfo, { tema: "light" });
   const pagina = na(page);

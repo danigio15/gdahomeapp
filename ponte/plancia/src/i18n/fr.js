@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "sur 24 heures",
   "Parking brake (on/off)": "Frein de stationnement (serré/desserré)",
   Period: "Période",
+  "Regenerative braking (kW)": "Récupération au freinage (kW)",
   "Power in use (kW)": "Puissance utilisée (kW)",
   "Power outlet, V2L (on/off)": "Prise extérieure, V2L (marche/arrêt)",
   "quiet ${quando}": "calme ${quando}",

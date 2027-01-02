@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "24時間で",
   "Parking brake (on/off)": "パーキングブレーキ（オン/オフ）",
   Period: "期間",
+  "Regenerative braking (kW)": "回生ブレーキ (kW)",
   "Power in use (kW)": "使用中の電力（kW）",
   "Power outlet, V2L (on/off)": "外部給電・V2L（オン/オフ）",
   "quiet ${quando}": "静か ${quando}",

@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "in 24 uur",
   "Parking brake (on/off)": "Parkeerrem (aan/uit)",
   Period: "Periode",
+  "Regenerative braking (kW)": "Terugwinning bij remmen (kW)",
   "Power in use (kW)": "Vermogen in gebruik (kW)",
   "Power outlet, V2L (on/off)": "Stopcontact, V2L (aan/uit)",
   "quiet ${quando}": "rust ${quando}",

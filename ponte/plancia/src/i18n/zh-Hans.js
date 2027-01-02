@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "24 小时内",
   "Parking brake (on/off)": "驻车制动（开/关）",
   Period: "时段",
+  "Regenerative braking (kW)": "制动能量回收 (kW)",
   "Power in use (kW)": "当前功率（kW）",
   "Power outlet, V2L (on/off)": "对外放电，V2L（开/关）",
   "quiet ${quando}": "安静 ${quando}",

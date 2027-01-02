@@ -5557,6 +5557,7 @@ export const MESSAGE_KEYS = Object.freeze([
   "Refill from ${pagina.name}",
   "Refresh",
   "Refrigerator",
+  "Regenerative braking (kW)",
   "Release",
   "Released.",
   "Relegation",

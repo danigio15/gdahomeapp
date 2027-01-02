@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "24 घंटों में",
   "Parking brake (on/off)": "पार्किंग ब्रेक (चालू/बंद)",
   Period: "अवधि",
+  "Regenerative braking (kW)": "ब्रेक लगाने पर ऊर्जा वापसी (kW)",
   "Power in use (kW)": "उपयोग में पावर (kW)",
   "Power outlet, V2L (on/off)": "बाहरी सॉकेट, V2L (चालू/बंद)",
   "quiet ${quando}": "शांत ${quando}",

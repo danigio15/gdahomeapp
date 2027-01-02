@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "24시간 동안",
   "Parking brake (on/off)": "주차 브레이크 (켜짐/꺼짐)",
   Period: "기간",
+  "Regenerative braking (kW)": "회생 제동 (kW)",
   "Power in use (kW)": "사용 중인 전력 (kW)",
   "Power outlet, V2L (on/off)": "외부 전원, V2L (켜짐/꺼짐)",
   "quiet ${quando}": "조용함 ${quando}",

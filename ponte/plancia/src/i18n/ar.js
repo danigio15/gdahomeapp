@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "خلال 24 ساعة",
   "Parking brake (on/off)": "مكابح الانتظار (مشدودة/محررة)",
   Period: "الفترة",
+  "Regenerative braking (kW)": "استعادة الطاقة عند الكبح (kW)",
   "Power in use (kW)": "القدرة المستخدمة (ك.و)",
   "Power outlet, V2L (on/off)": "مقبس خارجي، V2L (تشغيل/إيقاف)",
   "quiet ${quando}": "هدوء ${quando}",

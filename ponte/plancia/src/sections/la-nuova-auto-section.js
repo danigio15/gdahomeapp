@@ -333,10 +333,13 @@ function letturaDellAuto(car, inUso) {
     dati.batteriaServizioUnita = casella.servizio.unita;
   }
   const autonomia = l.numero("dm.ev_autonomia");
+  /* I kW che dice l'auto contano solo da ferma: in marcia quelli che entrano
+   * sono la frenata che recupera, non una ricarica. */
+  const inMarcia = cosaFaLAuto(dati) === "marcia";
   const potenzaLetta = PRIMA_CHE_C_E(l, [
     "dm.ev_potenza_wallbox",
     "dm.ev_charge_power",
-    "dm.ev_potenza_ricarica",
+    ...(inMarcia ? [] : ["dm.ev_potenza_ricarica"]),
   ]);
   const kw = potenzaLetta ? inKilowatt(potenzaLetta.n, potenzaLetta.unita) : null;
   const cavo = cavoDalloStato(clean(l.vivo("dm.ev_cavo_collegato")?.state));

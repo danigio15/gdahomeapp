@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "24 saatte",
   "Parking brake (on/off)": "El freni (çekili/bırakılmış)",
   Period: "Dönem",
+  "Regenerative braking (kW)": "Frenlemede geri kazanım (kW)",
   "Power in use (kW)": "Kullanılan güç (kW)",
   "Power outlet, V2L (on/off)": "Dış priz, V2L (açık/kapalı)",
   "quiet ${quando}": "sessiz ${quando}",

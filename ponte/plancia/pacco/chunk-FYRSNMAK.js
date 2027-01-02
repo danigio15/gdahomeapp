@@ -6089,6 +6089,7 @@ var SOURCE_INDEX = Object.freeze({
   "Rapido 59'": "Quick 59'",
   "Rasata": "Stubble",
   "Recupero": "Recovery",
+  "Recupero in frenata (kW)": "Regenerative braking (kW)",
   "Regge ancora": "It will last another",
   "regolare": "normal",
   "relè di discesa": "down relay",

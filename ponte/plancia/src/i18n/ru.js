@@ -88,6 +88,7 @@ export default Object.freeze({
   "over 24 hours": "за 24 часа",
   "Parking brake (on/off)": "Стояночный тормоз (вкл./выкл.)",
   Period: "Период",
+  "Regenerative braking (kW)": "Рекуперация при торможении (кВт)",
   "Power in use (kW)": "Потребляемая мощность (кВт)",
   "Power outlet, V2L (on/off)": "Внешняя розетка, V2L (вкл./выкл.)",
   "quiet ${quando}": "тишина ${quando}",
