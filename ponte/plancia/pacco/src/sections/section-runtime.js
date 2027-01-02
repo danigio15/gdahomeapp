@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-6H6ETYTL.js";
+} from "../../chunk-HOKFWRIV.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-HFDTOUES.js";
+} from "../../chunk-TZZZUYH6.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-HM6Z7CFN.js";
+} from "../../chunk-TFFUWOD2.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-O5U453GX.js";
+} from "../../chunk-6QGKKUNB.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,7 +847,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-EAAMDG2K.js";
+} from "../../chunk-RQJNUGHW.js";
 import {
   pivotKey
 } from "../../chunk-CSJKDCRP.js";
@@ -15976,7 +15976,7 @@ function saluteDellaBatteria(lettura4 = {}) {
   return fuori;
 }
 function saluteStimabile(lettura4 = {}) {
-  return typeof valoreDi(lettura4, "tensioneBatteria") === "number";
+  return Boolean(pulito16(lettura4?.caselle?.tensioneBatteria?.entity));
 }
 function inBar(valore3, unita3) {
   const nome = pulito16(unita3).toLowerCase();

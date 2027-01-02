@@ -27,7 +27,23 @@ import { immaginePulita } from "../core/immagine-del-riquadro.js";
 import { pickMediaImage } from "./media-picker-section.js";
 import { EVENTO_IMMAGINE, bloccoImmagineMarkup } from "./riquadri-con-immagine-section.js";
 import { dimenticaLeModifiche } from "./ricordati-di-salvare-section.js";
-import { allStates, clean, dashboardStore, doc, esc, installStyle, onEditorRedraw, readJson, root, section, setLexicalGlobal, t, wrapFunction, writeJsonIfChanged, senzaCadere } from "./shared.js";
+import {
+  allStates,
+  clean,
+  dashboardStore,
+  doc,
+  esc,
+  installStyle,
+  onEditorRedraw,
+  readJson,
+  root,
+  section,
+  setLexicalGlobal,
+  t,
+  wrapFunction,
+  writeJsonIfChanged,
+  senzaCadere,
+} from "./shared.js";
 
 globalThis.__DM_20260815C__ = true;
 const KEY = "__DASHBOARDMODERN_EV_SECTION__";
@@ -48,7 +64,11 @@ const ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/i;
 /* L'indirizzo di una foto dell'auto lo fa `core/foto-dell-auto.js`: lo
  * stesso che usa la pagina Auto del pannello a muro. Qui si aggiungono solo
  * l'indirizzo della pagina e gli stati, che il nucleo non sa da se'. */
-export function resolveVehicleAsset(value, base = doc?.baseURI || root.location?.href || "", states) {
+export function resolveVehicleAsset(
+  value,
+  base = doc?.baseURI || root.location?.href || "",
+  states,
+) {
   return indirizzoDellaFotoDellAuto(value, base, () => states || allStates());
 }
 
@@ -63,8 +83,12 @@ export const EV_PHOTO_KEYS = Object.freeze({ idle: "cd_ev_image", plugged: "cd_e
 
 function storedPhoto(key) {
   const stored = root.localStorage?.getItem(key) || "";
-  try { const parsed = JSON.parse(stored); return typeof parsed === "string" ? parsed : parsed?.url || parsed?.path || ""; }
-  catch (_error) { return stored.replace(/^"|"$/g, ""); }
+  try {
+    const parsed = JSON.parse(stored);
+    return typeof parsed === "string" ? parsed : parsed?.url || parsed?.path || "";
+  } catch (_error) {
+    return stored.replace(/^"|"$/g, "");
+  }
 }
 
 export function configuredPhotos() {
@@ -72,9 +96,12 @@ export function configuredPhotos() {
 }
 
 export function liveState(reference) {
-  const id = clean(reference); if (!id) return null;
+  const id = clean(reference);
+  if (!id) return null;
   let resolved = id;
-  try { resolved = clean(root.resolveEntity?.(id)) || id; } catch (_error) {}
+  try {
+    resolved = clean(root.resolveEntity?.(id)) || id;
+  } catch (_error) {}
   const states = allStates();
   return states[resolved] || states[id] || null;
 }
@@ -85,7 +112,8 @@ export function liveState(reference) {
  * matter. */
 const UNPLUGGED_WORDS = /(disconnect|scollegat|staccat|unplug|not[_ ]?connected|no[_ ]?vehicle)/i;
 const UNPLUGGED_STATES = /^(off|idle|none|available|free|libero|nessuno|standby|ready)$/i;
-const PLUGGED_WORDS = /(charg|ricaric|in carica|connect|collegat|plug|attacc|occupied|preparing|suspended)/i;
+const PLUGGED_WORDS =
+  /(charg|ricaric|in carica|connect|collegat|plug|attacc|occupied|preparing|suspended)/i;
 /* "unknown"/"unavailable" sono il modo in cui Home Assistant dice "questa
  * entita' in questo momento non risponde", non un modo in cui un wallbox
  * dice "il cavo e' fuori": erano nella lista sopra insieme a "off" e
@@ -158,7 +186,8 @@ export function vehiclePlugged() {
     /* Prima il codice, perche' e' esatto; poi le parole, che sono indizi. */
     if (CODICE_STACCATO.test(status)) return (state.lastPlugged = false);
     if (CODICE_ATTACCATO.test(status)) return (state.lastPlugged = true);
-    if (UNPLUGGED_STATES.test(status) || UNPLUGGED_WORDS.test(status)) return (state.lastPlugged = false);
+    if (UNPLUGGED_STATES.test(status) || UNPLUGGED_WORDS.test(status))
+      return (state.lastPlugged = false);
     if (PLUGGED_WORDS.test(status)) return (state.lastPlugged = true);
   }
   for (const reference of PLUG_REFS.slice(2)) {
@@ -235,16 +264,35 @@ export function applyVehicleAsset() {
    * in prestito dall'auto di prima. */
   const riposo = resolveVehicleAsset(photos.idle);
   for (const id of ["ev-mod-car-img", "ev-new-car-img"]) {
-    const image = doc.getElementById(id); if (!image) continue;
-    if (!url) { image.removeAttribute("src"); image.style.display = "none"; continue; }
-    image.onerror = () => { image.dataset.evImageError = url; image.style.display = "none"; };
-    image.onload = () => { delete image.dataset.evImageError; delete image.dataset.evFailed; image.style.display = "block"; image.style.visibility = "visible"; image.style.opacity = "1"; };
+    const image = doc.getElementById(id);
+    if (!image) continue;
+    if (!url) {
+      image.removeAttribute("src");
+      image.style.display = "none";
+      continue;
+    }
+    image.onerror = () => {
+      image.dataset.evImageError = url;
+      image.style.display = "none";
+    };
+    image.onload = () => {
+      delete image.dataset.evImageError;
+      delete image.dataset.evFailed;
+      image.style.display = "block";
+      image.style.visibility = "visible";
+      image.style.opacity = "1";
+    };
     const resolved = new URL(url, doc.baseURI).href;
-    if (image.src !== resolved || image.dataset.evFailed === "1") { delete image.dataset.evFailed; delete image.dataset.evImageError; image.src = url; }
+    if (image.src !== resolved || image.dataset.evFailed === "1") {
+      delete image.dataset.evFailed;
+      delete image.dataset.evImageError;
+      image.src = url;
+    }
     image.dataset.evPhoto = plugged ? "plugged" : "idle";
     if (riposo) image.dataset.evIdle = riposo;
     else delete image.dataset.evIdle;
-    image.style.display = "block"; mounted = true;
+    image.style.display = "block";
+    mounted = true;
   }
   const hero = doc.getElementById("lm-hero-card");
   if (hero) {
@@ -302,7 +350,10 @@ function rimettiInUso(auto, indice) {
 function applicaLaMappaDellAuto(auto) {
   if (!auto) return false;
   try {
-    const prossime = laMappaViva(readJson("cd_entity_overrides", {}) || {}, auto.ov || auto.overrides || {});
+    const prossime = laMappaViva(
+      readJson("cd_entity_overrides", {}) || {},
+      auto.ov || auto.overrides || {},
+    );
     writeJsonIfChanged("cd_entity_overrides", prossime);
     root.cdApplyCanonicalOverrides?.(prossime);
   } catch (_error) {}
@@ -467,7 +518,11 @@ export function apriLaCasellaNelConfig(ref) {
     const campo = doc.querySelector(`#ed-body .ed-slot-in[data-ref="${chiave}"]`);
     const riga = campo?.closest?.(".ed-slot");
     if (riga) {
-      for (let chiuso = riga.closest("details"); chiuso; chiuso = chiuso.parentElement?.closest("details"))
+      for (
+        let chiuso = riga.closest("details");
+        chiuso;
+        chiuso = chiuso.parentElement?.closest("details")
+      )
         chiuso.open = true;
     }
     if (riga && riga.offsetParent !== null) {
@@ -533,9 +588,7 @@ function caricaCampiDaProfilo(auto) {
   if (!contenitore) return false;
   const mappa = (auto && typeof auto === "object" && (auto.ov || auto.overrides)) || {};
   const casa = caselleDiCasa();
-  scriviNeiCampi(contenitore, (ref) =>
-    eDellaWallbox(ref) ? clean(casa[ref]) : clean(mappa[ref]),
-  );
+  scriviNeiCampi(contenitore, (ref) => (eDellaWallbox(ref) ? clean(casa[ref]) : clean(mappa[ref])));
   return true;
 }
 
@@ -550,15 +603,19 @@ function evEditorBody() {
   if (!body) return null;
   const active = clean(doc.querySelector(".ed-tab.active")?.dataset?.tab);
   if (active !== "sez2") return null;
-  return [...body.querySelectorAll(".ed-acc-body")].find((node) =>
-    node.querySelector('.ed-slot-in[data-ref^="dm.ev_"]'),
-  ) || null;
+  return (
+    [...body.querySelectorAll(".ed-acc-body")].find((node) =>
+      node.querySelector('.ed-slot-in[data-ref^="dm.ev_"]'),
+    ) || null
+  );
 }
 
 function legacyPhotoRow(body) {
-  return [...body.querySelectorAll(".ed-slot")].find((slot) =>
-    /immagine auto|car image/i.test(clean(slot.querySelector(".ed-slot-lbl")?.textContent)),
-  ) || null;
+  return (
+    [...body.querySelectorAll(".ed-slot")].find((slot) =>
+      /immagine auto|car image/i.test(clean(slot.querySelector(".ed-slot-lbl")?.textContent)),
+    ) || null
+  );
 }
 
 function photoFieldMarkup(kind, label, hint, value) {
@@ -582,12 +639,28 @@ function paintPhotoPreview(field) {
   const value = clean(field.querySelector("[data-ev-photo-input]")?.value);
   const url = resolveVehicleAsset(value);
   if (!preview) return;
-  if (!url) { preview.replaceChildren(); field.dataset.evPhotoState = "empty"; return; }
+  if (!url) {
+    preview.replaceChildren();
+    field.dataset.evPhotoState = "empty";
+    return;
+  }
   let image = preview.querySelector("img");
-  if (!image) { image = doc.createElement("img"); image.alt = ""; image.decoding = "async"; preview.replaceChildren(image); }
-  image.onload = () => { field.dataset.evPhotoState = "ok"; };
-  image.onerror = () => { field.dataset.evPhotoState = "broken"; };
-  if (image.getAttribute("src") !== url) { field.dataset.evPhotoState = "loading"; image.src = url; }
+  if (!image) {
+    image = doc.createElement("img");
+    image.alt = "";
+    image.decoding = "async";
+    preview.replaceChildren(image);
+  }
+  image.onload = () => {
+    field.dataset.evPhotoState = "ok";
+  };
+  image.onerror = () => {
+    field.dataset.evPhotoState = "broken";
+  };
+  if (image.getAttribute("src") !== url) {
+    field.dataset.evPhotoState = "loading";
+    image.src = url;
+  }
 }
 
 function savePhotos(panelNode) {
@@ -850,7 +923,8 @@ export function ensureVehiclePhotoEditor() {
       const button = event.target?.closest?.("[data-ev-photo-browse]");
       if (!button || button.disabled) return;
       event.preventDefault();
-      const kind = button.closest("[data-ev-photo]")?.dataset.evPhoto === "plugged" ? "plugged" : "idle";
+      const kind =
+        button.closest("[data-ev-photo]")?.dataset.evPhoto === "plugged" ? "plugged" : "idle";
       button.disabled = true;
       let chosen = "";
       try {
@@ -916,9 +990,10 @@ export function ensureVehiclePhotoEditor() {
     const elenco = profiles();
     const bersaglio = elenco[vehiclePhotoTargetIndex(elenco)];
     const nome = clean(bersaglio?.name);
-    const testo = nome && elenco.length > 1
-      ? `📸 ${t("Foto dell'auto", "Vehicle photos")} — ${nome}`
-      : `📸 ${t("Foto dell'auto", "Vehicle photos")}`;
+    const testo =
+      nome && elenco.length > 1
+        ? `📸 ${t("Foto dell'auto", "Vehicle photos")} — ${nome}`
+        : `📸 ${t("Foto dell'auto", "Vehicle photos")}`;
     if (titolo.textContent !== testo) titolo.textContent = testo;
     /* La bozza non sopravvive al cambio d'auto.
      *
@@ -1061,8 +1136,14 @@ function ensureCarListDecor() {
       interruttore.dataset.on = String(accesa);
       interruttore.setAttribute("aria-pressed", String(accesa));
       interruttore.title = accesa
-        ? t("Attiva nella sezione EV — tocca per toglierla", "Active in the EV section — tap to remove it")
-        : t("Non compare nella sezione EV — tocca per attivarla", "Not in the EV section — tap to add it");
+        ? t(
+            "Attiva nella sezione EV — tocca per toglierla",
+            "Active in the EV section — tap to remove it",
+          )
+        : t(
+            "Non compare nella sezione EV — tocca per attivarla",
+            "Not in the EV section — tap to add it",
+          );
       interruttore.setAttribute("aria-label", interruttore.title);
     }
     if (!riga.querySelector("[data-ev-edit]")) {
@@ -1208,7 +1289,9 @@ function ensureCarListDecor() {
   segnaIlModulo(contenitore, salva);
 
   const intro = [...contenitore.querySelectorAll(".ed-intro")].find((nodo) =>
-    /salvale come profilo|save them as a profile|Aggiungi auto per crearne/i.test(clean(nodo.textContent)),
+    /salvale come profilo|save them as a profile|Aggiungi auto per crearne/i.test(
+      clean(nodo.textContent),
+    ),
   );
   if (intro) {
     const testo = `🚗 ${t(
@@ -1280,8 +1363,14 @@ function chiudiIlModulo() {
   if (contenitore && profiles().length > 0) contenitore.dataset.evModulo = "chiuso";
 }
 
-function legacyProfiles() { const cars = readJson("cd_ev_cars", []); return Array.isArray(cars) ? cars : []; }
-function canonicalProfiles() { const cars = section("ev", []); return Array.isArray(cars) ? cars : []; }
+function legacyProfiles() {
+  const cars = readJson("cd_ev_cars", []);
+  return Array.isArray(cars) ? cars : [];
+}
+function canonicalProfiles() {
+  const cars = section("ev", []);
+  return Array.isArray(cars) ? cars : [];
+}
 /* L'elenco delle auto, in una forma sola.
  *
  * Passa da `vehicleList`: e' li' che un profilo diventa un'auto — con il suo
@@ -1294,11 +1383,22 @@ export function profiles() {
 }
 function collectEntityIds(value, output, depth = 0) {
   if (depth > 10 || value == null) return;
-  if (typeof value === "string") { const id = clean(value); if (ENTITY_ID.test(id)) output.add(id); return; }
-  if (Array.isArray(value)) { value.forEach((entry) => collectEntityIds(entry, output, depth + 1)); return; }
-  if (typeof value === "object") Object.values(value).forEach((entry) => collectEntityIds(entry, output, depth + 1));
+  if (typeof value === "string") {
+    const id = clean(value);
+    if (ENTITY_ID.test(id)) output.add(id);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((entry) => collectEntityIds(entry, output, depth + 1));
+    return;
+  }
+  if (typeof value === "object")
+    Object.values(value).forEach((entry) => collectEntityIds(entry, output, depth + 1));
 }
-function eventEntityIds(event) { const values = event?.detail?.entity_ids || [event?.detail?.entity_id]; return new Set((Array.isArray(values) ? values : [values]).map(clean).filter(Boolean)); }
+function eventEntityIds(event) {
+  const values = event?.detail?.entity_ids || [event?.detail?.entity_id];
+  return new Set((Array.isArray(values) ? values : [values]).map(clean).filter(Boolean));
+}
 /* Le entita' vere dietro quelle caselle.
  *
  * Non stanno per forza dentro il profilo di un'auto: sono caselle canoniche, e
@@ -1311,16 +1411,26 @@ function eventEntityIds(event) { const values = event?.detail?.entity_ids || [ev
 function plugEntityIds(output) {
   for (const reference of PLUG_REFS) {
     let resolved = "";
-    try { resolved = clean(root.resolveEntity?.(reference)); } catch (_error) {}
+    try {
+      resolved = clean(root.resolveEntity?.(reference));
+    } catch (_error) {}
     if (resolved && resolved !== reference) output.add(resolved);
   }
   return output;
 }
 
-function configuredEvEntityIds() { const ids = new Set(); collectEntityIds(legacyProfiles(), ids); collectEntityIds(canonicalProfiles(), ids); plugEntityIds(ids); return ids; }
+function configuredEvEntityIds() {
+  const ids = new Set();
+  collectEntityIds(legacyProfiles(), ids);
+  collectEntityIds(canonicalProfiles(), ids);
+  plugEntityIds(ids);
+  return ids;
+}
 export function stateChangeAffectsEv(event) {
-  const changed = eventEntityIds(event); if (!changed.size) return false;
-  const configured = configuredEvEntityIds(); if (!configured.size) return false;
+  const changed = eventEntityIds(event);
+  if (!changed.size) return false;
+  const configured = configuredEvEntityIds();
+  if (!configured.size) return false;
   return [...changed].some((id) => configured.has(id));
 }
 
@@ -1387,7 +1497,11 @@ export function salvaAuto(list) {
   const { cars, metadata } = storedVehicles(list, letturaMetadata());
   writeJsonIfChanged("cd_ev_cars", cars);
   writeJsonIfChanged(EV_META_KEY, metadata, { sync: false });
-  try { dashboardStore()?.replaceSection?.("ev", cars)?.catch?.(() => {}); } catch (_error) {}
+  try {
+    dashboardStore()
+      ?.replaceSection?.("ev", cars)
+      ?.catch?.(() => {});
+  } catch (_error) {}
   root.cdMarkDirty?.();
   root.cdSyncPush?.();
   return cars;
@@ -1405,7 +1519,9 @@ function ensureCarKeys() {
   const normalizzate = vehicleList(legacy);
   const uguali =
     normalizzate.length === legacy.length &&
-    normalizzate.every((car, posto) => clean(legacy[posto]?.[VEHICLE_KEY_FIELD]) === car[VEHICLE_KEY_FIELD]);
+    normalizzate.every(
+      (car, posto) => clean(legacy[posto]?.[VEHICLE_KEY_FIELD]) === car[VEHICLE_KEY_FIELD],
+    );
   if (uguali) return normalizzate;
   return salvaAuto(normalizzate);
 }
@@ -1417,7 +1533,9 @@ function ensureCarKeys() {
  *         esiste ancora.
  * uid   = la matita ha aperto QUELLA auto, e il nome scritto nel campo e' il
  *         suo nome — anche cambiato: rinominare non apre un'altra scheda. */
-export function editingKey() { return state.evEditingUid ?? null; }
+export function editingKey() {
+  return state.evEditingUid ?? null;
+}
 
 /* Cambiare l'auto di cui parla la scheda e' cambiare la risposta a «di chi
  * stiamo parlando», e da quella risposta viene TUTTO quello che la scheda
@@ -1475,7 +1593,9 @@ export function vehicleBatteryEntity(car = profiles()[activeIndex()] || profiles
   // Nessun profilo la porta: resta la mappatura generale della plancia.
   for (const reference of BATTERY_REFS) {
     let resolved = "";
-    try { resolved = clean(root.resolveEntity?.(reference)); } catch (_error) {}
+    try {
+      resolved = clean(root.resolveEntity?.(reference));
+    } catch (_error) {}
     if (resolved && resolved !== reference) return resolved;
   }
   return "";
@@ -1494,8 +1614,16 @@ export function vehicleBatteryEntity(car = profiles()[activeIndex()] || profiles
 function profileMeta(car = {}) {
   const overrides = car.ov || car.overrides || {};
   /* Senza batteria, la percentuale accanto al modello e' il carburante (#208). */
-  const batteryEntity = overrides["dm.ev_batteria_auto"] || overrides["dm.ev_battery"] || overrides["dm.ev_soc"] || car.battery_entity || car.soc_entity || overrides["dm.ev_carburante"] || "";
-  const current = batteryEntity && (root.STATES?.[batteryEntity] || root._RAW_STATES?.[batteryEntity]);
+  const batteryEntity =
+    overrides["dm.ev_batteria_auto"] ||
+    overrides["dm.ev_battery"] ||
+    overrides["dm.ev_soc"] ||
+    car.battery_entity ||
+    car.soc_entity ||
+    overrides["dm.ev_carburante"] ||
+    "";
+  const current =
+    batteryEntity && (root.STATES?.[batteryEntity] || root._RAW_STATES?.[batteryEntity]);
   const value = Number(current?.state);
   const carica = Number.isFinite(value) ? `${Math.round(value)}%` : "";
   const modello = clean(car.model || car.vehicle_model);
@@ -1503,22 +1631,38 @@ function profileMeta(car = {}) {
   return pezzi.length ? pezzi.join(" · ") : t("Profilo EV", "EV profile");
 }
 function vehicleProfileVisual(car = {}) {
-  const brand = clean(car.brand); if (brand) return carBrandVisual(brand, 28);
+  const brand = clean(car.brand);
+  if (brand) return carBrandVisual(brand, 28);
   const icon = clean(car.icon || "mdi:car-electric");
-  try { return root.cdIconMarkup?.(icon, 26) || "🚗"; } catch (_error) { return "🚗"; }
+  try {
+    return root.cdIconMarkup?.(icon, 26) || "🚗";
+  } catch (_error) {
+    return "🚗";
+  }
 }
-function nativeHost() { return doc?.getElementById("ev-car-picker") || null; }
-function nativeSelect() { return doc?.getElementById("ev-car-sel") || nativeHost()?.querySelector("select") || null; }
+function nativeHost() {
+  return doc?.getElementById("ev-car-picker") || null;
+}
+function nativeSelect() {
+  return doc?.getElementById("ev-car-sel") || nativeHost()?.querySelector("select") || null;
+}
 function chooseProfile(index) {
-  const select = nativeSelect(); if (select) select.value = String(index);
+  const select = nativeSelect();
+  if (select) select.value = String(index);
   if (typeof root.cdEvApplyCar === "function") root.cdEvApplyCar(index);
-  else if (select) { select.dispatchEvent(new Event("input", { bubbles:true })); select.dispatchEvent(new Event("change", { bubbles:true })); }
-  else root.localStorage?.setItem("cd_ev_car_active", String(index));
+  else if (select) {
+    select.dispatchEvent(new Event("input", { bubbles: true }));
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  } else root.localStorage?.setItem("cd_ev_car_active", String(index));
   root.queueMicrotask?.(scheduleEvSync);
 }
 
 function selectorStructureSignature(cars) {
-  return cars.map((car,index)=>[index,uidDi(car),clean(car.name),clean(car.brand),clean(car.icon)].join("~")).join("|");
+  return cars
+    .map((car, index) =>
+      [index, uidDi(car), clean(car.name), clean(car.brand), clean(car.icon)].join("~"),
+    )
+    .join("|");
 }
 function bindProfileNav(nav) {
   if (nav.dataset.dmEvBound === "true") return;
@@ -1541,7 +1685,12 @@ function bindProfileNav(nav) {
   });
 }
 function buildProfileButtons(nav, cars) {
-  nav.innerHTML = cars.map((car,index)=>`<button type="button" class="dm-vehicle-profile-card" data-vehicle-key="${esc(uidDi(car))}"><span class="dm-vehicle-profile-icon">${vehicleProfileVisual(car)}</span><span class="dm-vehicle-profile-copy"><strong>${esc(car.name || `${t("Auto","Vehicle")} ${index+1}`)}</strong><small></small></span><span class="dm-vehicle-profile-check" aria-hidden="true"></span></button>`).join("");
+  nav.innerHTML = cars
+    .map(
+      (car, index) =>
+        `<button type="button" class="dm-vehicle-profile-card" data-vehicle-key="${esc(uidDi(car))}"><span class="dm-vehicle-profile-icon">${vehicleProfileVisual(car)}</span><span class="dm-vehicle-profile-copy"><strong>${esc(car.name || `${t("Auto", "Vehicle")} ${index + 1}`)}</strong><small></small></span><span class="dm-vehicle-profile-check" aria-hidden="true"></span></button>`,
+    )
+    .join("");
   bindProfileNav(nav);
 }
 
@@ -1570,14 +1719,27 @@ export function carsShownInSection(cars = profiles()) {
 
 function paintSelector(host, cars) {
   let nav = host.querySelector(".dm-vehicle-profile-tabs");
-  if (!nav) { nav=doc.createElement("nav"); nav.className="dm-vehicle-profile-tabs"; nav.setAttribute("aria-label",t("Seleziona auto","Select vehicle")); host.append(nav); bindProfileNav(nav); }
+  if (!nav) {
+    nav = doc.createElement("nav");
+    nav.className = "dm-vehicle-profile-tabs";
+    nav.setAttribute("aria-label", t("Seleziona auto", "Select vehicle"));
+    host.append(nav);
+    bindProfileNav(nav);
+  }
   if (!cars.length) {
     if (nav.childElementCount) nav.replaceChildren();
-    host.dataset.profileCount="0"; host.style.display="none"; host.dataset.dmEvSignature=""; return false;
+    host.dataset.profileCount = "0";
+    host.style.display = "none";
+    host.dataset.dmEvSignature = "";
+    return false;
   }
-  host.style.display=""; host.dataset.profileCount=String(cars.length);
+  host.style.display = "";
+  host.dataset.profileCount = String(cars.length);
   const structure = selectorStructureSignature(cars);
-  if (host.dataset.dmEvSignature !== structure || nav.children.length !== cars.length) { buildProfileButtons(nav,cars); host.dataset.dmEvSignature=structure; }
+  if (host.dataset.dmEvSignature !== structure || nav.children.length !== cars.length) {
+    buildProfileButtons(nav, cars);
+    host.dataset.dmEvSignature = structure;
+  }
   /* La linguetta accesa si riconosce dalla CHIAVE, non dal numero.
    *
    * Il numero dell'auto in uso si conta sull'elenco intero; le linguette sono
@@ -1585,12 +1747,16 @@ function paintSelector(host, cars) {
    * fossero lo stesso accendeva la linguetta sbagliata appena una vettura
    * spenta stava prima di quella in mostra. */
   const inUso = uidDi(activeVehicle(profiles()));
-  nav.querySelectorAll(".dm-vehicle-profile-card").forEach((button,index)=>{
+  nav.querySelectorAll(".dm-vehicle-profile-card").forEach((button, index) => {
     const chiave = clean(button.dataset.vehicleKey) || uidDi(cars[index]);
-    const active = Boolean(inUso) && chiave === inUso; button.classList.toggle("active",active); button.setAttribute("aria-pressed",String(active));
-    const small=button.querySelector("small"), check=button.querySelector(".dm-vehicle-profile-check");
-    const meta=profileMeta(cars[index]); if (small && small.textContent!==meta) small.textContent=meta;
-    if (check) check.textContent=active?"✓":"";
+    const active = Boolean(inUso) && chiave === inUso;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+    const small = button.querySelector("small"),
+      check = button.querySelector(".dm-vehicle-profile-check");
+    const meta = profileMeta(cars[index]);
+    if (small && small.textContent !== meta) small.textContent = meta;
+    if (check) check.textContent = active ? "✓" : "";
   });
   return true;
 }
@@ -1616,9 +1782,15 @@ export function renderVehicleSelector() {
   const visibili = carsShownInSection(cars);
   const popup = popupSelectorHost();
   if (popup) paintSelector(popup, visibili);
-  const host = nativeHost(); if (!host) return false;
+  const host = nativeHost();
+  if (!host) return false;
   host.classList.add("dm-vehicle-profile-host");
-  const select = nativeSelect(); if (select) { select.classList.add("dm-vehicle-native-select"); select.setAttribute("aria-hidden","true"); select.tabIndex=-1; }
+  const select = nativeSelect();
+  if (select) {
+    select.classList.add("dm-vehicle-native-select");
+    select.setAttribute("aria-hidden", "true");
+    select.tabIndex = -1;
+  }
   return paintSelector(host, visibili);
 }
 
@@ -1638,7 +1810,7 @@ export function renderVehicleSelector() {
  * configuration has always done.
  */
 function storePhoto(key, url) {
-  const next=clean(url);
+  const next = clean(url);
   if (clean(storedPhoto(key)) === next) return;
   root.localStorage?.setItem(key, JSON.stringify(next));
 }
@@ -1796,22 +1968,28 @@ function adoptExistingPhotos() {
 }
 
 function legacyRefreshSignature() {
-  const cars=legacyProfiles(); return `${activeIndex()}|${cars.map((car)=>`${clean(car.name)}:${clean(car.brand)}:${clean(car.icon)}`).join("|")}`;
+  const cars = legacyProfiles();
+  return `${activeIndex()}|${cars.map((car) => `${clean(car.name)}:${clean(car.brand)}:${clean(car.icon)}`).join("|")}`;
 }
 function installLegacyWrappers() {
   if (typeof root.cdEvCarsRefresh === "function" && !root.cdEvCarsRefresh.__dmEvSection) {
-    const previous=root.cdEvCarsRefresh;
+    const previous = root.cdEvCarsRefresh;
     function refreshProfiles(...args) {
-      const signature=legacyRefreshSignature();
-      if (signature===state.legacyRefreshSignature) return undefined;
-      state.legacyRefreshSignature=signature; const result=previous.apply(this,args); root.queueMicrotask?.(scheduleEvSync); return result;
+      const signature = legacyRefreshSignature();
+      if (signature === state.legacyRefreshSignature) return undefined;
+      state.legacyRefreshSignature = signature;
+      const result = previous.apply(this, args);
+      root.queueMicrotask?.(scheduleEvSync);
+      return result;
     }
-    refreshProfiles.__dmEvSection=true; refreshProfiles.__dmPrevious=previous; root.cdEvCarsRefresh=refreshProfiles;
+    refreshProfiles.__dmEvSection = true;
+    refreshProfiles.__dmPrevious = previous;
+    root.cdEvCarsRefresh = refreshProfiles;
   }
   if (typeof root.cdEvApplyCar === "function" && !root.cdEvApplyCar.__dmEvSection) {
-    const previous=root.cdEvApplyCar;
+    const previous = root.cdEvApplyCar;
     function applyProfile(index, ...rest) {
-      const car=legacyProfiles()[Number(index)] || {};
+      const car = legacyProfiles()[Number(index)] || {};
       // Cambiare auto chiude la seduta di scrittura: i campi raccontano lei.
       setEditingKey(uidDi(car));
       // Applicare non e' un mandato di rinomina: quello lo da' solo la matita.
@@ -1834,7 +2012,9 @@ function installLegacyWrappers() {
        * momento `CD_EV_IMAGE` e' gia' la foto nuova, e il `render()` del
        * guscio non ha piu' niente da rimettere. */
       if (uidDi(car) || clean(car?.name)) {
-        try { root.localStorage?.setItem(VEHICLE_ACTIVE_KEY, String(index)); } catch (_errore) {}
+        try {
+          root.localStorage?.setItem(VEHICLE_ACTIVE_KEY, String(index));
+        } catch (_errore) {}
         restoreProfilePhotos(car);
         applyVehicleAsset();
       }
@@ -1842,30 +2022,34 @@ function installLegacyWrappers() {
        * suo corpo riversa il profilo dentro le mappature globali, e i profili
        * salvati prima di questa regola la colonnina ce l'hanno ancora dentro. */
       const colonnina = soloLaColonnina(readJson("cd_entity_overrides", {}) || {});
-      const result=previous.call(this,index,...rest);
+      const result = previous.call(this, index, ...rest);
       rimettiLaColonnina(colonnina);
       restoreProfilePhotos(car);
       /* E si ridisegna anche dopo: il corpo del guscio, fra le sue cose, puo'
        * aver rimesso mano all'immagine. Quando non l'ha fatto questa e' una
        * passata che non scrive niente. */
       applyVehicleAsset();
-      state.legacyRefreshSignature=""; root.queueMicrotask?.(scheduleEvSync); return result;
+      state.legacyRefreshSignature = "";
+      root.queueMicrotask?.(scheduleEvSync);
+      return result;
     }
-    applyProfile.__dmEvSection=true; applyProfile.__dmPrevious=previous; root.cdEvApplyCar=applyProfile;
+    applyProfile.__dmEvSection = true;
+    applyProfile.__dmPrevious = previous;
+    root.cdEvApplyCar = applyProfile;
   }
   if (typeof root.cdEvCaptureProfile === "function" && !root.cdEvCaptureProfile.__dmEvSection) {
-    const previous=root.cdEvCaptureProfile;
+    const previous = root.cdEvCaptureProfile;
     function captureProfile(...args) {
-      const profile=previous.apply(this,args) || {};
-      const photos=configuredPhotos();
+      const profile = previous.apply(this, args) || {};
+      const photos = configuredPhotos();
       // The runtime reads the first photo through its own config helper, which
       // returns "" for a value this module wrote as JSON. Both are read here.
       // At this point the runtime has not attached a name yet -- it does not
       // know which car this becomes, so there is nothing to match against.
       // Whether these two flat-key photos actually belong to this car is
       // decided afterwards, in `addProfile` below, once the name is known.
-      if (!clean(profile.img)) profile.img=photos.idle;
-      profile.imgPlugged=photos.plugged;
+      if (!clean(profile.img)) profile.img = photos.idle;
+      profile.imgPlugged = photos.plugged;
       /* La colonnina non entra nel profilo di una vettura.
        *
        * Il guscio raccoglie il profilo leggendo TUTTI i campi `dm.ev_*` del
@@ -1878,10 +2062,12 @@ function installLegacyWrappers() {
        *
        * La colonnina e' della casa. Non e' una casella che una vettura porta
        * con se', quindi non si porta via. */
-      profile.ov=senzaLaColonnina(profile.ov);
+      profile.ov = senzaLaColonnina(profile.ov);
       return profile;
     }
-    captureProfile.__dmEvSection=true; captureProfile.__dmPrevious=previous; root.cdEvCaptureProfile=captureProfile;
+    captureProfile.__dmEvSection = true;
+    captureProfile.__dmPrevious = previous;
+    root.cdEvCaptureProfile = captureProfile;
   }
   /* Salvare un profilo lo scrive questa sezione, non il runtime.
    *
@@ -1920,7 +2106,8 @@ function installLegacyWrappers() {
        * cui una vettura si prendeva i dati dell'altra. */
       const omonima = nomeScritto
         ? elenco.find(
-            (car) => clean(car?.name) === nomeScritto && (!sessione || uidDi(car) !== uidDi(sessione)),
+            (car) =>
+              clean(car?.name) === nomeScritto && (!sessione || uidDi(car) !== uidDi(sessione)),
           )
         : null;
       if (omonima) {
@@ -1928,7 +2115,9 @@ function installLegacyWrappers() {
           `Esiste già un'auto "${nomeScritto}": usa la matita per modificarla, o scegli un altro nome`,
           `A car named "${nomeScritto}" already exists: use the pencil to edit it, or pick another name`,
         );
-        try { root.edToast?.(avviso); } catch (_error) {}
+        try {
+          root.edToast?.(avviso);
+        } catch (_error) {}
         return undefined;
       }
 
@@ -1941,7 +2130,9 @@ function installLegacyWrappers() {
        * mappa viva coi campi della scheda, e per quelli vuoti cancella. */
       const diCasaPrima = caselleDiCasa();
       let mappatura = {};
-      try { mappatura = root.cdEvCaptureProfile?.()?.ov || {}; } catch (_error) {}
+      try {
+        mappatura = root.cdEvCaptureProfile?.()?.ov || {};
+      } catch (_error) {}
 
       /* La scelta viva di marca e modello si legge ORA: il ridisegno smonta la
        * card Brand, e a cose fatte le tendine non ci sono piu'. */
@@ -1970,7 +2161,9 @@ function installLegacyWrappers() {
 
       const rinomina =
         sessioneEsplicita && state.evRenameArmed && nomeScritto ? { name: nomeScritto } : {};
-      const vestito = marcaViva ? { brand: marcaViva, ...(modelloVivo ? { model: modelloVivo } : {}) } : {};
+      const vestito = marcaViva
+        ? { brand: marcaViva, ...(modelloVivo ? { model: modelloVivo } : {}) }
+        : {};
       /* Il motore (#208): la tendina della scheda dice che tipo di auto e', e
        * si scrive sull'auto che si sta salvando — e' quella di cui la tendina
        * parla, perche' il modulo che la disegna la tiene allineata alla
@@ -1981,7 +2174,9 @@ function installLegacyWrappers() {
        * dal documento e non dal modulo che la disegna, cosi' questa sezione
        * non deve importare chi importa lei. */
       const sceltaMezzo = doc?.querySelector?.("#ed-body [data-ev-mezzo-riga]");
-      const mezzo = sceltaMezzo ? { [MEZZO_FIELD]: mezzoDelVeicolo(sceltaMezzo.dataset.dmMezzo) } : {};
+      const mezzo = sceltaMezzo
+        ? { [MEZZO_FIELD]: mezzoDelVeicolo(sceltaMezzo.dataset.dmMezzo) }
+        : {};
       /* Su una moto l'«Elettrica» scelta da una persona si scrive per esteso
        * (`motoreDelVeicolo`): quella che la tendina mostra di suo, no. */
       const motore = tendinaMotore
@@ -2044,6 +2239,17 @@ function installLegacyWrappers() {
       const ancoraInUso = activeVehicle(rimesse);
       if (salvata && ancoraInUso && uidDi(ancoraInUso) !== uidDi(salvata))
         applicaLaMappaDellAuto(ancoraInUso);
+
+      /* La colonnina e' della casa, e salvare un'auto non gliela porta via —
+       * nemmeno quando si salva l'auto IN USO. `cdEvCaptureProfile` ha appena
+       * riscritto la mappa viva coi campi della scheda, cancellando i vuoti, e
+       * la scheda dell'auto la colonnina non ce l'ha: senza questo ripristino
+       * l'EVCC e la «Ricarica notturna» sparivano al «Salva le modifiche a ...»
+       * dell'auto aperta, e rimetterle non serviva perche' il salvataggio dopo
+       * le ricancellava. Il ramo dell'auto nuova la rimette gia' prima del
+       * riallineo qui sopra; questa passata copre anche l'auto in uso ed e'
+       * idempotente (non scrive nulla quando la colonnina non e' cambiata). */
+      rimettiLaColonnina(soloLaColonnina(diCasaPrima));
 
       // Scheda salvata: la seduta di scrittura e' chiusa.
       state.evRenameArmed = false;
@@ -2156,15 +2362,15 @@ function installLegacyWrappers() {
    * niente nel profilo: alla riapertura tornava la foto di prima. Un campo
    * toccato e non ancora salvato adesso si salva anche da qui. */
   if (typeof root.edSaveSezione === "function" && !root.edSaveSezione.__dmEvSection) {
-    const previous=root.edSaveSezione;
+    const previous = root.edSaveSezione;
     function saveSection(button, ...rest) {
-      const result=previous.call(this, button, ...rest);
+      const result = previous.call(this, button, ...rest);
       try {
-        const body=button?.closest?.(".ed-acc-body");
-        const panel=body?.querySelector?.("[data-ev-photos]");
+        const body = button?.closest?.(".ed-acc-body");
+        const panel = body?.querySelector?.("[data-ev-photos]");
         if (panel && panel.querySelector('[data-ev-photo][data-ev-photo-edited="true"]')) {
           savePhotos(panel);
-          panel.dataset.saved="true";
+          panel.dataset.saved = "true";
         }
         /* E le caselle nel profilo dell'auto (#444).
          *
@@ -2184,25 +2390,29 @@ function installLegacyWrappers() {
       } catch (_error) {}
       return result;
     }
-    saveSection.__dmEvSection=true; saveSection.__dmPrevious=previous; root.edSaveSezione=saveSection;
+    saveSection.__dmEvSection = true;
+    saveSection.__dmPrevious = previous;
+    root.edSaveSezione = saveSection;
   }
   /* Cancellare un'auto sposta tutte quelle sotto di lei: e' esattamente il caso
    * in cui una posizione salvata smette di indicare la vettura che indicava. La
    * chiave regge da sola, e se era proprio l'auto attiva a sparire si riparte
    * da quella che la plancia mostra adesso. */
   if (typeof root.cdEvCarBtn === "function" && !root.cdEvCarBtn.__dmEvSection) {
-    const previous=root.cdEvCarBtn;
+    const previous = root.cdEvCarBtn;
     function carButton(...args) {
-      const primaDelTasto=legacyProfiles();
-      const result=previous.apply(this,args);
+      const primaDelTasto = legacyProfiles();
+      const result = previous.apply(this, args);
       /* Dopo una cancellazione le caselle piatte portano ancora le foto della
        * vettura sparita: si riseminano da quella che la plancia mostra ora.
        * E se a sparire era proprio l'attiva, l'indice resta -1 mentre tutto
        * il resto mostra la prima della lista come scelta: la si rende attiva
        * DAVVERO, cosi' pannello e salvataggi parlano della stessa auto. */
-      const elenco=legacyProfiles();
+      const elenco = legacyProfiles();
       if (activeIndex() < 0 && elenco.length) {
-        try { root.localStorage?.setItem("cd_ev_car_active", "0"); } catch (_error) {}
+        try {
+          root.localStorage?.setItem("cd_ev_car_active", "0");
+        } catch (_error) {}
       }
       /* L'ultima auto se ne va con tutto quello che era suo.
        *
@@ -2216,15 +2426,19 @@ function installLegacyWrappers() {
       if (primaDelTasto.length && !elenco.length) {
         storePhoto(EV_PHOTO_KEYS.idle, "");
         storePhoto(EV_PHOTO_KEYS.plugged, "");
-        try { root.localStorage?.removeItem("cd_ev_car_active"); } catch (_error) {}
+        try {
+          root.localStorage?.removeItem("cd_ev_car_active");
+        } catch (_error) {}
       }
-      const indice=Math.max(0, Math.min(elenco.length - 1, activeIndex()));
-      const attiva=elenco[indice];
+      const indice = Math.max(0, Math.min(elenco.length - 1, activeIndex()));
+      const attiva = elenco[indice];
       if (attiva) restoreProfilePhotos(attiva);
       root.queueMicrotask?.(scheduleEvSync);
       return result;
     }
-    carButton.__dmEvSection=true; carButton.__dmPrevious=previous; root.cdEvCarBtn=carButton;
+    carButton.__dmEvSection = true;
+    carButton.__dmPrevious = previous;
+    root.cdEvCarBtn = carButton;
   }
   return Boolean(root.cdEvCarsRefresh || root.cdEvApplyCar);
 }
@@ -2250,12 +2464,21 @@ export function scheduleEvSync() {
    * all'elenco delle auto proprio mentre qualcun altro lo stava cambiando, e la
    * marca appena scelta tornava indietro da sola. Le migrazioni stanno
    * all'avvio, dove stanno le migrazioni. */
-  const run=()=>{state.frame=0;installLegacyWrappers();renderVehicleSelector();applyVehicleAsset();ensureVehiclePhotoEditor();ensureCarListDecor();};
-  state.frame=root.requestAnimationFrame?.(run)||root.setTimeout?.(run,0)||0;
+  const run = () => {
+    state.frame = 0;
+    installLegacyWrappers();
+    renderVehicleSelector();
+    applyVehicleAsset();
+    ensureVehiclePhotoEditor();
+    ensureCarListDecor();
+  };
+  state.frame = root.requestAnimationFrame?.(run) || root.setTimeout?.(run, 0) || 0;
 }
 
 function installStyles() {
-  installStyle("dm-ev-photos-style",`
+  installStyle(
+    "dm-ev-photos-style",
+    `
 .dm-ev-photos .dm-ev-photo-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important;gap:12px!important}
 .dm-ev-photos .dm-ev-photo{display:grid!important;gap:6px!important;margin:0!important;padding:11px 12px!important;border:1px solid var(--divider-color,#dbe4ee)!important;border-radius:16px!important;background:var(--card-background-color,#fff)!important}
 .dm-ev-photos .dm-ev-photo[data-ev-photo-state="ok"]{border-color:color-mix(in srgb,#16a34a 32%,var(--divider-color,#dbe4ee))!important}
@@ -2278,8 +2501,11 @@ function installStyles() {
  * outweighs the browser's meaning of the attribute and left the old field on
  * screen under the two new ones. */
 #ed-body#ed-body .ed-slot[hidden]{display:none!important}
-  `);
-  installStyle("dm-ev-section-style",`
+  `,
+  );
+  installStyle(
+    "dm-ev-section-style",
+    `
 #ed-body#ed-body[data-ev-modulo="chiuso"] .dm-ev-modulo,
 #ed-body#ed-body[data-ev-modulo="chiuso"] > .dm-save-footer{display:none!important}
 #ed-body .dm-ev-enabled{
@@ -2304,7 +2530,8 @@ function installStyles() {
 .dm-vehicle-profile-icon{display:grid!important;place-items:start center!important;align-self:start!important;width:58px!important;height:34px!important;min-width:58px!important;overflow:hidden!important;border-radius:10px!important;background:color-mix(in srgb,var(--accent,#0ea5e9) 10%,transparent)!important}.dm-vehicle-profile-icon .dm-car-brand{display:grid!important;place-items:center!important;width:54px!important;max-width:54px!important;height:28px!important;margin:2px auto 0!important}.dm-vehicle-profile-icon .dm-car-brand img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important}.dm-vehicle-profile-icon ha-icon{margin:3px auto 0!important}.dm-vehicle-profile-copy{display:grid!important;gap:2px!important;min-width:0!important;padding-top:1px!important}.dm-vehicle-profile-copy strong,.dm-vehicle-profile-copy small{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}.dm-vehicle-profile-copy strong{max-width:210px!important;font-size:13px!important;font-weight:900!important;line-height:1.1!important}.dm-vehicle-profile-copy small{font-size:9px!important;font-weight:750!important;line-height:1.1!important;color:var(--secondary-text-color,var(--text-dim,#64748b))!important}.dm-vehicle-profile-check{display:grid!important;place-items:center!important;width:20px!important;height:20px!important;border-radius:50%!important;background:var(--accent,#0ea5e9)!important;color:#fff!important;font-size:11px!important;font-weight:900!important;opacity:0!important}.dm-vehicle-profile-card.active .dm-vehicle-profile-check{opacity:1!important}
 
 @media(max-width:620px){#ev-car-picker.dm-vehicle-profile-host{width:auto!important;max-width:calc(100% - 20px)!important;margin:8px auto!important}.dm-vehicle-profile-tabs{justify-content:flex-start!important;flex-wrap:nowrap!important;gap:7px!important;max-width:calc(100vw - 20px)!important;overflow-x:auto!important;padding:2px 2px 5px!important;scrollbar-width:none!important}.dm-vehicle-profile-tabs::-webkit-scrollbar{display:none!important}.dm-vehicle-profile-card{flex:0 0 auto!important;max-width:76vw!important;min-height:50px!important;padding:7px 8px!important;grid-template-columns:52px minmax(0,max-content) 18px!important;gap:7px!important}.dm-vehicle-profile-icon{width:52px!important;min-width:52px!important;height:32px!important}.dm-vehicle-profile-icon .dm-car-brand{width:48px!important;max-width:48px!important;height:25px!important}.dm-vehicle-profile-copy strong{max-width:44vw!important;font-size:12px!important}.dm-vehicle-profile-copy small{font-size:8.5px!important}.dm-vehicle-profile-check{width:18px!important;height:18px!important;font-size:10px!important}}
-  `);
+  `,
+  );
 }
 
 function bindEditorEntryPoints() {
@@ -2337,7 +2564,10 @@ function bindEditorEntryPoints() {
 
 export function installEvSection() {
   if (!doc) return;
-  root.dmRenderVehicleSelector=renderVehicleSelector; installStyles(); installLegacyWrappers(); bindEditorEntryPoints();
+  root.dmRenderVehicleSelector = renderVehicleSelector;
+  installStyles();
+  installLegacyWrappers();
+  bindEditorEntryPoints();
   /* Gli involucri si prendono appena i giri del runtime esistono.
    *
    * `installLegacyWrappers` non puo' fare niente se il runtime non ha ancora
@@ -2354,14 +2584,44 @@ export function installEvSection() {
   seedActiveProfileOverrides();
   scheduleEvSync();
   if (!state.installed) {
-    state.installed=true;
+    state.installed = true;
     doc.addEventListener(EVENTO_IMMAGINE, onImmagineDellAuto);
-    doc.addEventListener("click",(event)=>{if(event.target?.closest?.('[data-tab="ev"],[data-page="ev"],.ed-tab[data-tab="sez2"],.ed-acc-head'))root.setTimeout?.(scheduleEvSync,0);},true);
-    for (const eventName of ["dashboardmodern:legacy-ready","dashboardmodern:runtime-ready","pageshow"]) root.addEventListener?.(eventName,()=>{installLegacyWrappers();seedActiveProfilePhotos();seedActiveProfileOverrides();scheduleEvSyncSettled();bindEditorEntryPoints();});
+    doc.addEventListener(
+      "click",
+      (event) => {
+        if (
+          event.target?.closest?.(
+            '[data-tab="ev"],[data-page="ev"],.ed-tab[data-tab="sez2"],.ed-acc-head',
+          )
+        )
+          root.setTimeout?.(scheduleEvSync, 0);
+      },
+      true,
+    );
+    for (const eventName of [
+      "dashboardmodern:legacy-ready",
+      "dashboardmodern:runtime-ready",
+      "pageshow",
+    ])
+      root.addEventListener?.(eventName, () => {
+        installLegacyWrappers();
+        seedActiveProfilePhotos();
+        seedActiveProfileOverrides();
+        scheduleEvSyncSettled();
+        bindEditorEntryPoints();
+      });
     /* La configurazione condivisa arriva dopo l'avvio e riscrive le caselle
      * con quello che aveva l'altro dispositivo: anche li' vale il profilo. */
-    root.addEventListener?.("dashboardmodern:persistence-restored",()=>{seedActiveProfilePhotos();seedActiveProfileOverrides();scheduleEvSync();});
-    root.addEventListener?.("dashboardmodern:state-changed",(event)=>{ if (stateChangeAffectsEv(event)) scheduleEvSync(); });
+    root.addEventListener?.("dashboardmodern:persistence-restored", () => {
+      seedActiveProfilePhotos();
+      seedActiveProfileOverrides();
+      scheduleEvSync();
+    });
+    root.addEventListener?.("dashboardmodern:state-changed", (event) => {
+      if (stateChangeAffectsEv(event)) scheduleEvSync();
+    });
   }
 }
-if(doc?.readyState==="loading")doc.addEventListener("DOMContentLoaded",installEvSection,{once:true});else senzaCadere(installEvSection);
+if (doc?.readyState === "loading")
+  doc.addEventListener("DOMContentLoaded", installEvSection, { once: true });
+else senzaCadere(installEvSection);

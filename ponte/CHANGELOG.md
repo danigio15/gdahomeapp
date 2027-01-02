@@ -14,6 +14,11 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.56
+
+- **Il blocco «Salute batteria» si vede anche con l'auto a riposo.** Bastava collegare la tensione del pacco una volta, ma il blocco pretendeva che quel dato arrivasse proprio in quel momento: con l'auto addormentata — quando il sensore dei volt risulta «non disponibile» — spariva, e sembrava che non tenesse mai i dati. Ora, se la tensione è collegata, il blocco «in attesa» resta, e i numeri si riempiono da soli dopo le ricariche.
+- **Salvando l'auto dalla configurazione non si perdono più i comandi della colonnina.** Chi salvava l'auto in uso si vedeva sparire le modalità di carica e la ricarica notturna, e rimetterle non bastava perché il salvataggio successivo le ricancellava. La colonnina è della casa: ora resta dov'è anche dopo aver salvato l'auto.
+
 ## 2.0.55
 
 - **Il blocco «Salute batteria» si vede subito, anche prima delle stime.** Finora il blocco nasceva solo quando i tre dati c'erano già, e dopo qualche ricarica: chi aveva appena collegato l'auto non lo vedeva e non sapeva che stava arrivando. Ora, se l'auto manda la tensione del pacco — il segno che la stima si potrà fare — il blocco compare lo stesso, con la barra spenta e la riga «La stima parte dopo qualche ricarica», e i numeri si riempiono da soli quando ci sono. Per un'auto che quella tensione non la dà, il blocco non compare affatto.
