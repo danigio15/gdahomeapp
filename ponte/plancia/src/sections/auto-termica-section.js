@@ -56,6 +56,7 @@ import { chiediAlPonte, ilPonteCE } from "./i-dispositivi-dal-ponte-section.js";
 import {
   dispositiviDelCatalogo,
   entitaDelDispositivo,
+  EVENTO_CATALOGO,
 } from "./appliance-integration-section.js";
 import {
   CAPACITA_DI_CASA_KEY,
@@ -2079,6 +2080,16 @@ export function installAutoTermica() {
    * qualcos'altro. Si segna, e si ridisegna al primo tocco che apre la pagina
    * (vedi `onClick`). */
   root.addEventListener?.("dashboardmodern:state-changed", () => {
+    if (evVisible()) schedule();
+    else state.dietro = true;
+  });
+  /* Il catalogo dei dispositivi spesso arriva un istante dopo il primo disegno.
+   * Serve a `recuperaLeCaselleNuove` per riagganciare da sé le caselle della
+   * salute (tensione, capacita', salute, resistenza) su un'auto collegata
+   * prima che quelle caselle esistessero: finche' il catalogo e' freddo il
+   * recupero non puo' farsi, e la carta «Salute batteria» resta fuori. Appena
+   * il catalogo c'e', si ridisegna e il recupero riparte a freddo risolto. */
+  root.addEventListener?.(EVENTO_CATALOGO, () => {
     if (evVisible()) schedule();
     else state.dietro = true;
   });

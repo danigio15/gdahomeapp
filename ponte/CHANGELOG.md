@@ -14,6 +14,10 @@ alla riga «Versione» della Panoramica. Sono due numeri perché sono due cose.
 suoi (`app/CHANGELOG.md`): un rilascio dell'app non fa più comparire un
 aggiornamento dell'add-on che dentro non ha niente di nuovo, e al contrario.
 
+## 2.0.58
+
+- **Auto: la «Salute batteria» compare anche quando l'elenco dei dispositivi arriva un istante dopo.** Nella 2.0.57 la pagina Auto ritrova da sé le letture della batteria, ma doveva avere già pronto l'elenco dei dispositivi di casa; se quello arrivava un momento dopo l'apertura della pagina, il blocco poteva restare fuori fino a un altro aggiornamento. Ora la pagina Auto si ridisegna appena l'elenco è pronto e le letture vengono agganciate subito.
+
 ## 2.0.57
 
 - **A colpo d'occhio, i cerchi dell'energia aprono lo storico.** Nel riquadro Fotovoltaico, toccando un cerchio — Solare, Rete, Batteria o Casa — si apre l'andamento di quel dato, come già succede nella plancia grande. Vale in tutte e tre le viste: nell'Istantanea la potenza del momento, nel Giornaliero e nel Mensile il conto del giorno o del mese. Prima i cerchi non rispondevano al tocco.

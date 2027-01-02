@@ -121,7 +121,7 @@ import {
   valoreDelDato,
   vehicleBatteryEntity,
   vehiclePlugged
-} from "../../chunk-TBMPMVMA.js";
+} from "../../chunk-4RYLRRTF.js";
 import {
   ENERGY_GROUPS,
   SOGLIA_IN_FUNZIONE_DI_SERIE,
@@ -147,7 +147,7 @@ import {
   staNelModuloDellaHome,
   tipoACiclo,
   valoriConsigliati
-} from "../../chunk-JVQIVQ4K.js";
+} from "../../chunk-6ZQ3Q7ZM.js";
 import {
   ALARM_DISARM,
   ALARM_MODES,
@@ -590,7 +590,7 @@ import {
   zonaDelloScattato,
   zoneDellaCentrale,
   zoneScritte
-} from "../../chunk-W3KSEOPJ.js";
+} from "../../chunk-OCK24TA4.js";
 import {
   BRICIOLA_SEZIONE,
   BRICIOLE_TERMICHE,
@@ -755,7 +755,7 @@ import {
   vehicleLabel,
   vehiclePhoto,
   verdettoPressione
-} from "../../chunk-7H7RWJTH.js";
+} from "../../chunk-4XT5FJFU.js";
 import {
   CHIAVE_MEDIA,
   COOLING_SLOT_MAP,
@@ -847,7 +847,7 @@ import {
   tonoPiuSerio,
   verdettoDellaTessera,
   wattsFromState
-} from "../../chunk-FUCB7HCI.js";
+} from "../../chunk-ZFCJS55Z.js";
 import {
   pivotKey
 } from "../../chunk-CSJKDCRP.js";
@@ -20335,6 +20335,10 @@ function installAutoTermica() {
       renderAutoTermica();
     });
   root.addEventListener?.("dashboardmodern:state-changed", () => {
+    if (evVisible()) schedule2();
+    else state18.dietro = true;
+  });
+  root.addEventListener?.(EVENTO_CATALOGO, () => {
     if (evVisible()) schedule2();
     else state18.dietro = true;
   });
